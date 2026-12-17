@@ -336,8 +336,9 @@ buffers 2 KB, so a large page printed slowly can lose data, while
   API and passes each line to `EVALUATE`, so `\` comments and both LF and
   CR/LF line endings work; lines are cut at 255 characters. It can load
   any Forth source file, not only this one. If a line has an error,
-  loading stops at that line. `fload` cannot be used inside a file that
-  is being loaded with `fload`.
+  loading stops at that line. A file can `fload` other files, up to 3
+  files deep (`autoexec.fs` loading `wifi.fs`, for example); the rest of
+  the line after such an `fload` is skipped.
 - Cells are drawn with user-definable character 192 (a rounded block).
   If you prefer plain characters, type `char O to live-char` before
   `life`.

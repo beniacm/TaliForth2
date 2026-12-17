@@ -51,6 +51,7 @@ kernel_init:
                 stz neo_ansi            ; no ANSI sequence started (neo_putc)
                 lda #1                  ; the first FLOAD, of autoexec.fs at
                 sta fload_quiet         ; start-up, is silent if there is none
+                stz fload_depth         ; no FLOAD running
                 jsr neo_install_blocks  ; blocks in files (platform_blocks.asm)
 
                 ; We've successfully set everything up, so print the kernel
@@ -130,6 +131,7 @@ neo_ansi_n   = fload_buf + $103    ; the number being read
 neo_ansi_row = fload_buf + $104    ; the first number (row)
 neo_ansi_x   = fload_buf + $105    ; a digit
 fload_quiet  = fload_buf + $106    ; non-zero: no "can't open" (autoexec.fs)
+fload_depth  = fload_buf + $107    ; files being loaded = channel of the last
 neo_strbuf   = fload_buf + $200
 .cerror neo_strbuf + $ff >= neo_kernel, "buffers overlap the Neo6502 kernel"
 
