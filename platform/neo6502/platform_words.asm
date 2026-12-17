@@ -57,6 +57,7 @@ _open:
                 lda #4
                 jsr fload_call
                 bne _cant_open
+                stz fload_quiet
 _line:
                 stz fload_len
 _char:
@@ -93,11 +94,16 @@ _end:
                 bra fload_close
 
 _cant_open:
+                lda fload_quiet         ; autoexec.fs at start-up: if there
+                stz fload_quiet         ; is none, say nothing
+                bne _quiet
                 lda #<s_cant_open
                 sta tmp3
                 lda #>s_cant_open
                 sta tmp3+1
                 jmp print_shift_string
+_quiet:
+                rts
 
 fload_evaluate:
                 ; EVALUATE the line in fload_buf.  EVALUATE may change the

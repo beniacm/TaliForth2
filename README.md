@@ -10,6 +10,7 @@ from Neo6502 BASIC, and adds:
   files, joystick and mouse, and working `at-xy`, `page`, `key?` and `ms`
 - **WiFi** through an ESP32 running ESP-AT on the **USB port** (UEXT stays
   free): web pages, TCP, and `fetch` to download files to the Neo6502
+- **start-up files**: the firmware runs `autoexec.neo`, Tali loads `autoexec.fs`
 - examples: the **Game of Life** (in Forth, and with a 65C02 assembler
   core), the rest of the firmware API, a converter from files to blocks
 
@@ -22,8 +23,8 @@ Download from the [releases](https://github.com/beniacm/TaliForth2/releases):
 | File | What it is |
 |------|------------|
 | `taliforth-neo6502.neo` | Tali Forth 2 |
-| `*.fs` | the examples: `life.fs`, `wifi.fs`, `neo-more.fs`, `fs2blk.fs`, `fload.fs` |
-| `neo6502-firmware-usbserial-usb.uf2`, `...-sd.uf2` | Neo6502 firmware with USB serial adapters, needed only for WiFi (USB-stick or SD-card storage) |
+| `*.fs` | the examples: `life.fs`, `wifi.fs`, `neo-more.fs`, `fs2blk.fs`, `fload.fs`, `autoexec.fs` |
+| `neo6502-firmware-usbserial-usb.uf2`, `...-sd.uf2` | Neo6502 firmware with USB serial adapters (for WiFi), `autoexec.neo` and no start-up beep (USB-stick or SD-card storage) |
 | `esp-at-v4.1.1.0-esp32-uart0.bin` | ESP-AT for a 4 MB ESP32 with its commands on the USB port, needed only for WiFi |
 | `serve.py` | a file server for your PC, for `fetch` |
 
@@ -39,6 +40,10 @@ Then, for example:
 ```
 fload life.fs   life-asm
 ```
+
+To start Tali at power-on, name it `autoexec.neo` (needs the firmware from
+the release; hold Esc during reset for BASIC). Tali itself loads
+`autoexec.fs` at start-up, if there is one, e.g. with `fload wifi.fs` in it.
 
 The full instructions, the API words and the WiFi set-up are in
 [examples/neo6502/README.md](examples/neo6502/README.md). To build it

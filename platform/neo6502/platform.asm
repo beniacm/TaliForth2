@@ -49,6 +49,8 @@ kernel_init:
         ; """
 
                 stz neo_ansi            ; no ANSI sequence started (neo_putc)
+                lda #1                  ; the first FLOAD, of autoexec.fs at
+                sta fload_quiet         ; start-up, is silent if there is none
                 jsr neo_install_blocks  ; blocks in files (platform_blocks.asm)
 
                 ; We've successfully set everything up, so print the kernel
@@ -71,7 +73,21 @@ kernel_putc = neo_putc          ; WriteCharacter, plus ANSI AT-XY and PAGE
 kernel_kbhit = neo_kbhit        ; for KEY?
 
 kernel_bye:
-                brk
+                ; Start BASIC. (BRK would reset the Neo6502, which runs
+                ; autoexec.neo again if there is one.)
+                sei
+                cld
+                ldx #$ff
+                txs
+-               lda neo_command         ; System 3: load BASIC
+                bne -
+                lda #3
+                sta neo_function
+                lda #1
+                sta neo_command
+-               lda neo_command
+                bne -
+                jmp ($0000)             ; and start it
 
 
 ; Put the guts of Tali Forth 2 here.
@@ -83,6 +99,17 @@ kernel_bye:
 
 ; Block storage in files (needs TALI_OPTIONAL_WORDS, so after taliforth.asm)
 .include "platform_blocks.asm"
+
+; Evaluated at the end of COLD: Tali's start-up messages, then the file
+; autoexec.fs on the storage, if there is one (see fload_quiet).
+user_words_start:
+        .text "cr .( Tali Forth 2 for the 65c02) "
+        .text "cr .( Version 1.1  06. Apr 2024 ) "
+        .text "cr .( Copyright 2014-2024 Scot W. Stevenson, Sam Colwell, Patrick Surry) "
+        .text "cr .( Tali Forth 2 comes with absolutely NO WARRANTY) "
+        .text "cr .( Type 'bye' to exit) cr "
+        .text "fload autoexec.fs "
+user_words_end:
 
 ; Leave the following string as the last entry in the kernel routine so it
 ; is easier to see where the kernel ends in hex dumps. This string is
@@ -102,6 +129,7 @@ neo_ansi     = fload_buf + $102    ; 0, ESC or '[' (in a sequence)
 neo_ansi_n   = fload_buf + $103    ; the number being read
 neo_ansi_row = fload_buf + $104    ; the first number (row)
 neo_ansi_x   = fload_buf + $105    ; a digit
+fload_quiet  = fload_buf + $106    ; non-zero: no "can't open" (autoexec.fs)
 neo_strbuf   = fload_buf + $200
 .cerror neo_strbuf + $ff >= neo_kernel, "buffers overlap the Neo6502 kernel"
 

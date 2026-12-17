@@ -14,6 +14,7 @@ USB port. The examples:
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
+| `autoexec.fs` | an example start-up file: loads `wifi.fs` (see below)      |
 
 ## What you need
 
@@ -27,6 +28,25 @@ USB port. The examples:
   ```
 - For WiFi only: an ESP32 board and the Neo6502 firmware with USB serial
   support, also in the releases (see "WiFi" below).
+
+## Starting up by itself
+
+**`autoexec.fs`**: when Tali starts, it loads the file `autoexec.fs` from
+the storage if there is one, so you can put your start-up words there,
+e.g. `fload wifi.fs`. If there is no such file, nothing happens. To
+make one on the Neo6502:
+
+```
+s" fload wifi.fs" s" autoexec.fs" file-save .
+```
+
+**`autoexec.neo`**: with the Neo6502 firmware from the
+[releases](https://github.com/beniacm/TaliForth2/releases), the Neo6502
+runs `autoexec.neo` from the storage at power-on or reset, instead of
+going straight to BASIC. Copy `taliforth-neo6502.neo` to `autoexec.neo`
+and the Neo6502 starts in Tali Forth (and `autoexec.fs`). Hold **Esc**
+during reset to start BASIC instead; `bye` in Tali also starts BASIC.
+This firmware also leaves out the beep at start-up.
 
 ## Game of Life
 
@@ -45,7 +65,7 @@ console) and wraps around at the edges.
    load "taliforth-neo6502.neo"
    ```
 
-   The file loads near the top of memory (at `$A300` for the current
+   The file loads near the top of memory (at `$A200` for the current
    build) and starts by itself, leaving about 38 KB for your Forth words.
 
 3. Load the game:
@@ -224,7 +244,8 @@ the talking.
    RP2040's BOOT button while connecting the Neo6502 to a PC by USB, so
    it shows up as a drive named `RPI-RP2`, and copy the `.uf2` file onto
    it. It is the upstream firmware plus USB serial adapters (CP210x,
-   CH34x, FTDI, PL2303, CDC ACM) and API group 14; the source is in
+   CH34x, FTDI, PL2303, CDC ACM), API group 14 and `autoexec.neo` (see
+   "Starting up by itself"); the source is in
    [beniacm/neo6502-firmware](https://github.com/beniacm/neo6502-firmware/tree/usb-serial).
    To go back, flash an official firmware the same way.
 
