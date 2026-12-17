@@ -7,20 +7,29 @@
 ; binary file in the "storage" folder and use the following commands to
 ; load and start Tali Forth 2.
 ;
-; load "taliforth-neo6502.bin", $8000
-; sys $8000
+; The Neo6502 has RAM everywhere except its 6502 kernel at $FC00-$FFFF, so
+; Tali is placed as high as it fits: its code ends just below $FC00 (leaving
+; room for the FLOAD buffer) and the dictionary gets all the RAM below it.
+; The start address therefore moves when Tali grows or shrinks; build the
+; .neo file with "make taliforth-neo6502.neo", which takes the address from
+; the label map, and load it from BASIC with
+;
+; load "taliforth-neo6502.neo"
 ;
 ; simulator commandline:
-; neo taliforth-neo6502.bin@8000 run@8000
+; neo taliforth-neo6502.neo
 
         ; 65C02 processor (Tali will not compile on older 6502)
         .cpu "65c02"
         ; No special text encoding (e.g. ASCII)
         .enc "none"
 
-ram_end = $8000-1
-        ; Where to start Tali Forth 2 in ROM (or RAM if loading it)
-        * = $8000
+neo_kernel = $fc00               ; the Neo6502's 6502 kernel, top 1 KB
+tali_pages = (tali_end - kernel_init + $ff) >> 8
+tali_start = neo_kernel - (tali_pages << 8) - $200 ; $200: FLOAD buffer
+ram_end = tali_start-1          ; RAM for Tali's dictionary etc. ends here
+        ; Where to start Tali Forth 2 (it is loaded into RAM)
+        * = tali_start
 
 ; I/O facilities are handled in these separate kernel files because of their
 
@@ -31,7 +40,7 @@ ram_end = $8000-1
 ; Neo6502 uses CR
 TALI_OPTION_CR_EOL := [ "cr" ]
 
-; Put the kernel init first (at $8000)
+; Put the kernel init first (at tali_start)
 
 kernel_init:
         ; """Initialize the hardware. This is called with a JMP and not
@@ -78,13 +87,15 @@ kernel_bye:
 ; displayed after a successful boot
 s_kernel_id:
         .text "Tali Forth 2 kernel for Neo6502 (2025-06-21)", AscLF, 0
+tali_end:
 
 ; FLOAD's line buffer (also holds the file name) and state, in the free RAM
-; just above the Tali image.  Nothing is assembled here.
+; just above the Tali image, below the Neo6502 kernel.  Nothing is
+; assembled here.
 fload_buf = (* + $ff) & $ff00
 fload_len = fload_buf + $100
 fload_ch  = fload_buf + $101
-.cerror fload_ch >= $fc00, "FLOAD buffer overlaps the Neo6502 kernel"
+.cerror fload_ch >= neo_kernel, "FLOAD buffer overlaps the Neo6502 kernel"
 
 
 ; END
