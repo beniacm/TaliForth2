@@ -17,6 +17,9 @@
 
 marker -neo-more
 decimal
+\ Compile calls instead of inline copies (NC-LIMIT 0): smaller.  Restored
+\ at the end.
+variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 
 : api: ( group fn "name" -- )   create swap c, c,  does> api ;
 : b, ( n -- )   c, ;              : w, ( n -- )   $80 + c, ;
@@ -110,4 +113,5 @@ decimal
 12  3 api: blit-rect ( action src-desc dst-desc -- ior )   3 w, 1 w, 0 b, ;in ior, ;api
 12  4 api: blit-image ( action desc x y format -- )   7 b, 5 w, 3 w, 1 w, 0 b, ;in ;api
 
+more-nc @ nc-limit !
 cr .( Neo6502 API words loaded; remove with -neo-more) cr
