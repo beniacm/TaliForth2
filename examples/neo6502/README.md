@@ -12,6 +12,7 @@ USB port. The examples:
 | `wifi.fs`   | WiFi, HTTP, TCP and file downloads with an ESP32 (see below) |
 | `neo-more.fs` | the less common firmware API words (see below)           |
 | `bounce.fs` | bouncing balls: sprites drawn in Forth (needs `neo-more.fs`)  |
+| `gradient.fs` | palette demos: a scrolling rainbow and all 256 colours at once |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
@@ -364,6 +365,21 @@ tiles, the 16x16 sprites and the 32x32 sprites, 4 bits a pixel (left
 pixel in the high nibble, colour 0 transparent), 128 bytes per 16x16
 image and 512 per 32x32. Sprite image numbers count the 16x16 sprites
 from 0, and the 32x32 ones from 64.
+
+## Colours and the palette
+
+Each screen pixel is a byte that picks one of 256 palette entries, and
+`palette! ( r g b index -- )` sets an entry to any colour (stored as
+RGB565, so 65536 possible). Normally the low 4 bits are the drawing
+colour and the high 4 bits the sprite layer; `colour` writes all 8 bits,
+so a program that uses no sprites can use all 256 entries. `gradient.fs`
+shows it (any key stops each, and the normal palette comes back):
+
+```
+fload gradient.fs
+gradient     \ 240 lines in 240 colours; only the palette changes after
+swatches     \ a 16x16 grid of all 256 entries, the blue fading in and out
+```
 
 When no sprites, tiles or images are used, the graphics RAM is also a
 32 KB store outside Tali's memory, for buffers or tables: `>gfx` copies
