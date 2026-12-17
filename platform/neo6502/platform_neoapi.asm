@@ -506,3 +506,16 @@ ms_timer:
 #neo_word sound, "sound", 8, 7, [api_b+0, api_b+8, api_b+7, api_w+5, api_w+3, api_w+1], []
                                                 ; ( freq time slide type volume channel -- )
                                                 ; type 0 square, 1 noise; volume 0..100
+
+; USB serial adapter on the USB host port (group 14; needs the Neo6502
+; firmware with USB serial support), e.g. an ESP32 running ESP-AT
+#neo_word usb_serial_q, "usb-serial?", 14, 1, [], [api_f+0]    ; ( -- f ) plugged in?
+#neo_word usb_id, "usb-id", 14, 1, [], [api_w+1, api_w+3]      ; ( -- vid pid )
+#neo_word usb_baud, "usb-baud", 14, 2, [api_d+0, api_k+4, 0], [api_ior] ; ( d -- ior ) 8N1
+#neo_word usb_emit, "usb-emit", 14, 3, [api_b+0], []           ; ( c -- )
+#neo_word usb_key, "usb-key", 14, 4, [], [api_b+0]             ; ( -- c ) 0: none
+#neo_word usb_key_q, "usb-key?", 14, 5, [], [api_w+0]          ; ( -- n ) bytes waiting
+#neo_word usb_read, "usb-read", 14, 6, [api_w+2, api_w+0], [api_w+2] ; ( addr u -- u' )
+#neo_word usb_type, "usb-type", 14, 7, [api_w+2, api_w+0], [api_ior] ; ( addr u -- ior )
+#neo_word usb_lines, "usb-lines", 14, 8, [api_b+0], [api_ior]  ; ( bits -- ior ) 1 DTR 2 RTS
+#neo_word usb_clear, "usb-clear", 14, 9, [], []                ; ( -- ) drop input
