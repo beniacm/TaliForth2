@@ -283,6 +283,7 @@ fload wifi.fs                         \ connects, if it was joined before
 s" my-network" s" password" wifi-join .   \ -1 = connected; remembered
 s" http://example.com/" http-get .    \ prints the page; https works too
 fetch life.fs                         \ downloads a file to the USB stick
+wload life.fs                         \ or compiles it straight from the server
 ```
 
 The ESP32 keeps the network it last joined in its own flash and
@@ -301,6 +302,7 @@ connects by itself and prints the IP address. The words:
 | `http-get ( c-addr u -- f )` | prints a web page; `data-sink` can send it elsewhere |
 | `fetch <name>` | downloads a file from the file server, saves it under that name |
 | `get <url>` | downloads any URL, saves it under the last part of the path |
+| `wload <name>` or `wload <url>` | downloads a Forth source file and compiles it, without saving it |
 | `server: <url>`, `server?` | sets (and keeps in `server.txt`) or shows the file server |
 | `files` | lists the files that `serve.py` offers |
 | `telnet ( c-addr u port -- )` | a terminal on a TCP connection; Esc leaves |
@@ -308,7 +310,7 @@ connects by itself and prints the IP address. The words:
 | `at: <command>` | any AT command, e.g. `at: AT+GMR`, prints the answer |
 | `esp-reset` | restarts the ESP32 (through RTS) |
 
-`fetch` downloads into free memory (up to about 29 KB with `wifi.fs`
+`fetch` downloads into free memory (up to about 26 KB with `wifi.fs`
 loaded) and saves with the firmware, so text and binary files both work.
 The file server is preset to this repository's examples on GitHub, so
 `fetch life.fs` or `fetch neo-more.fs` work anywhere. To fetch your own
@@ -328,7 +330,14 @@ the emulator built from beniacm/neo6502-firmware with
 
 There is no flow control from the Neo6502 to the ESP32: the firmware
 buffers 2 KB, so a large page printed slowly can lose data, while
-`fetch` keeps up. `wifi.fs` uses about 9 KB; `-wifi` removes it.
+`fetch` keeps up. `wifi.fs` uses about 11 KB; `-wifi` removes it.
+
+`wload` works like `fload`, but the file comes from the file server (or
+any URL, when the name contains `://`) and is not saved. The file is
+held at the top of free memory while it is compiled, so it can be up to
+half or so of the free memory, depending on how much it compiles to; if
+the dictionary grows into it, `wload` stops with "out of memory". A
+file loaded with `wload` can `fload` others, but not `wload` them.
 
 ## Notes
 

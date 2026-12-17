@@ -17,6 +17,7 @@
 \         the same name.  The server is this repository on GitHub, or your
 \         PC running serve.py:  server: http://192.168.1.10:8000/  (kept in
 \         server.txt);  files  lists what serve.py offers;  get <url>
+\         wload life.fs  downloads a Forth file and compiles it, unsaved
 \ TCP:  s" host" port tcp-open .  s" data" tcp-send .  100 tcp-poll
 \       tcp-close   (received data is printed, or see data-sink)
 \
@@ -199,6 +200,31 @@ load-server
   urlbuf server# @ + swap dup >r move  urlbuf server# @ r> + ;
 : files ( -- )   s" " server+ http-get drop ;
 : fetch ( "name" -- )   parse-name 2dup 2>r server+ 2r> get-as drop ;
+
+\ wload: download a Forth source file and compile it, without saving it.
+\ The text is moved to the top of free memory, and compiled line by line
+\ while the dictionary grows towards it.
+variable wl-ptr   variable wl-left   variable wloading
+: line-len ( addr u -- n )      \ the characters before the first LF
+  dup >r 0 ?do dup i + c@ 10 = if drop i unloop r> drop exit then loop
+  drop r> ;
+: wl-line ( -- addr n )         \ the next line, without CR LF
+  wl-ptr @ dup wl-left @ line-len           ( addr n )
+  dup 1+ wl-left @ min  dup wl-ptr +!  negate wl-left +!
+  dup if 2dup + 1- c@ 13 = if 1- then then ;
+: evaluate-lines ( addr u -- )
+  wl-left ! wl-ptr !
+  begin wl-left @ while
+    wl-line  here 512 + 2 pick u< 0= if 2drop ." wload: out of memory" cr exit then
+    evaluate
+  repeat ;
+: wload ( "name" -- )           \ a file on the server, or a URL
+  source-id 0= if false wloading ! then       \ an earlier one may have failed
+  parse-name  wloading @ if 2drop ." wload: can't be nested" cr exit then
+  2dup s" ://" search nip nip 0= if server+ then
+  download 0= if 2drop ." download failed" cr exit then
+  dup >r dl-end @ over - dup >r swap move   \ to the top of free memory
+  true wloading !  r> r> evaluate-lines  false wloading ! ;
 
 \ ---- TCP ------------------------------------------------------------------
 
