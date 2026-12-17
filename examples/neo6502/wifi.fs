@@ -28,6 +28,9 @@
 
 marker -wifi
 decimal
+\ Compile calls instead of copying small words inline (NC-LIMIT 0): this
+\ file then takes about 7 KB instead of 11 KB.  Restored at the end.
+variable wifi-nc   nc-limit @ wifi-nc !   0 nc-limit !
 
 \ ---- Commands -------------------------------------------------------------
 
@@ -51,7 +54,9 @@ variable deadline
 : timeout? ( -- f )   ticks drop deadline @ - 0< 0= ;
 
 \ Received bytes are read from the firmware 256 at a time: byte by byte
-\ is slower than the ESP32 sends (115200 baud, no flow control).
+\ is slower than the ESP32 sends (115200 baud, no flow control).  The
+\ receiving words are compiled with the usual inlining, for speed.
+wifi-nc @ nc-limit !
 create rxbuf 256 allot   variable rx#   variable rxp
 : rx-clear ( -- )   0 rx# !  0 rxp !  usb-clear ;
 : rx? ( -- f )                  \ a received byte waiting? (reads a block)
@@ -99,6 +104,8 @@ create line 256 allot   variable line#
   0 line# !  begin getc while take if true exit then repeat false ;
 : poll-line ( -- f )            \ the same without waiting; call again
   begin rx? while rx@ take if true exit then repeat false ;
+
+0 nc-limit !
 
 : print-line ( -- )
   line# @ if line$ 0 ?do dup i + c@ out-char loop drop cr then ;
@@ -163,11 +170,13 @@ variable wstate
 
 variable dl-ptr   variable dl-end   variable dl-full
 : dl-start ( -- addr )   here 512 + ;
+wifi-nc @ nc-limit !
 : >dl ( c -- )
   dl-ptr @ dl-end @ u< if dl-ptr @ c!  1 dl-ptr +! else drop true dl-full ! then ;
 : >dl-block ( addr u -- )
   dl-end @ dl-ptr @ - over u< if 2drop true dl-full ! exit then
   dl-ptr @ swap dup dl-ptr +! move ;
+0 nc-limit !
 : download ( c-addr u -- addr len f )   \ f: complete
   dl-start dl-ptr !  here unused + 256 - dl-end !  false dl-full !
   ['] >dl data-sink !  ['] >dl-block data-block !  http-get
@@ -262,4 +271,5 @@ variable closed
   10 wifi-wait if ." WiFi connected" cr wifi-ip exit then
   ." Not connected. Join a network with:" cr
   s\" s\" name\" s\" password\" wifi-join ." type cr ;
+wifi-nc @ nc-limit !
 wifi-start

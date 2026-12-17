@@ -310,7 +310,7 @@ connects by itself and prints the IP address. The words:
 | `at: <command>` | any AT command, e.g. `at: AT+GMR`, prints the answer |
 | `esp-reset` | restarts the ESP32 (through RTS) |
 
-`fetch` downloads into free memory (up to about 26 KB with `wifi.fs`
+`fetch` downloads into free memory (up to about 29 KB with `wifi.fs`
 loaded) and saves with the firmware, so text and binary files both work.
 The file server is preset to this repository's examples on GitHub, so
 `fetch life.fs` or `fetch neo-more.fs` work anywhere. To fetch your own
@@ -330,7 +330,8 @@ the emulator built from beniacm/neo6502-firmware with
 
 There is no flow control from the Neo6502 to the ESP32: the firmware
 buffers 2 KB, so a large page printed slowly can lose data, while
-`fetch` keeps up. `wifi.fs` uses about 11 KB; `-wifi` removes it.
+`fetch` keeps up. `wifi.fs` uses about 8 KB (it is compiled with
+inlining off, except for the words that receive data); `-wifi` removes it.
 
 `wload` works like `fload`, but the file comes from the file server (or
 any URL, when the name contains `://`) and is not saved. The file is
