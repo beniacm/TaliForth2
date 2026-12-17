@@ -72,7 +72,7 @@ C65=$(C65_DIR)/c65
 
 all: taliforth-py65mon.bin docs/WORDLIST.md
 clean:
-	$(RM) *.bin *.prg platform/pce/*.pce
+	$(RM) *.bin *.prg *.neo platform/pce/*.pce
 	make -C $(C65_DIR) clean
 
 platforms:
@@ -126,6 +126,13 @@ taliforth-%${_VARIANT}.prg: platform/%/*.asm platform/%/*/*.asm platform/%/platf
 	--output $@ \
 	$<
 	python3 tools/sort_vice_labels.py platform/$*/$*${_VARIANT}-labelmap.txt
+
+# Neo6502 (and Neo6502kbd) executable: the binary wrapped in a .neo header,
+# loaded and started at the kernel_init address.
+#
+#   $ make taliforth-neo6502.neo
+taliforth-neo6502${_VARIANT}.neo: taliforth-neo6502${_VARIANT}.bin
+	$(PYTHON) tools/bin2neo.py --labels platform/neo6502/neo6502${_VARIANT}-labelmap.txt $< $@
 
 # Compact the Forth word definitons for inclusion in the binary.
 # This will only process the file if it exists.

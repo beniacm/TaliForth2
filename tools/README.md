@@ -6,6 +6,7 @@ This version: 16. Apr 2018
 
 Note: Many of these tools are no longer maintained.  But a few are, including:
 
+- `bin2neo.py`: wrap a binary in a Neo6502 `.neo` executable header (`make taliforth-neo6502.neo`)
 - `forth_pack.py`: compact forth code to a single line, removing comments and collapsing excess whitespace to a single space
 - `generate_glossary.py`: parse comments from `words/*.asm` into the Glossary of Forth Words in the documentation
 - `generate_wordlist.py`: post-process 64tass assembler output to produce a table of word sizes for the documentation

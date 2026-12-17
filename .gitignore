@@ -9,3 +9,4 @@ c65/c65.exe
 **/*-listing.txt
 **/*-labelmap.txt
 **/*.bin
+**/*.neo
