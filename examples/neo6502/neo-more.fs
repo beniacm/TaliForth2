@@ -113,5 +113,15 @@ variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 12  3 api: blit-rect ( action src-desc dst-desc -- ior )   3 w, 1 w, 0 b, ;in ior, ;api
 12  4 api: blit-image ( action desc x y format -- )   7 b, 5 w, 3 w, 1 w, 0 b, ;in ;api
 
+\ Graphics RAM (32 KB, offsets 0-32767) as a store: for your own sprite
+\ and tile images, or for data when no sprites, tiles or images use it.
+: >gfx ( addr offset u -- ior )   >r 0 swap $90 r> blit ;   \ RAM to gfx
+: gfx> ( offset addr u -- ior )   >r >r $90 r> 0 r> blit ;  \ gfx to RAM
+\ Images of your own: a header, then from offset 256 the 16x16 tiles, the
+\ 16x16 sprites and the 32x32 sprites, 4 bits a pixel (left pixel in the
+\ high nibble, colour 0 transparent): 128 bytes each, 512 for 32x32.
+: gfx-header ( tiles sprites16 sprites32 -- ior )
+  pad 3 + c!  pad 2 + c!  pad 1+ c!  1 pad c!  pad 0 4 >gfx ;
+
 more-nc @ nc-limit !
 cr .( Neo6502 API words loaded; remove with -neo-more) cr

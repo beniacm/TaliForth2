@@ -11,6 +11,7 @@ USB port. The examples:
 | `life.fs`   | Conway's Game of Life: `life` (all Forth) and `life-asm`     |
 | `wifi.fs`   | WiFi, HTTP, TCP and file downloads with an ESP32 (see below) |
 | `neo-more.fs` | the less common firmware API words (see below)           |
+| `bounce.fs` | bouncing balls: sprites drawn in Forth (needs `neo-more.fs`)  |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
@@ -220,7 +221,8 @@ page  3 colour  0 0 319 239 draw-line  1 solid  6 colour  100 60 220 180 ellipse
 `cwd`, `file-copy`, `file-stat`, turtle graphics (`turtle`, `turn`,
 `forward`), the UEXT connector (`gpio!`, `gpio@`, `gpio-mode`, `analog@`,
 `i2c!`, `i2c@`, `spi-read`, `uart-baud`, `uart-emit`, `uart-key`, ...), the
-blitter (`blit`, `blit-rect`, `blit-image`), tilemaps, hotkeys and more,
+blitter (`blit`, `blit-rect`, `blit-image`), the graphics RAM (`>gfx`,
+`gfx>`, `gfx-header`), tilemaps, hotkeys and more,
 each with its stack effect in the file. It also shows how to wrap any
 other call with `api:`.
 
@@ -343,6 +345,30 @@ held at the top of free memory while it is compiled, so it can be up to
 half or so of the free memory, depending on how much it compiles to; if
 the dictionary grows into it, `wload` stops with "out of memory". A
 file loaded with `wload` can `fload` others, but not `wload` them.
+
+## Sprites and the graphics RAM
+
+The firmware keeps sprite, tile and image graphics in a 32 KB graphics
+RAM, normally loaded from a `.gfx` file. `neo-more.fs` can also fill it
+from Forth, so a program can draw its own images:
+
+```
+fload neo-more.fs  fload bounce.fs  bounce     \ any key stops it
+```
+
+`bounce.fs` draws a ball in six colours, sets the header with
+`gfx-header ( tiles sprites16 sprites32 -- ior )` and copies the images
+with `>gfx ( addr offset u -- ior )`; then 12 sprites bounce around the
+screen, moved once a frame. The layout: a 256-byte header, then the 16x16
+tiles, the 16x16 sprites and the 32x32 sprites, 4 bits a pixel (left
+pixel in the high nibble, colour 0 transparent), 128 bytes per 16x16
+image and 512 per 32x32. Sprite image numbers count the 16x16 sprites
+from 0, and the 32x32 ones from 64.
+
+When no sprites, tiles or images are used, the graphics RAM is also a
+32 KB store outside Tali's memory, for buffers or tables: `>gfx` copies
+from RAM to it and `gfx> ( offset addr u -- ior )` back (offsets 0-32767;
+a copy past the end gives an error instead).
 
 ## Notes
 
