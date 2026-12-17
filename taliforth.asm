@@ -579,6 +579,108 @@ dp_to_current:
 
                 rts
 
+number_like:
+        ; """Is the string ( addr u ) on the Data Stack a number and nothing
+        ; else, as NUMBER reads it: an optional #, $ or % for the base, an
+        ; optional minus, a digit 0-9, more digits of that base, an optional
+        ; dot last (a double); or a character, 'c'. Carry set if so. The
+        ; stack is left as it is. Uses tmp1 and tmptos, as FIND-NAME does.
+        ; """
+                lda 1,x                 ; 256 characters or more: no
+                bne _none
+                lda 0,x
+                bne _some
+_none:
+                clc
+                rts
+_some:
+                sta tmptos              ; characters left
+                lda 2,x
+                sta tmp1
+                lda 3,x
+                sta tmp1+1
+                lda base
+                sta tmptos+1            ; the radix
+                ldy #0
+                lda (tmp1),y
+                cmp #"'"                ; 'c'
+                bne _prefix
+                lda tmptos
+                cmp #3
+                bne _no
+                ldy #2
+                lda (tmp1),y
+                cmp #"'"
+                bne _no
+                sec
+                rts
+_prefix:
+                cmp #'#'
+                bne +
+                lda #10
+                bra _radix
++               cmp #'$'
+                bne +
+                lda #16
+                bra _radix
++               cmp #'%'
+                bne _minus
+                lda #2
+_radix:
+                sta tmptos+1
+                iny
+                dec tmptos
+                beq _no
+_minus:
+                lda (tmp1),y
+                cmp #'-'
+                bne _first
+                iny
+                dec tmptos
+                beq _no
+_first:
+                lda (tmp1),y            ; a digit 0-9 first, so that a word
+                cmp #'0'                ; like ADD stays a word in hex
+                bcc _no
+                cmp #'9'+1
+                bcs _no
+_digits:
+                lda (tmp1),y
+                cmp #'.'                ; a dot only last
+                bne _digit
+                lda tmptos
+                cmp #1
+                bne _no
+                sec
+                rts
+_digit:
+                cmp #'0'
+                bcc _no
+                cmp #'9'+1
+                bcc _decimal
+                and #$df                ; upper case
+                cmp #'A'
+                bcc _no
+                cmp #'Z'+1
+                bcs _no
+                sbc #'A'-10-1           ; carry is clear: A-'A'+10
+                bra _check
+_decimal:
+                sec
+                sbc #'0'
+_check:
+                cmp tmptos+1            ; below the radix?
+                bcs _no
+                iny
+                dec tmptos
+                bne _digits
+                sec
+                rts
+_no:
+                clc
+                rts
+
+
 interpret:
         ; """Core routine for the interpreter called by EVALUATE and QUIT.
         ; Process one line only. Assumes that the address of name is in
@@ -598,6 +700,13 @@ _loop:
                 ora 1,x
                 beq _line_done
 
+                ; A plain number is converted without searching the Dictionary
+                ; first: with many words, failing every name is what costs.
+                ; Only strings that are numbers and nothing else (see
+                ; NUMBER_LIKE) go this way, so 2DUP or 1+ are still found.
+                jsr number_like
+                bcs _number
+
                 ; Go to FIND-NAME to see if this is a word we know. We have to
                 ; make a copy of the address in case it isn't a word we know and
                 ; we have to go see if it is a number
@@ -616,6 +725,7 @@ _loop:
 
                 ; If the number conversion doesn't work, NUMBER will do the
                 ; complaining for us
+_number:
                 jsr w_number           ; ( addr u -- u|d )
 
                 ; Otherwise, if we're interpreting, we're done
