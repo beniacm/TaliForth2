@@ -48,14 +48,24 @@ create cmd 256 allot   variable cmd#
 variable deadline
 : timeout! ( cs -- )   ticks drop + deadline ! ;
 : timeout? ( -- f )   ticks drop deadline @ - 0< 0= ;
+
+\ Received bytes are read from the firmware 256 at a time: byte by byte
+\ is slower than the ESP32 sends (115200 baud, no flow control).
+create rxbuf 256 allot   variable rx#   variable rxp
+: rx-clear ( -- )   0 rx# !  0 rxp !  usb-clear ;
+: rx? ( -- f )                  \ a received byte waiting? (reads a block)
+  rxp @ rx# @ < if true exit then
+  rxbuf 256 usb-read rx# !  0 rxp !  rx# @ 0<> ;
+: rx@ ( -- c )   rxbuf rxp @ + c@  1 rxp +! ;
 : getc ( -- c true | false )
-  begin usb-key? if usb-key true exit then timeout? until false ;
+  begin rx? if rx@ true exit then timeout? until false ;
 
 : out-char ( c -- )             \ print received text on the console
   dup 10 = if drop cr exit then
   dup 9 = if drop bl then
   dup bl < over 126 > or if drop exit then emit ;
 variable data-sink   ' out-char data-sink !   \ ( c -- ) for data bytes
+variable data-block  0 data-block !  \ ( addr u -- ) the same, faster; or 0
 
 create line 256 allot   variable line#
 : line$ ( -- c-addr u )   line line# @ ;
@@ -64,7 +74,15 @@ create line 256 allot   variable line#
   dup line# @ > if 2drop false exit then line over compare 0= ;
 : number@ ( c-addr u -- u )   0 0 2swap >number 2drop drop ;
 : raw ( n -- )                  \ n data bytes to the data sink
-  300 timeout!  0 ?do getc 0= if unloop exit then data-sink @ execute loop ;
+  300 timeout!
+  begin ?dup while
+    rx? 0= if timeout? if exit then else
+      rx# @ rxp @ - over min  rxbuf rxp @ + over   ( n k addr k )
+      data-block @ ?dup if execute
+      else 0 ?do dup i + c@ data-sink @ execute loop drop then
+      dup rxp +!  -  300 timeout!
+    then
+  repeat ;
 : header? ( c -- f )            \ a data header complete? then read the data
   dup [char] , = s" +HTTPCLIENT:" starts? and
   if drop line 12 + line# @ 13 - number@ raw true exit then
@@ -79,7 +97,7 @@ create line 256 allot   variable line#
 : get-line ( -- f )             \ the next line in line$; false: timeout
   0 line# !  begin getc while take if true exit then repeat false ;
 : poll-line ( -- f )            \ the same without waiting; call again
-  begin usb-key? while usb-key take if true exit then repeat false ;
+  begin rx? while rx@ take if true exit then repeat false ;
 
 : print-line ( -- )
   line# @ if line$ 0 ?do dup i + c@ out-char loop drop cr then ;
@@ -105,7 +123,7 @@ variable 'show   ' print-line 'show !     \ what to do with other lines
 
 : wifi-init ( -- f )
   usb-serial? 0= if ." no USB serial adapter" cr false exit then
-  usb-clear  ['] quiet 'show !
+  rx-clear  ['] quiet 'show !
   s" ATE0" at drop  s" AT+CWMODE=1" at
   ['] print-line 'show !
   dup 0= if ." no answer from ESP-AT" cr then ;
@@ -145,10 +163,14 @@ variable wstate
 variable dl-ptr   variable dl-end   variable dl-full
 : dl-start ( -- addr )   here 512 + ;
 : >dl ( c -- )
-  dl-ptr @ dl-end @ < if dl-ptr @ c!  1 dl-ptr +! else drop true dl-full ! then ;
+  dl-ptr @ dl-end @ u< if dl-ptr @ c!  1 dl-ptr +! else drop true dl-full ! then ;
+: >dl-block ( addr u -- )
+  dl-end @ dl-ptr @ - over u< if 2drop true dl-full ! exit then
+  dl-ptr @ swap dup dl-ptr +! move ;
 : download ( c-addr u -- addr len f )   \ f: complete
   dl-start dl-ptr !  here unused + 256 - dl-end !  false dl-full !
-  ['] >dl data-sink !  http-get  ['] out-char data-sink !
+  ['] >dl data-sink !  ['] >dl-block data-block !  http-get
+  ['] out-char data-sink !  0 data-block !
   dl-start dl-ptr @ over -  rot dl-full @ 0= and ;
 : get-as ( c-addr1 u1 c-addr2 u2 -- f )   \ download URL 1 to file 2
   2>r download 0= if 2drop 2r> 2drop ." download failed" cr false exit then
