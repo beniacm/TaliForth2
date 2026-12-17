@@ -23,7 +23,8 @@ marker -life
 \ in the command byte; the firmware clears it again when it is done.
 
 hex
-ff00 constant api-cmd   ff01 constant api-fn   ff04 constant api-par
+ff00 constant api-cmd   ff01 constant api-fn
+ff04 constant api-par
 decimal
 
 : api-wait ( -- )   begin api-cmd c@ 0= until ;
@@ -42,7 +43,8 @@ decimal
 192 value live-char             \ user-definable character used for a cell
 : define-cell ( -- )            \ a rounded 5x6 block in character 192
   api-wait live-char 0 par!     \ 7 rows, leftmost pixel in bit 7 (not bit 0)
-  112 1 par!  248 2 par!  248 3 par!  248 4 par!  248 5 par!  112 6 par!  0 7 par!
+  112 1 par!  248 2 par!  248 3 par!  248 4 par!
+  248 5 par!  112 6 par!    0 7 par!
   2 5 api ;
 : ink ( colour -- )   128 + emit ;   \ 2 green  3 yellow  7 white
 
@@ -66,7 +68,8 @@ here to cur  area allot
 here to nxt  area allot
 
 : >cell ( x y -- a )   1+ stride * + 1+ cur + ;
-: clear-world ( -- )   cur area erase  nxt area erase  0 gen ! ;
+: clear-world ( -- )
+  cur area erase  nxt area erase  0 gen ! ;
 
 : wrap ( -- )
   gh 1+ 1 ?do                    \ left and right borders
@@ -77,7 +80,8 @@ here to nxt  area allot
   cur gh stride * +  cur  stride move                \ top border
   cur stride +  cur gh 1+ stride * +  stride move ;  \ bottom border
 
-: col ( a -- n )   dup stride - c@ over c@ + swap stride + c@ + ;  \ 3 cells
+: col ( a -- n )                 \ sum of 3 cells in a column
+  dup stride - c@ over c@ + swap stride + c@ + ;
 
 \ Next state, indexed by the 3x3 total (cell itself included) + 10 if alive:
 \ a dead cell with 3 neighbours is born, a live one with 2 or 3 survives.
@@ -105,7 +109,8 @@ create rule   0 c, 0 c, 0 c, 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c,
 \ The inner loop index is the cell's address in cur.
 
 0 value delta                    \ nxt - cur
-: plot-at ( alive a -- )   cur - stride /mod 1- swap 1- swap plot ;
+: plot-at ( alive a -- )
+  cur - stride /mod 1- swap 1- swap plot ;
 
 : evolve ( -- )                  \ compute nxt from cur, plot every change
   nxt cur - to delta
@@ -137,9 +142,10 @@ create rule   0 c, 0 c, 0 c, 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c,
 \ free ($00-$7F is Tali's).
 
 hex
-80 constant zup   82 constant zmid  84 constant zdown  86 constant zout
-88 constant zl    89 constant zm    8a constant zr     8b constant ztot
-8c constant zrow  8d constant zrows 8e constant zend   8f constant zstride
+80 constant zup   82 constant zmid  84 constant zdown
+86 constant zout  88 constant zl    89 constant zm
+8a constant zr    8b constant ztot  8c constant zrow
+8d constant zrows 8e constant zend  8f constant zstride
 90 constant zcur  91 constant zx    92 constant znew
 decimal
 
@@ -173,13 +179,16 @@ assembler-wordlist >order
   [ zx stx.z
     -->                                       \ each row
       255 lda.#  zcur sta.z
-      0 ldy.#  zup lda.ziy  clc  zmid adc.ziy  zdown adc.ziy  zl sta.z
-      iny      zup lda.ziy  clc  zmid adc.ziy  zdown adc.ziy  zm sta.z
+      0 ldy.#  zup lda.ziy  clc  zmid adc.ziy
+               zdown adc.ziy  zl sta.z
+      iny      zup lda.ziy  clc  zmid adc.ziy
+               zdown adc.ziy  zm sta.z
       -->                                     \ each cell, Y = column + 1
         iny  zup lda.ziy  clc  zmid adc.ziy  zdown adc.ziy  dey
         zr sta.z  clc  zl adc.z  zm adc.z  ztot sta.z
         zmid lda.ziy  asl.a asl.a asl.a asl.a  ztot adc.z  tax
-        rule16 lda.x  zout sta.ziy  zmid cmp.ziy  3 beq  ' plot-asm jsr
+        rule16 lda.x  zout sta.ziy
+        zmid cmp.ziy  3 beq  ' plot-asm jsr
         zm lda.z  zl sta.z  zr lda.z  zm sta.z
         iny  zend cpy.z  <b bne
       6 ldx.#                                 \ move the 4 row pointers on
@@ -191,7 +200,8 @@ assembler-wordlist >order
 previous
 
 : setup-asm ( -- )
-  cur zup !  cur stride + zmid !  cur stride 2* + zdown !  nxt stride + zout !
+  cur zup !  cur stride + zmid !
+  cur stride 2* + zdown !  nxt stride + zout !
   gw 1+ zend c!  gh zrows c!  0 zrow c!  stride zstride c!
   live-char glyph 1+ c! ;
 
@@ -204,7 +214,8 @@ previous
 
 variable seed   1 seed !
 : rnd ( -- u )                   \ 16-bit xorshift
-  seed @ dup 7 lshift xor dup 9 rshift xor dup 8 lshift xor dup seed ! ;
+  seed @ dup 7 lshift xor  dup 9 rshift xor
+  dup 8 lshift xor  dup seed ! ;
 : soup ( -- )                    \ about 30% of the cells alive
   clear-world  ticks seed +!  seed @ 0= if 1 seed ! then
   gh 0 ?do gw 0 ?do
@@ -218,7 +229,8 @@ variable px  variable py  variable x0
   over + swap ?do
     i c@ [char] O = if 1 px @ py @ >cell c! then  1 px +!
   loop  x0 @ px !  1 py +! ;
-: centre ( w h -- x y )   gh swap - 2/  swap gw swap - 2/  swap ;
+: centre ( w h -- x y )
+  gh swap - 2/  swap gw swap - 2/  swap ;
 
 : gun ( -- )
   clear-world  2 2 at-pattern
@@ -246,7 +258,8 @@ variable px  variable py  variable x0
 
 \ ---- Main loop ------------------------------------------------------------
 
-: lower ( c -- c )   dup [char] A [char] Z 1+ within if 32 + then ;
+: lower ( c -- c )
+  dup [char] A [char] Z 1+ within if 32 + then ;
 : command ( c -- quit? )
   lower case
     [char] r of soup        redraw false endof
@@ -268,4 +281,4 @@ variable stepper   ' step stepper !   \ step or step-asm
 : life ( -- )   ['] step stepper !  soup run ;       \ all Forth
 : life-asm ( -- )   ['] step-asm stepper !  soup run ;   \ assembler core
 
-cr .( Game of Life loaded: type  life  or  life-asm  to start) cr
+cr .( Life loaded: type  life  or  life-asm) cr

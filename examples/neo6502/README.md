@@ -10,6 +10,7 @@ screen, keyboard and timer through the Neo6502 firmware API at `$FF00`.
 |-------------|--------------------------------------------------------------|
 | `life.fs`   | the Game of Life: `life` (all Forth) and `life-asm`          |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
+| `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 
 ## What you need
 
@@ -32,7 +33,8 @@ screen, keyboard and timer through the Neo6502 firmware API at `$FF00`.
    load "taliforth-neo6502.neo"
    ```
 
-   The file loads at `$8000` and starts by itself.
+   The file loads near the top of memory (at `$AB00` for the current
+   build) and starts by itself, leaving about 40 KB for your Forth words.
 
 3. Load the game:
 
@@ -40,7 +42,7 @@ screen, keyboard and timer through the Neo6502 firmware API at `$FF00`.
    fload life.fs
    ```
 
-   It prints `Game of Life loaded: type  life  to start`.
+   It prints `Life loaded: type  life  or  life-asm`.
 
    `fload` is a native word in `taliforth-neo6502.neo` built from this
    repository (see `platform/neo6502/platform_words.asm`, about 210 bytes).
@@ -131,6 +133,21 @@ l                            \ list the current block again
 flush                        \ write changed blocks to the USB stick
 1 load                       \ compile block 1  (2 5 thru  loads blocks 2-5)
 ```
+
+To copy a source file into blocks, use `fs2blk.fs`:
+
+```
+fload fs2blk.fs
+1 fs>blocks life.fs          \ prints: blocks 1 to 16   load with:  1 16 thru
+-fs2blk                      \ forget the converter again
+```
+
+After that, `1 16 thru` loads Life from blocks, without `life.fs`. Each
+source line becomes one block line (blank lines are skipped). Lines are
+limited to 63 characters, because a block line has no line ending: long
+comment lines are cut, long code lines lose their trailing `\` comment,
+and a code line that is still too long is wrapped at a space and
+reported, so check that it didn't split a string or a `( comment )`.
 
 Block 0 can't be loaded; use it for comments. Block lines are 64
 characters, so on the 53-column screen `list` wraps each line. The code
