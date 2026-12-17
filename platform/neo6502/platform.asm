@@ -40,6 +40,15 @@ ram_end = tali_start-1          ; RAM for Tali's dictionary etc. ends here
 ; Neo6502 uses CR
 TALI_OPTION_CR_EOL := [ "cr" ]
 
+; The cursor keys send ctrl-W (up), ctrl-S (down), ctrl-A (left) and
+; ctrl-D (right), which the console obeys: up and down recall the input
+; history, the others are ignored, and a recalled line replaces the
+; typed one with backspaces (CR is a new line here).
+TALI_OPTION_HISTORY_PREV := $17
+TALI_OPTION_HISTORY_NEXT := $13
+TALI_OPTION_HISTORY_BS := 1
+TALI_OPTION_ACCEPT_NO_CTRL := 1
+
 ; Put the kernel init first (at tali_start)
 
 kernel_init:

@@ -346,6 +346,9 @@ file loaded with `wload` can `fload` others, but not `wload` them.
 
 ## Notes
 
+- When typing a line, **Up** and **Down** recall the last 8 input lines
+  (as Ctrl-P and Ctrl-N do), and the line can then be edited with
+  Backspace; Left, Right and other control keys are ignored.
 - `fload` reads the file one byte at a time through the firmware's file
   API and passes each line to `EVALUATE`, so `\` comments and both LF and
   CR/LF line endings work; lines are cut at 255 characters. It can load

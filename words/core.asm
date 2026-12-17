@@ -152,6 +152,18 @@ accept_loop:
                 beq _ctrl_p
                 cmp #AscCN
                 beq _ctrl_n
+.if TALI_OPTION_HISTORY_PREV
+                cmp #TALI_OPTION_HISTORY_PREV
+                beq _ctrl_p
+.endif
+.if TALI_OPTION_HISTORY_NEXT
+                cmp #TALI_OPTION_HISTORY_NEXT
+                beq _ctrl_n
+.endif
+.endif
+.if TALI_OPTION_ACCEPT_NO_CTRL
+                cmp #AscSP      ; other control keys are ignored
+                bcc accept_loop
 .endif
                 ; That's enough for now. Save and echo character.
                 sta (tmp1),y
@@ -248,22 +260,34 @@ _recall_history:
 
                 ; tmp3 now has the address of the previous history buffer.
                 ; First byte of buffer is length. Clear the line by sending
-                ; CR, Y spaces, then CR.
+                ; CR, Y spaces, then CR (or BS, space, BS for each character).
+.if ! TALI_OPTION_HISTORY_BS
                 lda #AscCR
                 jsr emit_a
+.endif
 
 input_clear:
                 cpy #0
                 beq input_cleared
-
+.if TALI_OPTION_HISTORY_BS
+                lda #AscBS
+                jsr emit_a
                 lda #AscSP
                 jsr emit_a
+                lda #AscBS
+                jsr emit_a
+.else
+                lda #AscSP
+                jsr emit_a
+.endif
                 dey
                 bra input_clear
 
 input_cleared:
+.if ! TALI_OPTION_HISTORY_BS
                 lda #AscCR
                 jsr emit_a
+.endif
 
                 ; Save the history length byte into histinfo+1
                 ; ldy #0        ; Y is already 0 by clearing the line.
@@ -279,8 +303,10 @@ input_cleared:
 +
                 ; Copy the history buffer into the input buffer,
                 ; sending the characters to the output as we go.
+.if ! TALI_OPTION_HISTORY_BS
                 lda #AscCR
                 jsr emit_a
+.endif
 
 _history_loop:
                 ; See if we have reached the end of the history buffer.

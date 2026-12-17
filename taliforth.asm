@@ -28,6 +28,15 @@ TALI_OPTION_TERSE :?= 0
 ; Default to ctrl-n/p accept history
 TALI_OPTION_HISTORY :?= 1
 
+; For platforms whose cursor keys send other codes, and whose CR also
+; moves down a line: extra keys for the history (0 = none), erasing the
+; input line with backspaces instead of CR, and ignoring control keys
+; that ACCEPT does not handle (instead of storing and echoing them).
+TALI_OPTION_HISTORY_PREV :?= 0          ; like ctrl-p
+TALI_OPTION_HISTORY_NEXT :?= 0          ; like ctrl-n
+TALI_OPTION_HISTORY_BS :?= 0
+TALI_OPTION_ACCEPT_NO_CTRL :?= 0
+
 ; Optional hardware/simulator architecture name for customization
 TALI_ARCH :?= ""
 
