@@ -1,29 +1,40 @@
-# Game of Life for Tali Forth 2 on the Neo6502
+# Tali Forth 2 on the Neo6502
 
-Conway's Game of Life in Forth, with an optional 65C02 assembler core,
-for Tali Forth 2 on the Olimex
-Neo6502 and Neo6502kbd. The world fills the text screen (52 x 29 cells on
-the default 53 x 30 console) and wraps around at the edges. It drives the
-screen, keyboard and timer through the Neo6502 firmware API at `$FF00`.
+Tali Forth 2 for the Olimex Neo6502 and Neo6502kbd, as a `.neo` program
+loaded from BASIC. Besides Forth itself this build has `fload` for
+source files, blocks stored as files, words for the Neo6502 firmware API
+(graphics, sprites, sound, files, ...) and WiFi through an ESP32 on the
+USB port. The examples:
 
 | File        | What it is                                                   |
 |-------------|--------------------------------------------------------------|
-| `life.fs`   | the Game of Life: `life` (all Forth) and `life-asm`          |
-| `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
-| `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
+| `life.fs`   | Conway's Game of Life: `life` (all Forth) and `life-asm`     |
+| `wifi.fs`   | WiFi, HTTP, TCP and file downloads with an ESP32 (see below) |
 | `neo-more.fs` | the less common firmware API words (see below)           |
+| `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
+| `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
+| `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
 
 ## What you need
 
 - A Neo6502 or Neo6502kbd with a USB stick (or SD card) for storage.
-- Tali Forth 2 as a `.neo` executable. Build it from the top of this
-  repository (needs Python 3, GNU make and 64tass):
+- Tali Forth 2 as a `.neo` executable: `taliforth-neo6502.neo` from the
+  [releases](https://github.com/beniacm/TaliForth2/releases), or build it
+  from the top of this repository (needs Python 3, GNU make and 64tass):
 
   ```
   make taliforth-neo6502.neo
   ```
+- For WiFi only: an ESP32 board and the Neo6502 firmware with USB serial
+  support, also in the releases (see "WiFi" below).
 
-## Running it
+## Game of Life
+
+Conway's Game of Life in Forth, with an optional 65C02 assembler core.
+The world fills the text screen (52 x 29 cells on the default 53 x 30
+console) and wraps around at the edges.
+
+### Running it
 
 1. Copy `taliforth-neo6502.neo` and `life.fs` to the root of the USB stick
    and plug it into the Neo6502.
@@ -84,7 +95,7 @@ screen, keyboard and timer through the Neo6502 firmware API at `$FF00`.
    life-asm
    ```
 
-## Trying it in the emulator
+### Trying it in the emulator
 
 The Neo6502 emulator from
 [neo6502-firmware](https://github.com/paulscottrobson/neo6502-firmware)
@@ -99,7 +110,7 @@ neo storage/taliforth-neo6502.neo path:storage keys
 emulator closes when you press Esc; with it, Esc goes to the Neo6502 and
 Ctrl+Esc closes the emulator. Then continue with step 3 above.
 
-## Keys
+### Keys
 
 | Key | Action                                  |
 |-----|-----------------------------------------|
@@ -171,6 +182,7 @@ all went well. Colours are palette numbers 0-15.
 | Graphics (320x240) | `colour ( c -- )`, `solid ( f -- )`, `draw-size ( n -- )`, `draw-flip ( bits -- )`, `plot ( x y -- )`, `draw-line`, `rect`, `ellipse ( x1 y1 x2 y2 -- )`, `draw-text ( x y c-addr u -- )`, `image ( x y id -- )`, `pixel! ( c x y -- )`, `pixel@ ( x y -- c )`, `palette! ( r g b c -- )`, `palette@ ( c -- r g b )`, `palette-reset` |
 | Sprites | `sprite ( x y image n -- )`, `sprite-set ( x y image flip anchor n -- )`, `sprite-hide ( n -- )`, `sprite@ ( n -- x y )`, `sprite-hit? ( n1 n2 distance -- f )`, `sprites-reset` |
 | Input | `joy ( -- bits )` (keyboard or pad: Y X B A down up right left), `joy@ ( n -- bits )`, `joy-count`, `mouse ( -- x y buttons wheel )`, `mouse?`, `mouse-show ( f -- )`, `mouse-move ( x y -- )` |
+| USB serial | `usb-serial? ( -- f )` adapter plugged in, `usb-id ( -- vid pid )`, `usb-emit ( c -- )`, `usb-key ( -- c )`, `usb-key? ( -- u )` bytes waiting, `usb-read ( addr u -- u' )` without waiting, `usb-type ( c-addr u -- ior )`, `usb-baud ( ud -- ior )`, `usb-lines ( bits -- ior )` (1 DTR, 2 RTS), `usb-clear` (needs the firmware from the releases) |
 | Sound | `beep`, `tone ( Hz time channel -- )` (time in 1/100 s), `sound ( Hz time slide type volume channel -- )` (type 0 square, 1 noise; volume 0-100), `sfx ( effect channel -- )`, `sound? ( channel -- notes )`, `sound-reset` |
 | Any call | `api ( i*x desc -- j*x )` runs a descriptor; see `neo-more.fs` |
 
@@ -194,6 +206,108 @@ other call with `api:`.
 The words in the image are each a call of a small engine with a
 descriptor of the parameters (about 15-20 bytes per word); all of it adds
 about 1.7 KB to Tali. The code is in `platform/neo6502/platform_neoapi.asm`.
+
+## WiFi: an ESP32 on the USB port
+
+An ESP32 board (NodeMCU, DevKitC, ...) running Espressif's
+[ESP-AT](https://github.com/espressif/esp-at) firmware is a WiFi modem
+that takes text commands. Plugged into a USB port of the Neo6502 it
+gives Tali WiFi, HTTP(S) and TCP, while UEXT stays free. `wifi.fs` does
+the talking.
+
+### Setting it up (once)
+
+1. **Neo6502 firmware with USB serial support.** The standard firmware
+   ignores USB serial adapters. Flash `neo6502-firmware-usbserial-usb.uf2`
+   (storage on a USB stick) or `...-sd.uf2` (SD card) from the
+   [releases](https://github.com/beniacm/TaliForth2/releases): hold the
+   RP2040's BOOT button while connecting the Neo6502 to a PC by USB, so
+   it shows up as a drive named `RPI-RP2`, and copy the `.uf2` file onto
+   it. It is the upstream firmware plus USB serial adapters (CP210x,
+   CH34x, FTDI, PL2303, CDC ACM) and API group 14; the source is in
+   [beniacm/neo6502-firmware](https://github.com/beniacm/neo6502-firmware/tree/usb-serial).
+   To go back, flash an official firmware the same way.
+
+2. **ESP-AT on the ESP32**, with its command port moved to the board's
+   USB connection (UART0, 115200 baud). For an ESP32 with 4 MB of flash
+   (ESP32-WROOM-32, ESP32-D0WD), the release has a ready image,
+   `esp-at-v4.1.1.0-esp32-uart0.bin`. On a PC with Python:
+
+   ```
+   pip install esptool
+   esptool --chip esp32 read-flash 0 0x400000 my-esp32-backup.bin
+   esptool --chip esp32 write-flash 0x0 esp-at-v4.1.1.0-esp32-uart0.bin
+   ```
+
+   (Older esptool versions are run as `esptool.py`, with `read_flash` and
+   `write_flash`.
+   Some boards need BOOT held while esptool connects.) The first command
+   keeps a copy of the old firmware; flash it back the same way at
+   `0x0`. To make the image yourself, take `factory_WROOM-32.bin` from the
+   ESP-AT v4.1.1.0 ESP32-WROOM-32 release and run ESP-AT's `at.py`:
+
+   ```
+   python at.py modify_bin --uart_num 0 --tx_pin 1 --rx_pin 3 \
+     --cts_pin -1 --rts_pin -1 --baud 115200 \
+     -in factory_WROOM-32.bin -o esp-at-v4.1.1.0-esp32-uart0.bin
+   ```
+
+3. Plug the ESP32 into the Neo6502's USB port. It takes its power from
+   there; if it resets when joining a network, use a powered USB hub.
+
+### Using it
+
+```
+fload wifi.fs                         \ connects, if it was joined before
+s" my-network" s" password" wifi-join .   \ -1 = connected; remembered
+s" http://example.com/" http-get .    \ prints the page; https works too
+fetch life.fs                         \ downloads a file to the USB stick
+```
+
+The ESP32 keeps the network it last joined in its own flash and
+reconnects at power-on, so after the first `wifi-join`, `fload wifi.fs`
+connects by itself and prints the IP address. The words:
+
+| Word | What it does |
+|------|--------------|
+| `wifi-init ( -- f )` | checks the ESP32, station mode (done on loading) |
+| `wifi-join ( c-addr1 u1 c-addr2 u2 -- f )` | joins network 1 with password 2, and remembers it |
+| `wifi-state ( -- n )` | 0 idle, 1 no IP yet, 2 connected, 3 connecting, 4 lost |
+| `wifi-wait ( seconds -- f )` | waits until connected |
+| `wifi-scan`, `wifi-ip`, `wifi-quit` | lists networks, shows the IP, disconnects |
+| `wifi-forget` | disconnects and no longer reconnects at power-on |
+| `ping ( c-addr u -- )` | pings a host name or IP address |
+| `http-get ( c-addr u -- f )` | prints a web page; `data-sink` can send it elsewhere |
+| `fetch <name>` | downloads a file from the file server, saves it under that name |
+| `get <url>` | downloads any URL, saves it under the last part of the path |
+| `server: <url>`, `server?` | sets (and keeps in `server.txt`) or shows the file server |
+| `files` | lists the files that `serve.py` offers |
+| `telnet ( c-addr u port -- )` | a terminal on a TCP connection; Esc leaves |
+| `tcp-open ( c-addr u port -- f )`, `tcp-send ( c-addr u -- f )`, `tcp-poll ( cs -- )`, `tcp-close` | TCP from your own code; received data goes to `data-sink` (printed by default) |
+| `at: <command>` | any AT command, e.g. `at: AT+GMR`, prints the answer |
+| `esp-reset` | restarts the ESP32 (through RTS) |
+
+`fetch` downloads into free memory (up to about 29 KB with `wifi.fs`
+loaded) and saves with the firmware, so text and binary files both work.
+The file server is preset to this repository's examples on GitHub, so
+`fetch life.fs` or `fetch neo-more.fs` work anywhere. To fetch your own
+files, run `serve.py` on your PC with them in a `files` folder next to
+it, and point `wifi.fs` at it once:
+
+```
+python3 serve.py                      # on the PC: port 8000
+server: http://192.168.1.10:8000/     \ on the Neo6502: your PC's address
+files                                 \ what is there
+fetch mygame.fs
+```
+
+To try `wifi.fs` in the emulator, connect the ESP32 to the PC and start
+the emulator built from beniacm/neo6502-firmware with
+`usbserial:/dev/ttyUSB0` (Linux or macOS).
+
+There is no flow control from the Neo6502 to the ESP32: the firmware
+buffers 2 KB, so a large page printed slowly can lose data, while
+`fetch` keeps up. `wifi.fs` uses about 9 KB; `-wifi` removes it.
 
 ## Notes
 
