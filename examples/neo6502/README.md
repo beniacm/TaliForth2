@@ -11,6 +11,7 @@ screen, keyboard and timer through the Neo6502 firmware API at `$FF00`.
 | `life.fs`   | the Game of Life: `life` (all Forth) and `life-asm`          |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
+| `neo-more.fs` | the less common firmware API words (see below)           |
 
 ## What you need
 
@@ -33,8 +34,8 @@ screen, keyboard and timer through the Neo6502 firmware API at `$FF00`.
    load "taliforth-neo6502.neo"
    ```
 
-   The file loads near the top of memory (at `$AB00` for the current
-   build) and starts by itself, leaving about 40 KB for your Forth words.
+   The file loads near the top of memory (at `$A300` for the current
+   build) and starts by itself, leaving about 38 KB for your Forth words.
 
 3. Load the game:
 
@@ -46,9 +47,10 @@ screen, keyboard and timer through the Neo6502 firmware API at `$FF00`.
 
    `fload` is a native word in `taliforth-neo6502.neo` built from this
    repository (see `platform/neo6502/platform_words.asm`, about 210 bytes).
-   If your Tali build says `fload` is undefined (an older or other build),
-   type in the loader from `fload.fs` first. The comment lines can be left
-   out; the rest is:
+   `life.fs` needs this build, because it also uses the built-in API
+   words (see below). For your own files on another Tali build without
+   `fload`, you can type in the loader from `fload.fs`. The comment lines
+   can be left out; the rest is:
 
    ```
    hex
@@ -152,6 +154,46 @@ reported, so check that it didn't split a string or a `( comment )`.
 Block 0 can't be loaded; use it for comments. Block lines are 64
 characters, so on the 53-column screen `list` wraps each line. The code
 is in `platform/neo6502/platform_blocks.asm` (about 260 bytes).
+
+## The Neo6502 API from Forth
+
+This build of Tali has words for the Neo6502 firmware API built in. In
+it, the standard words `at-xy`, `page` and `key?` work, and `ms` waits
+using the firmware's 100 Hz timer (to the next 1/100 s). Strings are
+Forth strings (`s" name.fs"`); `ior` is the firmware's error code, 0 when
+all went well. Colours are palette numbers 0-15.
+
+| Area | Words |
+|------|-------|
+| System | `ticks ( -- d )` 1/100 s since power-on, `frames ( -- d )`, `ms ( u -- )`, `key-down? ( keycode -- f )`, `mos ( c-addr u -- ior )` runs a `*` command |
+| Console | `inkey ( -- char \| 0 )`, `cursor! ( x y -- )`, `cursor@ ( -- x y )`, `screen-size ( -- w h )`, `colours ( ink paper -- )`, `colours@ ( -- ink paper )`, `clear-region ( x1 y1 x2 y2 -- )`, `defchar ( row0 .. row6 char -- )` (char 192-255, leftmost pixel in bit 7) |
+| Files | `dir`, `cd`, `mkdir`, `file-delete ( c-addr u -- ior )`, `file-rename ( c-addr1 u1 c-addr2 u2 -- ior )`, `file-load ( c-addr u addr -- ior )`, `file-save ( addr len c-addr u -- ior )` |
+| Graphics (320x240) | `colour ( c -- )`, `solid ( f -- )`, `draw-size ( n -- )`, `draw-flip ( bits -- )`, `plot ( x y -- )`, `draw-line`, `rect`, `ellipse ( x1 y1 x2 y2 -- )`, `draw-text ( x y c-addr u -- )`, `image ( x y id -- )`, `pixel! ( c x y -- )`, `pixel@ ( x y -- c )`, `palette! ( r g b c -- )`, `palette@ ( c -- r g b )`, `palette-reset` |
+| Sprites | `sprite ( x y image n -- )`, `sprite-set ( x y image flip anchor n -- )`, `sprite-hide ( n -- )`, `sprite@ ( n -- x y )`, `sprite-hit? ( n1 n2 distance -- f )`, `sprites-reset` |
+| Input | `joy ( -- bits )` (keyboard or pad: Y X B A down up right left), `joy@ ( n -- bits )`, `joy-count`, `mouse ( -- x y buttons wheel )`, `mouse?`, `mouse-show ( f -- )`, `mouse-move ( x y -- )` |
+| Sound | `beep`, `tone ( Hz time channel -- )` (time in 1/100 s), `sound ( Hz time slide type volume channel -- )` (type 0 square, 1 noise; volume 0-100), `sfx ( effect channel -- )`, `sound? ( channel -- notes )`, `sound-reset` |
+| Any call | `api ( i*x desc -- j*x )` runs a descriptor; see `neo-more.fs` |
+
+For example:
+
+```
+page  3 colour  0 0 319 239 draw-line  1 solid  6 colour  100 60 220 180 ellipse
+: wait-key ( -- c )   begin inkey ?dup until ;
+440 50 0 tone   880 50 0 tone          \ two notes on channel 0
+```
+
+`fload neo-more.fs` adds the rest of the API: file channels
+(`file-open`, `file-read`, `file-write`, `file-seek`, `file-close`, ...),
+`cwd`, `file-copy`, `file-stat`, turtle graphics (`turtle`, `turn`,
+`forward`), the UEXT connector (`gpio!`, `gpio@`, `gpio-mode`, `analog@`,
+`i2c!`, `i2c@`, `spi-read`, `uart-baud`, `uart-emit`, `uart-key`, ...), the
+blitter (`blit`, `blit-rect`, `blit-image`), tilemaps, hotkeys and more,
+each with its stack effect in the file. It also shows how to wrap any
+other call with `api:`.
+
+The words in the image are each a call of a small engine with a
+descriptor of the parameters (about 15-20 bytes per word); all of it adds
+about 1.7 KB to Tali. The code is in `platform/neo6502/platform_neoapi.asm`.
 
 ## Notes
 

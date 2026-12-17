@@ -11,41 +11,28 @@
 \   R  new random soup     G  Gosper glider gun     A  acorn
 \   P  R-pentomino         C  clear                 Q  quit back to Forth
 \
-\ Load it with the fload word from fload.fs:   fload life.fs
+\ Needs the Neo6502 build of Tali from this repository (FLOAD and the
+\ firmware API words).  Load it with:   fload life.fs
 \ Remove it again with:   -life
 
 decimal
 marker -life
 
 \ ---- Neo6502 firmware API -------------------------------------------------
-\ Commands go through the message block at $FF00: wait until the command
-\ byte is 0, store the parameters and the function, then store the group
-\ in the command byte; the firmware clears it again when it is done.
+\ The Neo6502 build of Tali has words for the firmware API (see README.md);
+\ Life uses cursor! inkey ticks screen-size colours@ colours and defchar.
+\ The assembler part below calls the API directly: wait until the command
+\ byte at $FF00 is 0, store the parameters from $FF04 and the function in
+\ $FF01, then store the group in $FF00; the firmware clears it when done.
 
 hex
 ff00 constant api-cmd   ff01 constant api-fn
 ff04 constant api-par
 decimal
 
-: api-wait ( -- )   begin api-cmd c@ 0= until ;
-: api ( group fn -- )   api-fn c! api-cmd c! api-wait ;
-: par! ( c n -- )   api-par + c! ;
-: par@ ( n -- c )   api-par + c@ ;
-
-: at ( x y -- )   api-wait 1 par! 0 par! 2 7 api ;          \ set cursor
-: key-poll ( -- c | 0 )   api-wait 2 1 api 0 par@ ;           \ 0 = no key
-: ticks ( -- u )   api-wait 1 1 api api-par @ ;               \ 100 Hz timer
-: screen-size ( -- w h )   api-wait 2 9 api 0 par@ 1 par@
-  2dup max -rot min ;            \ the console is wider than it is tall
-: colours@ ( -- ink paper )   api-wait 2 18 api 0 par@ 1 par@ ;
-: colours! ( ink paper -- )   api-wait 1 par! 0 par! 2 15 api ;
-
 192 value live-char             \ user-definable character used for a cell
-: define-cell ( -- )            \ a rounded 5x6 block in character 192
-  api-wait live-char 0 par!     \ 7 rows, leftmost pixel in bit 7 (not bit 0)
-  112 1 par!  248 2 par!  248 3 par!  248 4 par!
-  248 5 par!  112 6 par!    0 7 par!
-  2 5 api ;
+: define-cell ( -- )            \ a rounded 5x6 block: 7 rows, leftmost
+  112 248 248 248 248 112 0  live-char defchar ;  \ pixel in bit 7
 : ink ( colour -- )   128 + emit ;   \ 2 green  3 yellow  7 white
 
 \ ---- The world ------------------------------------------------------------
@@ -90,15 +77,15 @@ create rule   0 c, 0 c, 0 c, 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c,
 
 \ ---- Display --------------------------------------------------------------
 
-: plot ( alive x y -- )   at if live-char else bl then emit ;
-: show-gen ( -- )   7 ink  4 sh 1- at  gen @ 6 u.r  3 ink ;
+: draw-cell ( alive x y -- )   cursor! if live-char else bl then emit ;
+: show-gen ( -- )   7 ink  4 sh 1- cursor!  gen @ 6 u.r  3 ink ;
 : status ( -- )
-  7 ink  0 sh 1- at ." Gen"  show-gen
+  7 ink  0 sh 1- cursor! ." Gen"  show-gen
   7 ink  ."   R)and G)un A)corn P)ento C)lr Q)uit"  3 ink ;
 : redraw ( -- )
   12 emit                        \ clear screen
   gh 0 ?do gw 0 ?do
-    i j >cell c@ if 1 i j plot then
+    i j >cell c@ if 1 i j draw-cell then
   loop loop
   status ;
 
@@ -110,7 +97,7 @@ create rule   0 c, 0 c, 0 c, 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c,
 
 0 value delta                    \ nxt - cur
 : plot-at ( alive a -- )
-  cur - stride /mod 1- swap 1- swap plot ;
+  cur - stride /mod 1- swap 1- swap draw-cell ;
 
 : evolve ( -- )                  \ compute nxt from cur, plot every change
   nxt cur - to delta
@@ -217,7 +204,7 @@ variable seed   1 seed !
   seed @ dup 7 lshift xor  dup 9 rshift xor
   dup 8 lshift xor  dup seed ! ;
 : soup ( -- )                    \ about 30% of the cells alive
-  clear-world  ticks seed +!  seed @ 0= if 1 seed ! then
+  clear-world  ticks drop seed +!  seed @ 0= if 1 seed ! then
   gh 0 ?do gw 0 ?do
     rnd 12 rshift 5 < 1 and  i j >cell c!
   loop loop ;
@@ -276,8 +263,8 @@ variable stepper   ' step stepper !   \ step or step-asm
 : run ( -- )                    \ animate the current world until Q
   colours@  define-cell  3 ink                \ yellow cells, white status
   redraw
-  begin stepper @ execute key-poll command until
-  colours!  12 emit  ." Bye from Life" cr ;
+  begin stepper @ execute inkey command until
+  colours  12 emit  ." Bye from Life" cr ;
 : life ( -- )   ['] step stepper !  soup run ;       \ all Forth
 : life-asm ( -- )   ['] step-asm stepper !  soup run ;   \ assembler core
 
