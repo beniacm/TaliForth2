@@ -45,8 +45,10 @@ To start Tali at power-on, name it `autoexec.neo` (needs the firmware from
 the release; hold Esc during reset for BASIC). Tali itself loads
 `autoexec.fs` at start-up, if there is one, e.g. with `fload wifi.fs` in it.
 
-The full instructions, the API words and the WiFi set-up are in
-[examples/neo6502/README.md](examples/neo6502/README.md). To build it
+The full instructions, the API words and the WiFi words are in
+[examples/neo6502/README.md](examples/neo6502/README.md); setting up an ESP32
+board (NodeMCU etc.) as the WiFi adapter is in
+[examples/neo6502/ESP32-WIFI.md](examples/neo6502/ESP32-WIFI.md). To build it
 yourself: `make taliforth-neo6502.neo` (Python 3, GNU make, 64tass). The
 Neo6502 code is in `platform/neo6502/`, and the firmware with USB serial
 support is at

@@ -14,6 +14,7 @@ USB port. The examples:
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
+| `ESP32-WIFI.md` | setting up an ESP32 board as the WiFi adapter          |
 | `autoexec.fs` | an example start-up file: loads `wifi.fs` (see below)      |
 
 ## What you need
@@ -236,6 +237,9 @@ gives Tali WiFi, HTTP(S) and TCP, while UEXT stays free. `wifi.fs` does
 the talking.
 
 ### Setting it up (once)
+
+Step by step, with flashing from the browser, checking the ESP32 from a
+PC and troubleshooting: [ESP32-WIFI.md](ESP32-WIFI.md). In short:
 
 1. **Neo6502 firmware with USB serial support.** The standard firmware
    ignores USB serial adapters. Flash `neo6502-firmware-usbserial-usb.uf2`
