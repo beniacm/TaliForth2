@@ -39,7 +39,7 @@ kernel_init:
         ; At the end, we JMP to the label forth to start the Forth system.
         ; """
 
-                ; Nothing special to set up here.
+                jsr neo_install_blocks  ; blocks in files (platform_blocks.asm)
 
                 ; We've successfully set everything up, so print the kernel
                 ; string
@@ -64,13 +64,27 @@ kernel_bye:
 
 
 ; Put the guts of Tali Forth 2 here.
+; Native words for this platform (FLOAD).  These must be included
+; BEFORE taliforth.asm.
+.include "platform_words.asm"
+
 .include "../../taliforth.asm" ; zero page variables, definitions
+
+; Block storage in files (needs TALI_OPTIONAL_WORDS, so after taliforth.asm)
+.include "platform_blocks.asm"
 
 ; Leave the following string as the last entry in the kernel routine so it
 ; is easier to see where the kernel ends in hex dumps. This string is
 ; displayed after a successful boot
 s_kernel_id:
         .text "Tali Forth 2 kernel for Neo6502 (2025-06-21)", AscLF, 0
+
+; FLOAD's line buffer (also holds the file name) and state, in the free RAM
+; just above the Tali image.  Nothing is assembled here.
+fload_buf = (* + $ff) & $ff00
+fload_len = fload_buf + $100
+fload_ch  = fload_buf + $101
+.cerror fload_ch >= $fc00, "FLOAD buffer overlaps the Neo6502 kernel"
 
 
 ; END
