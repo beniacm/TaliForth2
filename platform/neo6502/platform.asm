@@ -26,7 +26,7 @@
 
 neo_kernel = $fc00               ; the Neo6502's 6502 kernel, top 1 KB
 tali_pages = (tali_end - kernel_init + $ff) >> 8
-tali_start = neo_kernel - (tali_pages << 8) - $200 ; $200: FLOAD buffer
+tali_start = neo_kernel - (tali_pages << 8) - $300 ; $300: buffers, see the end
 ram_end = tali_start-1          ; RAM for Tali's dictionary etc. ends here
         ; Where to start Tali Forth 2 (it is loaded into RAM)
         * = tali_start
@@ -48,6 +48,7 @@ kernel_init:
         ; At the end, we JMP to the label forth to start the Forth system.
         ; """
 
+                stz neo_ansi            ; no ANSI sequence started (neo_putc)
                 jsr neo_install_blocks  ; blocks in files (platform_blocks.asm)
 
                 ; We've successfully set everything up, so print the kernel
@@ -66,7 +67,8 @@ _done:
 ReadCharacter = $ffee
 WriteCharacter = $fff1
 kernel_getc = ReadCharacter
-kernel_putc = WriteCharacter
+kernel_putc = neo_putc          ; WriteCharacter, plus ANSI AT-XY and PAGE
+kernel_kbhit = neo_kbhit        ; for KEY?
 
 kernel_bye:
                 brk
@@ -89,13 +91,19 @@ s_kernel_id:
         .text "Tali Forth 2 kernel for Neo6502 (2025-06-21)", AscLF, 0
 tali_end:
 
-; FLOAD's line buffer (also holds the file name) and state, in the free RAM
-; just above the Tali image, below the Neo6502 kernel.  Nothing is
-; assembled here.
-fload_buf = (* + $ff) & $ff00
-fload_len = fload_buf + $100
-fload_ch  = fload_buf + $101
-.cerror fload_ch >= neo_kernel, "FLOAD buffer overlaps the Neo6502 kernel"
+; Buffers in the free RAM just above the Tali image, below the Neo6502
+; kernel (nothing is assembled here): FLOAD's line buffer (which also
+; holds the file name) and state, the state of neo_putc's ANSI decoder,
+; and two 128 byte buffers for strings passed to the firmware API.
+fload_buf    = (* + $ff) & $ff00
+fload_len    = fload_buf + $100
+fload_ch     = fload_buf + $101
+neo_ansi     = fload_buf + $102    ; 0, ESC or '[' (in a sequence)
+neo_ansi_n   = fload_buf + $103    ; the number being read
+neo_ansi_row = fload_buf + $104    ; the first number (row)
+neo_ansi_x   = fload_buf + $105    ; a digit
+neo_strbuf   = fload_buf + $200
+.cerror neo_strbuf + $ff >= neo_kernel, "buffers overlap the Neo6502 kernel"
 
 
 ; END

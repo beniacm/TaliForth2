@@ -144,3 +144,6 @@ s_cant_open:    .shift "can't open"
 
 z_fload:
 
+; Words for the firmware API, and the console fixes
+.include "platform_neoapi.asm"
+
