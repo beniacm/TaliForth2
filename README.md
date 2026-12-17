@@ -1,3 +1,56 @@
+# Tali Forth 2 for the Neo6502
+
+This fork of [Tali Forth 2](https://github.com/SamCoVT/TaliForth2) runs on
+the Olimex **Neo6502** and **Neo6502kbd**. It is a `.neo` program started
+from Neo6502 BASIC, and adds:
+
+- **`fload`** to load Forth source files from the USB stick or SD card
+- **blocks** stored as files (`blk00001.fb`, ...), with Tali's block editor
+- **words for the Neo6502 firmware API**: graphics, sprites, sound,
+  files, joystick and mouse, and working `at-xy`, `page`, `key?` and `ms`
+- **WiFi** through an ESP32 running ESP-AT on the **USB port** (UEXT stays
+  free): web pages, TCP, and `fetch` to download files to the Neo6502
+- examples: the **Game of Life** (in Forth, and with a 65C02 assembler
+  core), the rest of the firmware API, a converter from files to blocks
+
+Tali is loaded at the top of memory, leaving about 38 KB for your words.
+
+## Getting started
+
+Download from the [releases](https://github.com/beniacm/TaliForth2/releases):
+
+| File | What it is |
+|------|------------|
+| `taliforth-neo6502.neo` | Tali Forth 2 |
+| `*.fs` | the examples: `life.fs`, `wifi.fs`, `neo-more.fs`, `fs2blk.fs`, `fload.fs` |
+| `neo6502-firmware-usbserial-usb.uf2`, `...-sd.uf2` | Neo6502 firmware with USB serial adapters, needed only for WiFi (USB-stick or SD-card storage) |
+| `esp-at-v4.1.1.0-esp32-uart0.bin` | ESP-AT for a 4 MB ESP32 with its commands on the USB port, needed only for WiFi |
+| `serve.py` | a file server for your PC, for `fetch` |
+
+Copy `taliforth-neo6502.neo` and the `.fs` files to the USB stick, and at
+the BASIC prompt type:
+
+```
+load "taliforth-neo6502.neo"
+```
+
+Then, for example:
+
+```
+fload life.fs   life-asm
+```
+
+The full instructions, the API words and the WiFi set-up are in
+[examples/neo6502/README.md](examples/neo6502/README.md). To build it
+yourself: `make taliforth-neo6502.neo` (Python 3, GNU make, 64tass). The
+Neo6502 code is in `platform/neo6502/`, and the firmware with USB serial
+support is at
+[beniacm/neo6502-firmware](https://github.com/beniacm/neo6502-firmware/tree/usb-serial).
+
+The original Tali Forth 2 README follows.
+
+---
+
 # Tali Forth 2 for the 65c02  
 Scot W. Stevenson <scot.stevenson@gmail.com>  
 Sam Colwell
