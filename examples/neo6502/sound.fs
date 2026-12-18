@@ -57,6 +57,8 @@ variable snd-nc   nc-limit @ snd-nc !   0 nc-limit !
 : note ( inst note -- )   8 lshift >r  0 127 r> 255 voice-play drop ;
 : play-song ( addr -- )   1 song-do drop 2drop ;
 : stop-song ( -- )   0 0 song-do drop 2drop ;
+: pause-song ( -- )   0 2 song-do drop 2drop ;
+: resume-song ( -- )   0 3 song-do drop 2drop ;
 : song-marker ( -- n )   0 9 song-do 2drop ;
 : song? ( -- f )   0 9 song-do nip nip 0<> ;
 

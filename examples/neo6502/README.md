@@ -27,8 +27,10 @@ USB port. The examples:
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
+| `remote.fs` | the Forth console from a PC over WiFi; `neowifi.py` is the PC's side |
+| `padtest.fs` | shows what the Neo6502 sees of USB game controllers         |
 | `ESP32-WIFI.md` | setting up an ESP32 board as the WiFi adapter          |
-| `autoexec.fs` | an example start-up file: loads `wifi.fs` (see below)      |
+| `autoexec.fs` | an example start-up file: loads `wifi.fs`, `remote.fs` and `neo-more.fs` |
 
 ## What you need
 
@@ -360,6 +362,45 @@ half or so of the free memory, depending on how much it compiles to; if
 the dictionary grows into it, `wload` stops with "out of memory". A
 file loaded with `wload` can `fload` others, but not `wload` them.
 
+### The console from your PC
+
+`remote.fs` lets a PC type on the Neo6502 and read what Forth writes,
+over WiFi: useful when the Neo6502 is not next to you, or its USB port is
+taken by a game controller. Load it after `wifi.fs` and name the PC once
+(it is kept in `remote.txt`; from then on loading the file switches the
+remote console on):
+
+```
+fload wifi.fs  fload remote.fs
+remote: 192.168.1.10                  \ the PC that may control this Neo6502
+```
+
+On the PC, `neowifi.py` types a line and prints the answer:
+
+```
+python3 neowifi.py --ip 192.168.1.141 type "1 2 + ."     # the Neo6502's address
+python3 neowifi.py run "fload life.fs"                   # waits for Forth's ok
+python3 neowifi.py key esc
+python3 neowifi.py pad "left a" 1                        # a game controller
+```
+
+The Neo6502's address is remembered after the first answer. The PC is
+also one more game controller, the last one: `pad "left a" 1` holds left
+and A for a second, `pad start` taps Start (names: `left right up down a
+b x y 5 6 7 8 select start 11 12`, and `none`).
+
+The keyboard works as before. Text reaches the PC when Forth waits for a
+key (of a long text without a key wait, the first 500 characters). A
+program that reads keys with `inkey`, or the controllers with `joy`,
+`joy-count` and `joy@`, gets the PC's too, if it is loaded after
+`remote.fs`. It is UDP, port 9000 on both sides, and only the PC
+named is listened to; there is no password and nothing is encrypted, so
+use it on your own network only. `remote-off` and `remote-on` switch it,
+`remote-forget` deletes `remote.txt`. While it is on, `telnet` and
+`tcp-open` do not work (the ESP32's connection is taken); `fetch`, `files`
+and `wload` do. In `autoexec.fs` put WiFi and the remote console before
+the rest, so that removing the rest (`-neo-more`) leaves them.
+
 ## Sprites and the graphics RAM
 
 The firmware keeps sprite, tile and image graphics in a 32 KB graphics
@@ -430,7 +471,7 @@ events.
 | | |
 |---|---|
 | Frame | `game-on`, `game-off`, `frame` (move all, show, wait for the frame, read the pad), `t` frames so far, `slow` frames missed, `spare` idle time of the last frame (417 = all of it) |
-| Pad | `held? ( bits -- f )`, `pressed? ( bits -- f )` with `p-left p-right p-up p-down p-a p-b p-x p-y`; arrow keys or WASD, Z X C V or O P K L, or a USB controller |
+| Pad | `held? ( bits -- f )`, `pressed? ( bits -- f )` with `p-left p-right p-up p-down p-a p-b p-x p-y`, `p-fire` (any of the four); arrow keys or WASD, Z X C V or O P K L, or a USB controller. `p-select`, `p-start` where the controller's driver gives them (the pad 0079:0006). `still` is a frame in which nothing moves, for a pause. `padtest.fs` shows what a controller sends |
 | Actors | 64, actor n is object n+4. `spawn ( kind lo hi -- n true \| false )` takes the first free one of a range, `kill ( n -- )`, `alive?`, `at! ( x y n -- )`, `at@`, `speed! ( vx vy n -- )` (256 = a pixel a frame), `box! ( w h ox oy n -- )`, `shape!`, `look!` (as `obj-shape!`, `obj-look!`), `a-time` frames until its time has come, `a-flags` (1: ends off the screen, 2: ends when its time has come), `a-v1 a-v2` for the game |
 | Events | `' word 3 on-time`: `word ( n -- )` is called when the time of an actor of kind 3 has come |
 | Touching | `hit ( n lo hi -- m true \| false )`: the first actor of a range whose box touches n's |

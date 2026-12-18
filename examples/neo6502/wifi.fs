@@ -89,11 +89,16 @@ create line 256 allot   variable line#
       dup rxp +!  -  300 timeout!
     then
   repeat ;
+variable net-sink   0 net-sink !    \ ( c -- ) for the bytes of a connection
+: net-raw ( n -- )              \ (+IPD) alone, when it is not 0: remote.fs
+  net-sink @ ?dup 0= if raw exit then
+  data-sink @ >r  data-block @ >r  data-sink !  0 data-block !
+  raw  r> data-block !  r> data-sink ! ;
 : header? ( c -- f )            \ a data header complete? then read the data
   dup [char] , = s" +HTTPCLIENT:" starts? and
   if drop line 12 + line# @ 13 - number@ raw true exit then
   [char] : = s" +IPD," starts? and
-  if line 5 + line# @ 6 - number@ raw true exit then
+  if line 5 + line# @ 6 - number@ net-raw true exit then
   false ;
 : take ( c -- f )               \ add a character; true: line$ complete
   dup 10 = if drop true exit then

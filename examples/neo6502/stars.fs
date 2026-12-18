@@ -2,7 +2,8 @@
 \ over a sky from the copper, a ship, saucers and darts, shots, explosions.
 \   fload neo-min.fs  fload layers.fs  fload game.fs  fload sound.fs
 \   fload stars.fs  stars
-\ Arrow keys or W A S D move, Z or O fires, or a USB controller; Esc ends.
+\ Arrow keys or W A S D move, Z or O fires; Esc ends.  On a USB controller
+\ any of the four buttons fires, Start pauses, Select with Start ends.
 \ auto on  lets it play by itself,  quiet on  without sound.  Remove with
 \ -stars.
 
@@ -219,7 +220,7 @@ create ships$ 7 allot    s" SHIPS 3" ships$ swap move
   then ;
 : fire ( -- )
   cool @ ?dup if 1- cool ! exit then
-  0 alive?  p-a held? and if
+  0 alive?  p-fire held? and if
     2 1 9 spawn if >r
       shot r@ shape!  $21 64 $28 r@ look!  4 8 2 0 r@ box!
       0 at@ 8 - swap 3 + swap r@ at!  0 -1536 r@ speed!  1 r> a-flags c!
@@ -285,7 +286,15 @@ create ships$ 7 allot    s" SHIPS 3" ships$ swap move
   actors-off  0 score !  3 ships !  .score .ships  2 obj-hide
   0 cool !  0 wait !  120 safe !  30 next !  fighter ;
 : again? ( -- )                          \ the game is over: fire starts one
-  ships @ 0=  wait @ 0=  and if  p-a pressed? if new-game then  then ;
+  ships @ 0=  wait @ 0=  and if  p-fire pressed? if new-game then  then ;
+variable done
+: keys ( -- )                            \ Esc, or Select with Start, ends
+  inkey 27 =  p-select held? p-start held? and  or if true done ! then ;
+: pause ( -- )                           \ Start on a controller, and again
+  p-start pressed? 0= if exit then
+  3 obj-show  quiet @ 0= if pause-song then
+  begin still keys  p-start pressed?  p-select held? or  done @ or until
+  3 obj-hide  quiet @ 0= if resume-song then ;
 
 \ The game plays itself.  Actor 63 is never used: it is a box put above
 \ the ship to feel what comes down at it, so that the ship gets out of the
@@ -311,16 +320,18 @@ variable sx
   0 1 $56 $24 1 0 tiles   48 0 base!
   $1000 1 $56 $24 1 1 tiles   32 1 base!
   score$ 12 8 4 0 label   ships$ 7 256 4 1 label
-  s" GAME OVER - PRESS FIRE" 72 112 2 label ;
+  s" GAME OVER - PRESS FIRE" 72 112 2 label
+  s" PAUSED" 136 112 3 label  3 obj-hide ;
 : stars ( -- )
-  auto @ if ['] pilot else ['] joy then is pad-source
+  auto @ if ['] pilot else ['] pads then is pad-source
   set-up new-game  quiet @ 0= if tune play-song then
+  false done !
   begin
-    steer fire waves shots crash revive again?
+    steer fire waves shots crash revive again? pause
     0 t @ 2/ negate 0 scroll!   0 t @ negate 1 scroll!
-    frame
-  inkey 27 = until
-  stop-song  ['] joy is pad-source  game-off ;
+    frame keys
+  done @ until
+  stop-song  ['] pads is pad-source  game-off ;
 
 stars-nc @ nc-limit !
 cr .( Stars loaded: type  stars   or  auto on stars) cr

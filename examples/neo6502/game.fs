@@ -29,8 +29,13 @@ variable seed   ticks drop 1 or seed !   \ never 0; rnd16, rnd: below
 \ ---- The pad: keyboard or a USB controller --------------------------------
 1 constant p-left    2 constant p-right   4 constant p-up   8 constant p-down
 16 constant p-a      32 constant p-b      64 constant p-x   128 constant p-y
+$1000 constant p-select   $2000 constant p-start  \ (controllers only)
+$f0 constant p-fire                      \ any of A B X Y
 variable pad-now   variable pad-new
-defer pad-source   ' joy is pad-source       \ another word may play
+: pads ( -- bits )                       \ keyboard and all controllers; above
+  joy  joy-count 0 ?do i 1+ joy@ $ff00 and or loop ;   \ bit 7 what a
+defer pad-source   ' pads is pad-source  \ controller's driver gives besides.
+                                         \ Another word may play: see stars.fs
 : pad-read ( -- )   pad-source dup pad-now @ invert and pad-new !  pad-now ! ;
 : held? ( bits -- f )   pad-now @ and 0<> ;      \ down now
 : pressed? ( bits -- f )   pad-new @ and 0<> ;   \ down since this frame
@@ -203,6 +208,9 @@ variable frame#                          \ turns of the loop that waits
   0 begin 1+ hr 1+ c@ 0= until spare !
   hr 5 + c@ dup frame# @ - 255 and 1- slow +!  frame# !
   pad-read  1 t +! ;
+: still ( -- )                           \ a frame in which nothing moves:
+  hr-flip  begin hr 1+ c@ 0= until        \ for a pause
+  hr 5 + c@ frame# !  pad-read ;
 : game-on ( -- )                         \ mode 9, nothing on the screen
   lores9  objs 2048 erase  obj0 #actors + objects  actors-off
   obj0 0 do i obj-hide loop
