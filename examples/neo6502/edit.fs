@@ -23,10 +23,12 @@
 \ when it ends.  When a line fails the rest of a block is not run and the
 \ cursor is put on that line.  The row between text and console shows
 \ the numbers on the stack.
-\ The file is kept at the top of the free memory and grows down; what
-\ you compile grows up from below.  When the file does not fit, the old
-\ program is taken out first, if it starts with  marker -name  (for
-\ name.fs) and was loaded after the editor.
+\ The text is not in Forth's memory: it is in the video RAM, after the
+\ screen (64000 bytes at most), so a large file can be edited while its
+\ program stays loaded.  A program that takes the screen takes the text
+\ with it: so the file is saved by itself before anything is run from it
+\ (a line, a block, the console, the picture editor), if it has changed,
+\ and is read again when the screen comes back.
 \ Remove with -edit.
 
 marker -edit
@@ -35,12 +37,16 @@ variable edit-nc   nc-limit @ edit-nc !   0 nc-limit !   \ small code
 wordlist constant edit-wl                \ its words are in a list of their
 edit-wl set-current  edit-wl >order      \ own: only  edit  is added to Forth
 
+3  4 api: file-open ( c-addr u mode ch -- ior )   0 b, 3 b, 1 s, ;in ior, ;api
+3  5 api: file-close ( ch -- ior )   0 b, ;in ior, ;api
+3  8 api: file-read ( addr u ch -- u' ior )   0 b, 3 w, 1 w, ;in 3 w, ior, ;api
+3  9 api: file-write ( addr u ch -- u' ior )   0 b, 3 w, 1 w, ;in 3 w, ior, ;api
 3 16 api: file-stat ( c-addr u -- d attr ior )   0 s, ;in 0 d, 4 b, ior, ;api
 5 68 api: scr-set ( regs -- ior )   0 w, ;in ior, ;api
 
 49 constant rows                         \ of text; then a row for news, and
                                          \ the console in those below
-variable tbuf   variable tend            \ the text, its end
+variable tend                            \ the end of the text
 variable cur    variable top             \ the cursor, the first line shown
 variable want   variable left            \ column wanted, columns scrolled
 variable dirty  variable line#
@@ -61,16 +67,49 @@ previous
 : >fwd ( -- a )   here 1- ;
 : fwd> ( a -- )   here over 1+ - swap c! ;
 
-\ ---- Lines: found in assembler.  A line ends with a line feed; there is
-\ one before the text and one at its end ------------------------------------
+\ ---- The text: in the video RAM, after the screen.  A place in it is an
+\ offset: at 0 is a line feed, the text starts at 1 and ends with a line
+\ feed.  What is read of it comes through a window of 512 bytes here ------
+$2800 constant t0                        \ where it starts in the video RAM
+64000 constant tmax                      \ the most it can be
+1 constant tbuf                          \ its first character
+create win 512 allot   variable wbase   variable wlen
+create ch 1 allot                        \ a character on its way
+: >v ( off -- addr page )   t0 + dup t0 u< if $81 else $80 then ;
+: text> ( off addr u -- )
+  ?dup 0= if 2drop exit then  >r >r >v r> 0 r> blit drop ;
+: >text ( addr off u -- )   >r 0 swap >v r> blit drop ;
+: vmove ( from to u -- )   >r swap >v rot >v r> blit drop ;
+: window ( off -- )                      \ what follows it, up to the end
+  dup wbase !  tend @ over - 512 umin wlen !  win wlen @ text> ;
+: wend ( -- addr )   win wlen @ + ;
+: peek ( off -- addr )                   \ where it is here; valid up to wend
+  dup wbase @ - dup wlen @ u< if nip win + exit then  drop window win ;
+: peek< ( off -- addr )                  \ the same, with what is before it
+  dup 1- wbase @ - wlen @ u< 0= if
+    dup 512 u< if 0 else dup 512 - then window  then
+  wbase @ - win + ;
+: tc@ ( off -- c )   peek c@ ;
+
+\ The window is searched in assembler.
 assembler-wordlist >order
-: eol ( addr -- addr' )                  \ the end of its line
-  [ -->  0 lda.zxi  10 cmp.#  0 beq >fwd
-    0 inc.zx  over <b bne  1 inc.zx  swap <b bra  fwd> ] ;
-: bol ( addr -- addr' )                  \ the start of its line
-  [ -->  0 lda.zx  2 bne  1 dec.zx  0 dec.zx  0 lda.zxi  10 cmp.#  <b bne
-    0 inc.zx  2 bne  1 inc.zx ] ;
-: lfs ( addr1 addr2 -- n )               \ line feeds from addr1 to addr2
+: lf> ( addr end -- addr' )              \ the first line feed, or end
+  [ -->  2 lda.zx  0 cmp.zx  0 bne >fwd
+      3 lda.zx  1 cmp.zx  0 beq >fwd
+      swap fwd>
+      2 lda.zxi  10 cmp.#  0 beq >fwd
+      2 inc.zx  2 bne  3 inc.zx
+      rot <b bra
+    fwd> fwd>  inx inx ] ;
+: <lf ( addr start -- addr' )            \ back to after a line feed, or start
+  [ -->  2 lda.zx  0 cmp.zx  0 bne >fwd
+      3 lda.zx  1 cmp.zx  0 beq >fwd
+      swap fwd>
+      2 lda.zx  2 bne  3 dec.zx  2 dec.zx
+      2 lda.zxi  10 cmp.#  swap <b bne
+      2 inc.zx  2 bne  3 inc.zx
+    fwd>  inx inx ] ;
+: nlf ( addr1 addr2 -- n )               \ line feeds from addr1 to addr2
   [ $B0 stz.z  $B1 stz.z
     -->  2 lda.zx  0 cmp.zx  0 bne >fwd
       3 lda.zx  1 cmp.zx  0 beq >fwd
@@ -79,15 +118,44 @@ assembler-wordlist >order
       2 inc.zx  2 bne  3 inc.zx
       swap <b bra
     fwd>  inx inx  $B0 lda.z  0 sta.zx  $B1 lda.z  1 sta.zx ] ;
+: squeeze ( src end dst -- dst' )        \ a copy without carriage returns,
+  [ -->  4 lda.zx  2 cmp.zx  0 bne >fwd  \ a blank for a tab
+      5 lda.zx  3 cmp.zx  0 beq >fwd
+      swap fwd>
+      4 lda.zxi  13 cmp.#  0 beq >fwd
+      9 cmp.#  2 bne  32 lda.#
+      0 sta.zxi  0 inc.zx  2 bne  1 inc.zx
+      fwd>
+      4 inc.zx  2 bne  5 inc.zx
+      swap <b bra
+    fwd>  0 lda.zx  4 sta.zx  1 lda.zx  5 sta.zx  inx inx inx inx ] ;
 previous
+: clean ( addr u -- u' )   over >r  over + over squeeze  r> - ;
+
+: eol ( off -- off' )                    \ the end of its line
+  begin
+    dup peek dup wend lf>                 ( off a a' )
+    dup wend = >r  swap - +  r>
+  while dup tend @ u< 0= if exit then repeat ;
+: bol ( off -- off' )                    \ the start of its line
+  begin
+    dup peek< dup win <lf                 ( off a a' )
+    dup win = >r  - -  r>
+  while dup 0= if exit then repeat ;
+variable lim
+: lfs ( off1 off2 -- n )                 \ line feeds from off1 to off2
+  tend @ umin lim !  0 swap
+  begin dup lim @ u< while
+    dup peek  lim @ 2 pick -  wend 2 pick -  umin     ( n off a k )
+    2dup over + nlf  >r nip + swap r> + swap
+  repeat drop ;
 
 \ ---- The cursor -----------------------------------------------------------
 : cur! ( addr -- )                       \ counts the lines on its way
   dup cur @ u< if dup cur @ lfs negate else cur @ over lfs then
   line# +!  cur ! ;
 : ccol ( -- n )   cur @ dup bol - ;
-: crow ( -- n )                          \ its row, if top is above it
-  0 top @ begin dup eol cur @ u< while eol 1+ swap 1+ swap repeat drop ;
+: crow ( -- n )   top @ cur @ lfs ;      \ its row, if top is above it
 : aim ( -- )                             \ the screen follows the cursor
   cur @ top @ u< if cur @ bol top !  2 redo ! then
   crow rows 1- - 0 max 0 ?do top @ eol 1+ top !  2 redo ! loop
@@ -125,11 +193,13 @@ variable prow   variable pcol            \ where the console writes
   rows 1+ prow !  0 pcol !
   2 regs 32 + c!  $10 cobj 9 + c!  flip ;
 : screen-off ( -- )   0 regs c!  0 scr-set drop  page ;
+defer row-inks   ' drop is row-inks      \ ( row -- ) colours for the row
 : show-row ( addr row -- addr' )         \ a line; the address of the next
   >r fresh
   dup tend @ u< if
-    dup eol  over left @ + over umin  2dup - 80 min  line swap move  nip 1+
-  then  r> row! ;
+    dup eol  over left @ + over umin  2dup - 80 min   ( line end from n )
+    line swap text>  nip 1+
+  then  r> dup row-inks row! ;
 create stk 3 cells allot   variable sdepth       \ the stack, as it was
 : +stack ( -- )
   sdepth @ dup 0> 0= if drop exit then
@@ -141,7 +211,7 @@ create stk 3 cells allot   variable sdepth       \ the stack, as it was
 : status ( -- )
   fresh  name count +s  dirty @ if s"  *" +s then
   s"    line " +s  line# @ 1+ +n  s" col " +s  ccol 1+ +n
-  s"   " +s  tend @ tbuf @ - +n  s" bytes, " +s  tbuf @ here - +n
+  s"   " +s  tend @ 1- +n  s" bytes, " +s  unused +n
   s" free" +s  +stack  rows row! ;
 : place ( -- )
   ccol left @ -  crow  2dup 80 * + cobj 4 + !  8 * cobj 2 + !  8 * cobj !
@@ -151,65 +221,74 @@ create stk 3 cells allot   variable sdepth       \ the stack, as it was
   redo @ 2 = if show else
     redo @ if cur @ bol crow show-row drop then  then
   status place ;
-: shift ( from to u -- )   >r 0 swap 0 r> blit drop ;    \ a fast MOVE
 
-\ ---- Changes --------------------------------------------------------------
-: ins ( c -- )                           \ what is before the cursor moves down
-  tbuf @ here 700 + u< if drop exit then
-  tbuf @ 1- dup 1-  cur @ tbuf @ - 1+  shift
-  -1 tbuf +!  -1 top +!
-  dup cur @ 1- c!  10 = if 1 line# +! then  true dirty ! ;
+\ ---- Changes: what follows the cursor is moved by the blitter ------------
+: ins ( c -- )
+  tend @ tmax u< 0= if drop exit then
+  cur @ dup 1+  tend @ cur @ -  vmove
+  dup ch c!  ch cur @ 1 >text
+  1 tend +!  1 cur +!  0 wlen !
+  10 = if 1 line# +! then  true dirty ! ;
 : del ( -- )                             \ the last line feed stays
   cur @ 1+ tend @ u< if
-    cur @ c@ 10 <> if 1 redo ! then
-    tbuf @ 1- dup 1+  cur @ tbuf @ - 1+  shift
-    1 tbuf +!  1 top +!  1 cur +!  true dirty !  then ;
-: back ( -- )   cur @ tbuf @ u> if cur @ 1- cur! del then ;
+    cur @ tc@ 10 <> if 1 redo ! then
+    cur @ 1+  cur @  tend @ cur @ - 1-  vmove
+    -1 tend +!  0 wlen !  true dirty !  then ;
+: back ( -- )   cur @ tbuf u> if cur @ 1- cur! del then ;
 : enter ( -- )                           \ a new line with the same indent
-  cur @ bol dup begin dup c@ bl = while 1+ repeat swap -  ccol min
+  cur @ bol dup begin dup tc@ bl = while 1+ repeat swap -  ccol min
   10 ins  0 ?do bl ins loop ;
 : kill-line ( -- )
   cur @ bol cur!  cur @ eol 1+ tend @ 1- umin  cur @ -  >r
-  tbuf @ 1- dup r@ +  cur @ tbuf @ - 1+  shift
-  r@ tbuf +!  r@ top +!  r> cur +!  true dirty ! ;
+  cur @ r@ +  cur @  tend @ cur @ - r@ -  vmove
+  r> negate tend +!  0 wlen !  true dirty ! ;
 
 \ ---- Moves ----------------------------------------------------------------
-: left1 ( -- )   cur @ tbuf @ u> if cur @ 1- cur! then ;
+: left1 ( -- )   cur @ tbuf u> if cur @ 1- cur! then ;
 : right1 ( -- )   cur @ 1+ tend @ u< if cur @ 1+ cur! then ;
 : col! ( line -- )   dup eol swap want @ + umin cur! ;
-: up1 ( -- )   cur @ bol dup tbuf @ u> if 1- bol col! else drop then ;
+: up1 ( -- )   cur @ bol dup tbuf u> if 1- bol col! else drop then ;
 : down1 ( -- )   cur @ eol 1+ dup tend @ u< if col! else drop then ;
 : line> ( n -- addr )                    \ line n, from 0, or the last
-  tbuf @ swap 0 ?do
+  tbuf swap 0 ?do
     eol 1+ dup tend @ u< 0= if drop tend @ 1- bol leave then
   loop ;
 
-\ ---- The file -------------------------------------------------------------
-: clean ( -- )                           \ no carriage returns, no tabs
-  tbuf @ dup tend @ over - 0 ?do
-    dup c@ dup 13 = if drop else
-      dup 9 = if drop bl then  2 pick c!  swap 1+ swap  then  1+
-  loop drop tend ! ;
-: text-load ( -- flag )                  \ false: it does not fit
-  here unused + 300 - tend !             \ the text ends at the top
-  tend @ here 1500 + u< if false exit then
+\ ---- The file: read and written 512 bytes at a time, through the window --
+: +lf ( -- )   10 ch c!  ch tend @ 1 >text  1 tend +! ;
+: text-load ( -- n )                     \ 0 done, 1 too large, 2 not read
+  0 wlen !  0 tend !  +lf                \ the line feed before the text
   name count file-stat 0= if             \ else a new file
-    drop  0<>  over tend @ here - 1500 - u> or if drop false exit then
-    tend @ over - 2 - tbuf !
-    name count tbuf @ file-load drop  tbuf @ + tend !  clean
-  else drop 2drop  tend @ 2 - dup tbuf ! tend ! then
-  10 tbuf @ 1- c!
-  tend @ tbuf @ = if 10 else tend @ 1- c@ then
-  10 <> if 10 tend @ c!  1 tend +! then
-  tbuf @ dup cur ! top !  0 want !  0 left !  0 line# !  false dirty !  true ;
-: save ( -- )
-  tbuf @ tend @ over - name count file-save
-  ?dup if fresh s" Not saved: error " +s +n rows row!
-  else false dirty !  s" Saved" say then ;
+    drop  0<>  over tmax 2 - u> or if drop 1 exit then  drop
+    name count 0 3 file-open if 2 exit then
+    begin  win 512 3 file-read 0=  over 0<> and  while
+      win swap clean  win tend @ 2 pick >text  tend +!
+    repeat drop
+    3 file-close drop
+  else drop 2drop then
+  0 wlen !
+  tend @ 1- tc@ 10 <>  tend @ 1 = or if +lf then  0 wlen !  0 ;
+: to-top ( -- )
+  tbuf dup cur ! top !  0 want !  0 left !  0 line# !  false dirty ! ;
+: reload ( -- f )                        \ after a program had the screen:
+  text-load if false exit then           \ the same text, the same place
+  cur @ tend @ 1- umin cur !  top @ cur @ umin bol top !
+  tbuf cur @ lfs line# !  true ;
+: save ( -- f )                          \ true: the file has the text
+  name count 3 3 file-open ?dup 0= if
+    0  tbuf begin dup tend @ u< while      ( ior off )
+      dup peek  wend over -  tuck 3 file-write  nip   ( ior off k ior' )
+      ?dup if nip nip nip tend @ else + then
+    repeat drop
+    3 file-close drop
+  then
+  ?dup if fresh s" Not saved: error " +s +n rows row!  false
+  else false dirty !  s" Saved" say  true then ;
+: safe ( -- f )   dirty @ if save else true then ;   \ before the text may go
 
-\ ---- The program that is edited goes out of the memory, to make room:
-\ for name.fs the word -name is run, if the file made it with  marker  the
-\ last time, and if it is newer than the editor ---------------------------
+\ ---- Before the file is loaded (Esc R) its old program goes out of the
+\ memory: for name.fs the word -name is run, if the file made it with
+\ marker  the last time, and if it is newer than the editor ---------------
 here constant after-edit
 : stem ( c-addr u -- c-addr u' )         \ without what follows a .
   dup 0 ?do  over i + c@ [char] . = if drop i leave then  loop ;
@@ -229,10 +308,13 @@ here constant after-edit
       dup bl 127 within r@ 32 < and if pad r@ + c!  r> 1+ >r else drop then
     then
   repeat drop 2drop  pad r> ;
-: find-next ( -- )
-  what c@ if
-    cur @ 1+ tend @ over -  what count search if drop cur! else 2drop then
-  then ;
+: hunt ( off -- off' true | false )      \ where the text has  what  next
+  begin dup what c@ + tend @ u> 0= while
+    dup window  win wlen @ what count search if
+      drop win - + true exit  then
+    2drop  wlen @ what c@ - 1+ +
+  repeat drop false ;
+: find-next ( -- )   what c@ if cur @ 1+ hunt if cur! then then ;
 : seek ( -- )
   s" Find: " ask  dup if 32 min dup what c! what 1+ swap move else 2drop then
   find-next ;
@@ -243,6 +325,7 @@ variable mode                            \ 0 the text, 2 the console, 3 leaving
 variable fp   variable fe                \ what is typed for you: next, end
 variable fl   variable fed               \ the line being run, lines so far
 variable fstart                          \ a line is about to start
+variable fram                            \ what is run is in Forth's memory
 : no-pixels ( -- )   s" For pictures: fload pixels.fs" say  key drop ;
 defer pixels   ' no-pixels is pixels     \ the picture editor, if loaded
 : leave? ( -- )                          \ asks, if there are changes
@@ -250,37 +333,38 @@ defer pixels   ' no-pixels is pixels     \ the picture editor, if loaded
     s" Not saved. Leave without saving? (Y)" say
     key $DF and [char] Y <> if exit then
   then 1 leaving ! ;
-: run-lines ( addr1 addr2 -- )   fe ! fp !  0 fed !  true fstart ! ;
-: run-line ( -- )   cur @ bol  cur @ eol 1+  run-lines ;
-: empty? ( line -- f )   c@ 10 = ;
+: run-lines ( from to -- )   fe ! fp !  0 fed !  true fstart ! ;
+: run-line ( -- )   safe if cur @ bol  cur @ eol 1+  0 fram !  run-lines then ;
+: empty? ( line -- f )   tc@ 10 = ;
 : run-block ( -- )                       \ the lines between empty lines
   cur @ bol dup empty? if drop exit then
-  begin dup tbuf @ u> if dup 1- bol empty? 0= else false then while 1- bol repeat
+  safe 0= if drop exit then
+  begin dup tbuf u> if dup 1- bol empty? 0= else false then while 1- bol repeat
   cur @ eol 1+
   begin dup tend @ u< if dup empty? 0= else false then while eol 1+ repeat
-  run-lines ;
-: token ( -- c-addr u )                  \ the word the cursor is in
-  cur @ begin dup 1- c@ bl > while 1- repeat
-  dup begin dup c@ bl > while 1+ repeat over - ;
-: whole? ( addr u -- f )   over 1- c@ bl > 0=  -rot + c@ bl > 0=  and ;
+  0 fram !  run-lines ;
+: token ( -- off u )                     \ the word the cursor is in
+  cur @ begin dup 1- tc@ bl > while 1- repeat
+  dup begin dup tc@ bl > while 1+ repeat over - ;
+: whole? ( off u -- f )   over 1- tc@ bl > 0=  -rot + tc@ bl > 0=  and ;
 : where ( -- )                           \ the first place that has it
-  token 32 min dup 0= if 2drop exit then  dup what c!  what 1+ swap move
-  tbuf @
-  begin dup tend @ over - what count search while
-    drop nip  dup what c@ whole? if cur! exit then  1+
-  repeat 2drop drop ;
+  token 32 min dup 0= if 2drop exit then  dup what c!  what 1+ swap text>
+  tbuf
+  begin hunt while
+    dup what c@ whole? if cur! exit then  1+
+  repeat ;
 : menu ( -- )
   s" Save  X save+leave  Quit  Run file  E line  Block  Console  Go  Find  Next  Word  Pic"
   say
   key $DF and
-  dup [char] S = if save key drop then
-  dup [char] X = if save 1 leaving ! then
+  dup [char] S = if save drop key drop then
+  dup [char] X = if save if 1 leaving ! then then
   dup [char] Q = if leave? then
-  dup [char] R = if save 2 leaving ! then
+  dup [char] R = if safe if 2 leaving ! then then
   dup [char] E = if run-line then
   dup [char] B = if run-block then
-  dup [char] C = if
-    2 mode !  s" The console: type Forth; Esc goes back to the text" say then
+  dup [char] C = if safe if
+    2 mode !  s" The console: type Forth; Esc goes back to the text" say then then
   dup [char] G = if go then
   dup [char] F = if seek then
   dup [char] N = if find-next then
@@ -318,7 +402,6 @@ defer pixels   ' no-pixels is pixels     \ the picture editor, if loaded
 \ being run, or the editor works on the text until there are some.  So an
 \ error ends up at the command loop as always, and that asks for a key ----
 variable last2                           \ the last two letters written
-create pch 1 allot
 : pane-nl ( -- )
   0 pcol !  prow @ 59 < if 1 prow +! exit then
   rows 2 + 80 * $80  rows 1+ 80 * $80  58 rows - 80 *  blit drop
@@ -329,7 +412,7 @@ create pch 1 allot
   dup 8 = if drop pcol @ 1- 0 max pcol ! exit then
   dup bl < if drop exit then
   dup bl > if dup last2 @ 8 lshift + last2 ! then
-  pch c!  pch prow @ 80 * pcol @ + 1 >scr
+  ch c!  ch prow @ 80 * pcol @ + 1 >scr
   1 pcol +!  pcol @ 80 = if pane-nl then ;
 : ok? ( -- f )   last2 @ dup $6F6B = swap $6564 = or ;    \ "ok", "compiled"
 : pane-cursor ( -- )
@@ -337,7 +420,7 @@ create pch 1 allot
 
 variable kdepth   variable sbase   variable cal    \ the stack under a key
 variable rbase                           \ the return stack there
-variable last-line   variable taken
+variable last-line
 assembler-wordlist >order
 : rsp ( -- n )   [ dex dex  $B0 stx.z  tsx txa  $B0 ldx.z  0 sta.zx  1 stz.zx ] ;
 previous
@@ -350,9 +433,6 @@ previous
 : line-start ( -- )                      \ stop if the last one failed
   0 fstart !
   fed @ if ok? 0= if fp @ fe ! exit then then
-  here 600 + tbuf @ u< 0= if             \ what is compiled comes too near
-    fp @ fe !  s" No room to compile more: Esc R loads the file alone" say
-    key drop  exit then
   fp @ fl !  1 fed +! ;
 : editing ( -- )
   snap  2 redo !
@@ -368,21 +448,20 @@ create runbuf 74 allot
   leave-ide  forget-old
   s" fload " runbuf swap move  name count runbuf 6 + swap move
   10 runbuf 6 + name c@ + c!
-  runbuf dup name c@ 7 + + run-lines  3 mode !  0 leaving ! ;
-: gone ( -- )                             \ compiled over the text
-  leave-ide  in0 input !
-  ." The program grew over the text of " name count type
-  ." : what was not saved is lost" cr ;
+  runbuf dup name c@ 7 + + run-lines  true fram !  3 mode !  0 leaving ! ;
+: back-on ( -- f )                       \ a program had the screen, and
+  screen-on  reload dup if 2 redo ! screen exit then    \ with it the text
+  leave-ide  in0 input !  0 fp !  0 fe !
+  ." The text of " name count type ."  could not be read again" cr ;
 : ide-key ( -- c )
   cal @ if  rsp rbase !  depth sbase @ - kdepth !  0 cal ! then
   rsp rbase @ <> if key exit then        \ a program asks, not the command line
   begin
     ran @ if  0 ran !
-      here tbuf @ 1- u< 0= if gone 13 exit then
-      mode @ 3 <> if lost? if screen-on  2 redo ! screen then then  then
+      mode @ 3 <> if lost? if back-on 0= if 13 exit then then then  then
     fp @ fe @ u<  fstart @ and if line-start then
     fp @ fe @ u< if
-      fp @ c@  1 fp +!
+      fp @ fram @ if c@ else tc@ then  1 fp +!
       dup 10 = if drop 13  true fstart !  true ran ! then  exit
     then
     fed @ if fed-done then
@@ -420,15 +499,14 @@ forth-wordlist set-current
     64 min dup name c! name 1+ swap move  0 last-line !
   else 2drop then
   name c@ 0= if ." edit name.fs" exit then
-  0 taken !
-  text-load 0= if  forget-old  true taken !
-    text-load 0= if ." It does not fit in the free memory" exit then  then
-  last-line @ line> cur!
-  screen-on  0 leaving !  0 mode !  0 fed !  0 fp !  0 fe !  0 last2 !
-  0 ran !  0 fstart !  depth sbase !  true cal !
-  ['] emit-a output !  ['] key-a input !
-  taken @ if ." No room for file and program: the program is out, Esc R loads it"
-  then ;
+  screen-on  s" Reading" say
+  text-load ?dup if
+    screen-off  1 = if ." It is too large: 64000 bytes at most"
+    else ." It can not be read" then exit then
+  to-top  last-line @ line> cur!
+  0 leaving !  0 mode !  0 fed !  0 fp !  0 fe !  0 last2 !
+  0 ran !  0 fstart !  0 fram !  depth sbase !  true cal !
+  ['] emit-a output !  ['] key-a input ! ;
 previous
 
 edit-nc @ nc-limit !

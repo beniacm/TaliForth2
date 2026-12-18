@@ -9,8 +9,9 @@
 \ Capsules that fall from what you hit:  W  a better gun (two shots, then
 \ three),  S  a shield for one hit,  B  a bomb (it clears the screen),
 \ +  a ship.  A ship that is lost takes the gun with it.
-\ auto on  lets it play by itself,  quiet on  without sound.  Remove with
-\ -stars; the pictures and sounds (stars-art.fs, stars-big.fs) stay.
+\ quiet on  plays without sound; with stars-pilot.fs loaded too,  auto on
+\ lets it play by itself.  Remove with -stars; the pictures and sounds
+\ (stars-art.fs, stars-big.fs) stay.
 
 marker -stars
 decimal
@@ -242,25 +243,8 @@ variable done
   begin still keys  p-start pressed?  p-select held? or  done @ or until
   3 obj-hide  quiet @ 0= if resume-song then ;
 
-\ The game plays itself.  Actor 63 is never used: it is a box put above
-\ the ship to feel what comes down at it, so that the ship gets out of the
-\ way; else the ship goes under an enemy further up, firing.
-variable sx
-: feel ( x y w h -- n true | false )    \ w h up to 255
-  0 0 63 box!  63 at!  63 13 49 hit ;
-: pilot ( -- bits )
-  ships @ 0= if  t @ 64 and if p-a else 0 then exit  then
-  0 at@ swap sx !                        ( y )
-  p-a  sx @ 20 -  2 pick 70 -  50 90 feel if
-    at@ drop  sx @ <  sx @ 280 < and  sx @ 30 < or    \ away, not into a wall
-    if p-right or else p-left or then
-  else
-    sx @ 127 -  2 pick 270 -  254 200 feel if
-      at@ drop  sx @ swap -
-      dup 3 > if drop p-left or else -3 < if p-right or then then
-    then
-  then  nip
-  phase @ 2 =  t @ 127 and 0=  and if p-x or then ;   \ a bomb for the big one
+\ The game plays itself with stars-pilot.fs loaded:  auto on stars
+defer pilot   ' pads is pilot
 
 : set-up ( -- )
   90 0 field  50 $1000 field  paint big-paint
@@ -270,7 +254,7 @@ variable sx
   score$ 12 8 4 0 label   ships$ 13 208 4 1 label
   s" PAUSED" 136 112 3 label  3 obj-hide ;
 : stars ( -- )
-  unused 2048 < if ." No room for the stars: 2 KB are needed" exit then
+  unused 1024 < if ." No room for the stars: 1 KB is needed" exit then
   auto @ if ['] pilot else ['] pads then is pad-source
   set-up new-game
   false done !
@@ -282,4 +266,4 @@ variable sx
   stop-song  ['] pads is pad-source  game-off ;
 
 stars-nc @ nc-limit !
-cr .( Stars loaded: type  stars   or  auto on stars) cr
+cr .( Stars loaded: type  stars) cr

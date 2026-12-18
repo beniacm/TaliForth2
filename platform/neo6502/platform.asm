@@ -36,6 +36,14 @@ ram_end = tali_start-1          ; RAM for Tali's dictionary etc. ends here
 
 ; OPTIONAL WORDSETS - include all features by default
 ;TALI_OPTIONAL_WORDS := [ "ed", ... ]
+; The lean variant ("make taliforth-neo6502-lean.neo VARIANT=lean") is for
+; work that needs the memory, a game with its tools: it leaves out the line
+; editor ED, the block words with the block editor and the RAM drive, and
+; the disassembler.  That is 3.5 KB less code and no 1 KB block buffer:
+; 4.6 KB more for the dictionary.  SEE then shows a dump only.
+.if VARIANT == "lean"
+TALI_OPTIONAL_WORDS := [ "facility", "environment?", "assembler", "wordlist" ]
+.endif
 
 ; Neo6502 uses CR
 TALI_OPTION_CR_EOL := [ "cr" ]

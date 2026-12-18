@@ -19,6 +19,10 @@
 \ Forth waits for a key; of a long text without a key wait only the first
 \ 500 characters arrive.  While it is on, the ESP32's one connection is
 \ taken: telnet and tcp-open do not work; fetch, files and wload do.
+\ When the ESP32 restarts or loses the network for a while, the link is
+\ opened again by itself ( relinks @ .  says how often that was).  While
+\ Forth waits for a key and writes nothing, the PC gets one zero byte
+\ every 15 seconds: that is how a lost link is noticed.
 \
 \ -wifi , -remote and (if it is loaded) -neo-more switch it off first.
 
@@ -42,23 +46,46 @@ variable pst   0 pst !                  \ the bytes 30, low, high set it
   ring r-in @ + c!  r-in @ 1+ 255 and r-in ! ;
 : ring? ( -- f )   r-in @ r-out @ <> ;
 : ring@ ( -- c )   ring r-out @ + c@  r-out @ 1+ 255 and r-out ! ;
+
+\ ---- The link: UDP, opened again by itself when the ESP32 has restarted
+\ or was off the network (it says WIFI GOT IP then), or would not send ----
+create pc$ 64 allot   variable pc#   0 pc# !
+variable relink   variable tries   variable relinks   0 relinks !
+: rem-stop ( -- )
+  0 rem-on !  out0 output !  in0 input !  0 net-sink !  0 rem-pad !  0 pst ! ;
+: link-up ( -- f )              \ nothing is printed meanwhile
+  'show @ >r  ['] quiet 'show !
+  s" AT+CIPCLOSE" at drop
+  s" AT+SLEEP=0" at drop        \ awake: else the access point holds packets
+                                \ back, and short presses on the PC's
+                                \ controller are lost
+  cmd0 s" AT+CIPSTART=" +cmd s" UDP" +q s" ," +cmd pc$ pc# @ +q
+  s" ,9000,9000,0" +cmd send-cmd 500 at-wait
+  r> 'show ! ;
+: again-on ( -- )
+  0 relink !  0 pst !  1 relinks +!
+  link-up if 0 tries ! exit then
+  1 tries +!  tries @ 2 > if rem-stop ." Remote console lost" cr then ;
 : rem-poll ( -- )               \ take in what the ESP32 has sent
-  begin poll-line while 0 line# ! repeat ;
+  begin poll-line while
+    s" WIFI GOT IP" is? if true relink !  0 tries ! then  0 line# !
+  repeat
+  relink @ if again-on then ;
 
 \ ---- To the PC: what was written, sent when Forth waits for a key ---------
 500 constant o-size
 create obuf o-size allot   variable o#   variable o-seen   variable o-since
-variable fails
 : rem-emit ( c -- )
   rem-on @ if o# @ o-size < if dup obuf o# @ + c!  1 o# +! then then drop ;
 : rem-send ( c-addr u -- f )    \ a packet; nothing is printed meanwhile
   'show @ >r  ['] quiet 'show !  tcp-send  r> 'show ! ;
-: rem-stop ( -- )
-  0 rem-on !  out0 output !  in0 input !  0 net-sink !  0 rem-pad !  0 pst ! ;
-: rem-flush ( -- )
-  obuf o# @ rem-send  0 o# !  0 o-seen !
-  if 0 fails ! exit then
-  1 fails +!  fails @ 2 > if rem-stop ." Remote console lost" cr then ;
+variable beat                   \ when something was last sent
+: sent ( f -- )                 \ not sent: the link is opened again
+  0= if true relink ! then  ticks drop beat ! ;
+: rem-flush ( -- )   obuf o# @ rem-send sent  0 o# !  0 o-seen ! ;
+: heart ( -- )                  \ after 15 s of silence a byte that the PC
+  ticks drop beat @ - 1500 u< if exit then      \ ignores: is the link there?
+  0 pad c!  pad 1 rem-send sent ;
 : idle-flush ( -- )             \ when nothing more was written for 30 ms
   o# @ 0= if exit then
   o# @ o-seen @ <> if o# @ o-seen !  ticks drop o-since ! exit then
@@ -76,7 +103,7 @@ variable fails
   rem-on @ if dup joy-count = if drop rem-poll rem-pad @ exit then then
   joy@ ;
 : rem-key ( -- c )
-  begin  inkey ?dup 0= while  rem-on @ if idle-flush then  repeat ;
+  begin  inkey ?dup 0= while  rem-on @ if idle-flush heart then  repeat ;
 \ Forth calls these two with the character in A, and wants A (for EMIT),
 \ Y and its temporary cells ($21 to $28) kept.
 assembler-wordlist >order
@@ -98,7 +125,6 @@ assembler-wordlist >order
 previous
 
 \ ---- On and off -----------------------------------------------------------
-create pc$ 64 allot   variable pc#   0 pc# !
 : remote-off ( -- )
   rem-on @ if rem-stop  ['] quiet 'show !  s" AT+CIPCLOSE" at drop
     ['] print-line 'show ! then ;
@@ -106,15 +132,9 @@ create pc$ 64 allot   variable pc#   0 pc# !
   remote-off
   pc# @ 0= if ." Name the PC first:  remote: 192.168.1.10" cr exit then
   usb-serial? 0= if exit then
-  ['] quiet 'show !  s" AT+CIPCLOSE" at drop
-  s" AT+SLEEP=0" at drop                 \ awake: else the access point holds
-                                         \ packets back, and short presses on
-                                         \ the PC's controller are lost
-  cmd0 s" AT+CIPSTART=" +cmd s" UDP" +q s" ," +cmd pc$ pc# @ +q
-  s" ,9000,9000,0" +cmd send-cmd 500 at-wait
-  ['] print-line 'show !
-  0= if ." No remote console: the ESP32 refused" cr exit then
-  0 r-in !  0 r-out !  0 o# !  0 o-seen !  0 fails !  0 rem-pad !  0 pst !
+  link-up 0= if ." No remote console: the ESP32 refused" cr exit then
+  0 r-in !  0 r-out !  0 o# !  0 o-seen !  0 tries !  0 relink !
+  0 rem-pad !  0 pst !
   ['] >ring net-sink !  true rem-on !
   ['] emit-a output !  ['] key-a input !
   ." Remote console on, for " pc$ pc# @ type cr ;

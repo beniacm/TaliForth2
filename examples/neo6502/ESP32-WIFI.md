@@ -106,7 +106,7 @@ AT                  -> OK
 AT+GMR              -> AT version:4.1.1.0 ... OK
 AT+CWMODE=1         -> OK
 AT+CWJAP="my-network","my-password"   -> WIFI CONNECTED, WIFI GOT IP, OK
-AT+CIPSTA?          -> +CIPSTA:ip:"192.168.1.141" ...
+AT+CIPSTA?          -> +CIPSTA:ip:"192.168.1.20" ...
 ```
 
 The ESP32 keeps the network in its flash and reconnects at power-on, so
@@ -150,9 +150,9 @@ on the USB stick; to start Tali at power-on, also copy
 | Symptom | What to check |
 |---------|---------------|
 | `usb-serial?` gives 0 | The Neo6502 firmware with USB serial support is not flashed; a charge-only cable; or a USB-serial chip it does not know (see the table above; `usb-id` shows the IDs of what it found). |
-| "no answer from ESP-AT" | The ESP32 does not run the UART0 image (a standard ESP-AT, or its old firmware); check it from a PC as in step 2. Or it is still starting: try `wifi-init .` again, or `esp-reset`. |
+| "no answer from ESP-AT" | The ESP32 does not run the UART0 image (a standard ESP-AT, or its old firmware); check it from a PC as in step 2. Or it is still starting: try `wifi-init .` again, or `esp-reset` (in `wifi-more.fs`). |
 | Resets or drops off when joining WiFi | Not enough power from the USB port: the ESP32 draws up to about 0.5 A in bursts. Use a powered USB hub between the Neo6502 and the ESP32. |
-| `wifi-join` gives 0 | Wrong name or password, or a 5 GHz-only network (the ESP32 has 2.4 GHz WiFi only). `wifi-scan` lists what it sees. |
+| `wifi-join` gives 0 | Wrong name or password, or a 5 GHz-only network (the ESP32 has 2.4 GHz WiFi only). `wifi-scan` (in `wifi-more.fs`) lists what it sees. |
 | `fetch` or `wload` says "download failed" | No connection (`wifi-state .` should give 2), the file is not on the server (`server?` shows which one), or the file does not fit in free memory. |
 
 ## Going back

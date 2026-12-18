@@ -21,7 +21,10 @@ variable layers-nc   nc-limit @ layers-nc !   0 nc-limit !   \ small code
 
 5 68 api: hr-set ( regs -- ior )   0 w, ;in ior, ;api   \ 0: off
 create hr 96 allot           hr 96 erase         \ the register block
-create objs 2048 allot       objs 2048 erase     \ 128 objects of 16 bytes
+72 constant #objs            \ objects the table has room for: 16 bytes
+                             \ each.  The mode takes up to 128: for more,
+                             \ change the number here
+create objs #objs 16 * allot   objs #objs 16 * erase
 
 \ Far addresses: an address and a bank, 0 6502 memory, 1 graphics RAM,
 \ 2 video RAM (3: its last 11 KB).  A set (tiles, glyphs) is given by its
@@ -40,7 +43,7 @@ create objs 2048 allot       objs 2048 erase     \ 128 objects of 16 bytes
 \ Objects; flags: 0 1 colour, 1 16 colours, 2 256 colours, +4 flip x,
 \ +8 flip y, +32 * the layer (0-3) it is in front of.  Object 0 is in
 \ front of the others.
-: objects ( n -- )   hr 10 + c! ;                \ how many are used
+: objects ( n -- )   #objs min hr 10 + c! ;      \ how many are used
 : obj-xy! ( x y n -- )   obj tuck 2 + ! ! ;
 : obj-shape! ( map bank w h n -- )               \ w x h cells of 8x8
   obj >r  r@ 8 + c!  r@ 7 + c!  r> 4 + far! ;

@@ -1,7 +1,7 @@
 \ neo-min.fs - the few extra Neo6502 API words a game needs, for when
 \ memory matters: the blitter, the flash store, the graphics RAM and where
 \ the sound goes.
-\ Instead of neo-more.fs, which has these and all the others (about 10 KB):
+\ Instead of neo-more.fs, which has these and all the others (about 2 KB):
 \   fload neo-min.fs  fload layers.fs  fload game.fs
 \ If neo-more.fs was loaded at the start, remove it first: -neo-more
 \ Remove with -neo-min.

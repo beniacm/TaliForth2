@@ -6,63 +6,73 @@
 \ Space paints the last colour again, Tab takes the colour under the
 \ cursor, Enter starts the next row, Esc goes back to the text, where the
 \ rows have changed.  The colours are those of the nearest  inks:  above
-\ the picture.  Goes away with -edit.
+\ the picture.  The text is saved first, if it has changed: the graphics
+\ screen takes the video RAM, where the text is.  Goes away with -edit.
 
 decimal
 variable px-nc   nc-limit @ px-nc !   0 nc-limit !
 edit-wl >order  edit-wl set-current
 
-variable pstart                          \ the picture's first row in the text
+variable pstart   variable plen           \ the picture's rows in the text
 variable pw   variable ph   variable pbase   variable zoom
-variable px   variable py   variable pink
+variable px   variable py   variable pink   variable pdirty
+create inkv 48 allot   variable #inks    \ its colours: 3 bytes for each ink
 
-\ ---- Finding the picture and its colours ----------------------------------
-: row? ( line -- f )   dup c@ [char] | =  swap 1+ c@ bl =  and ;
+\ ---- Finding the picture and its colours, while the text is there --------
+: row? ( line -- f )   dup tc@ [char] | =  swap 1+ tc@ bl =  and ;
 : find-pic ( -- f )
   cur @ bol
   begin dup row? 0= while
     eol 1+  dup tend @ u< 0= if drop false exit then
   repeat
-  begin dup tbuf @ u> if dup 1- bol row? else false then while 1- bol repeat
+  begin dup tbuf u> if dup 1- bol row? else false then while 1- bol repeat
   dup pstart !
-  dup 2 + dup begin dup c@ bl > while 1+ repeat swap - pw !
+  dup 2 + dup begin dup tc@ bl > while 1+ repeat swap - pw !
   0 swap begin dup tend @ u< if dup row? else false then while
-    eol 1+ swap 1+ swap  repeat drop ph !
-  pw @ 1 33 within  ph @ 1 33 within  and ;
-: digits> ( addr -- addr' n )            \ a decimal number after blanks
-  begin dup c@ bl = while 1+ repeat
-  0 swap begin dup c@ [char] 0 - dup 10 u< while  rot 10 * + swap 1+  repeat
+    eol 1+ swap 1+ swap  repeat  pstart @ - plen !  ph !
+  pw @ 1 33 within  ph @ 1 33 within  and  plen @ 1537 u< and ;
+: digits> ( off -- off' n )              \ a decimal number after blanks
+  begin dup tc@ bl = while 1+ repeat
+  0 swap begin dup tc@ [char] 0 - dup 10 u< while  rot 10 * + swap 1+  repeat
   drop swap ;
 : inks-line? ( line -- f )               \ "64 inks: name"
-  dup c@ [char] 0 [char] : within
-  swap dup eol over - s" inks:" search nip nip  and ;
+  dup tc@ [char] 0 [char] : within
+  swap dup eol over - 80 min  line swap  2dup 2>r  text>
+  2r> s" inks:" search nip nip  and ;
 : ink-line? ( line -- f )
-  dup c@ [char] i =  over 1+ c@ [char] n = and
-  over 2 + c@ [char] k = and  swap 3 + c@ bl = and ;
-: use-inks ( line -- )                   \ sets the palette from the text
+  dup tc@ [char] i =  over 1+ tc@ [char] n = and
+  over 2 + tc@ [char] k = and  swap 3 + tc@ bl = and ;
+: use-inks ( line -- )                   \ takes the colours from the text
   dup digits> pbase ! drop
   eol 1+ 1
-  begin over tend @ u< if over ink-line? else false then while
-    over 3 + digits> swap digits> swap digits> nip
-    3 pick pbase @ + palette!
+  begin over tend @ u< if over ink-line? else false then  over 16 < and while
+    over 3 + digits> swap digits> swap digits> nip     ( line n r g b )
+    3 pick 3 * inkv + >r  r@ 2 + c!  r@ 1+ c!  r> c!
     1+ swap eol 1+ swap
-  repeat 2drop ;
+  repeat nip #inks ! ;
 : find-inks ( -- )
-  0 pbase !
-  pstart @ begin dup tbuf @ u> while
+  0 pbase !  1 #inks !
+  pstart @ begin dup tbuf u> while
     1- bol  dup inks-line? if use-inks exit then
   repeat drop ;
+: set-inks ( -- )                        \ on the graphics screen
+  #inks @ 1 ?do
+    i 3 * inkv +  dup c@ over 1+ c@ rot 2 + c@  i pbase @ + palette!
+  loop ;
 
-\ ---- The picture in the text ----------------------------------------------
+\ ---- The picture's rows: a copy in the free memory while it is edited,
+\ as the graphics screen takes the video RAM, and the text with it ---------
+: pbuf ( -- addr )   here 512 + ;
+: pend ( -- addr )   pbuf plen @ + ;
 : >ink ( char -- n )
   dup [char] . = if drop 0 exit then
   dup [char] a < if [char] 0 - else [char] a - 10 + then  15 and ;
 : ink> ( n -- char )
   dup 0= if drop [char] . exit then
   dup 10 < if [char] 0 + else 10 - [char] a + then ;
-: prow ( y -- addr )   pstart @ swap 0 ?do eol 1+ loop 2 + ;
+: prow ( y -- addr )   pbuf swap 0 ?do pend lf> 1+ loop 2 + ;
 : pix@ ( x y -- n )   prow + c@ >ink ;
-: pix! ( n x y -- )   prow + swap ink> swap c!  true dirty ! ;
+: pix! ( n x y -- )   prow + swap ink> swap c!  true pdirty ! ;
 
 \ ---- On the screen: the 320 x 240 graphics --------------------------------
 : cell-xy ( x y -- x1 y1 )   zoom @ * 4 + swap zoom @ * 4 + swap ;
@@ -83,7 +93,7 @@ variable px   variable py   variable pink
   ink> pad c!  7 colour  250 r> pad 1 draw-text ;
 : mark ( c -- )                          \ at the colour that Space paints
   colour  1 solid  240 pink @ 8 * 101 +  246 over 4 +  rect ;
-: say ( -- )                             \ less than a row: the console
+: hint ( -- )                            \ less than a row: the console
   0 29 cursor!  ." x " px @ .  ." y " py @ .     \ must not scroll
   ."  0-9 a-f .  Space  Tab pick  Esc " ;
 
@@ -106,14 +116,20 @@ variable px   variable py   variable pink
   drop ;
 : pixels-edit ( -- )
   find-pic 0= if exit then
-  screen-off  find-inks
+  unused 2400 u< if s" No room: the picture editor needs 2400 bytes" say
+    key drop exit then
+  safe 0= if key drop exit then          \ the text is read again afterwards
+  find-inks  pstart @ pbuf plen @ text>  false pdirty !
+  screen-off  set-inks
   224 pw @ ph @ max / 14 min zoom !  0 px !  0 py !  1 pink !
   ph @ 0 do  pw @ 0 do  i j show-cell  loop loop
   16 0 do i swatch loop
   begin
-    7 frame-cell  7 mark  say  key  0 frame-cell  0 mark
+    7 frame-cell  7 mark  hint  key  0 frame-cell  0 mark
   dup 27 <> while  pixel-key  repeat drop
-  palette-reset  screen-on ;
+  palette-reset  screen-on
+  reload 0= if 1 leaving ! exit then
+  pdirty @ if  pbuf pstart @ plen @ >text  0 wlen !  true dirty !  then ;
 ' pixels-edit is pixels
 
 previous  forth-wordlist set-current

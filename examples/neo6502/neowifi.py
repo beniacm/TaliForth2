@@ -60,6 +60,8 @@ def main():
                 continue
             if state.get("ip") != addr[0]:
                 state["ip"] = addr[0]; json.dump(state, open(STATE, "w"))
+            data = data.replace(b"\0", b"")        # the Neo6502's sign of life
+            if not data: continue
             got += data; last = time.time()
             sys.stdout.write(data.decode("latin-1").replace("\r\n", "\n").replace("\r", "\n")); sys.stdout.flush()
         return got

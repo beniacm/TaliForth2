@@ -313,12 +313,12 @@ create sky                               \ colour 16, down the screen
   120 cu-wait  110 36 60 120 0 cu-grad   cu-end
 
 \ ---- The stars: two maps of 64 x 32 cells in the graphics RAM -------------
-: scratch ( -- a )   here 512 + ;        \ 1 KB of the free memory
-: field ( stars offset -- )              \ a map, made in 4 parts
-  4 0 do
-    scratch 1024 erase
-    over 4 / 0 do  3 rnd 1+  512 rnd 2* scratch + !  loop
-    scratch over 1024 >gfx drop  1024 +
+: scratch ( -- a )   here 300 + ;        \ 512 bytes of the free memory
+: field ( stars offset -- )              \ a map, made in 8 parts
+  8 0 do
+    scratch 512 erase
+    over 8 / 0 do  3 rnd 1+  256 rnd 2* scratch + !  loop
+    scratch over 512 >gfx drop  512 +
   loop 2drop ;
 
 art-nc @ nc-limit !

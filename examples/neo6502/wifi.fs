@@ -7,22 +7,17 @@
 \   wifi-init                     check the ESP32, station mode
 \   s" ssid" s" password" wifi-join .     -1 = connected (ESP-AT
 \                                 remembers it and reconnects at power-on)
-\   wifi-scan  wifi-ip  wifi-quit
-\   s" example.com" ping
+\   wifi-state .  wifi-ip
 \   s" http://example.com/" http-get .    prints the page
-\   s" host" 23 telnet            a terminal; Esc leaves
-\   at: AT+GMR                    any AT command, prints the answer
-\   esp-reset                     restart the ESP32 (RTS line)
 \ Files:  fetch life.fs   downloads from the file server and saves it under
 \         the same name.  The server is this repository on GitHub, or your
 \         PC running serve.py:  server: http://192.168.1.10:8000/  (kept in
 \         server.txt);  files  lists what serve.py offers;  get <url>
-\         wload life.fs  downloads a Forth file and compiles it, unsaved
-\ TCP:  s" host" port tcp-open .  s" data" tcp-send .  100 tcp-poll
-\       tcp-close   (received data is printed, or see data-sink)
+\ The rarer words are in wifi-more.fs: wifi-scan, wifi-quit, wifi-forget,
+\ ping, at:, esp-reset, wload, tcp-open, tcp-poll, tcp-close and telnet.
 \
 \ Loading it connects by itself: ESP-AT keeps the last network joined in
-\ the ESP32's flash and reconnects at power-on (wifi-forget stops that).
+\ the ESP32's flash and reconnects at power-on.
 \
 \ Remove it again with:   -wifi
 
@@ -128,10 +123,6 @@ variable 'show   ' print-line 'show !     \ what to do with other lines
 : wait-prompt ( cs -- f )       \ wait for the > of CIPSEND
   timeout! begin getc while [char] > = if true exit then repeat false ;
 : at ( c-addr u -- f )   cmd0 +cmd send-cmd 300 at-wait ;
-: at: ( "command" -- )          \ e.g.  at: AT+CWLAP
-  0 parse cmd0 +cmd send-cmd 1500 at-wait
-  if ." OK" else ." failed" then cr ;
-
 \ ---- WiFi -----------------------------------------------------------------
 
 : wifi-init ( -- f )
@@ -143,8 +134,6 @@ variable 'show   ' print-line 'show !     \ what to do with other lines
 : wifi-join ( c-addr1 u1 c-addr2 u2 -- f )   \ ssid password, remembered
   2>r cmd0 s" AT+CWJAP=" +cmd +q s" ," +cmd 2r> +q send-cmd 2500 at-wait
   dup if s" AT+CWAUTOCONN=1" at drop then ;
-: wifi-forget ( -- )            \ no reconnecting at power-on
-  s" AT+CWAUTOCONN=0" at drop  s" AT+CWQAP" at drop ;
 variable wstate
 : state-line ( -- )
   s" +CWSTATE:" starts? if line 9 + c@ [char] 0 - wstate ! then ;
@@ -154,15 +143,7 @@ variable wstate
 : wifi-wait ( seconds -- f )    \ wait until connected
   0 ?do wifi-state 2 = if unloop true exit then 1000 ms loop
   wifi-state 2 = ;
-: wifi-quit ( -- )   s" AT+CWQAP" at drop ;
-: wifi-scan ( -- )   s" AT+CWLAP" cmd0 +cmd send-cmd 1500 at-wait drop ;
 : wifi-ip ( -- )   s" AT+CIPSTA?" at drop ;
-: ping ( c-addr u -- )   cmd0 s" AT+PING=" +cmd +q send-cmd 1500 at-wait drop ;
-
-: esp-reset ( -- )              \ RTS resets the ESP32; wait for ready
-  2 usb-lines drop 5 ms 0 usb-lines drop
-  300 timeout! begin get-line while s" ready" is? if exit then repeat ;
-
 \ ---- HTTP -----------------------------------------------------------------
 
 : http-get ( c-addr u -- f )    \ print the page; http:// or https://
@@ -215,59 +196,12 @@ load-server
 : files ( -- )   s" " server+ http-get drop ;
 : fetch ( "name" -- )   parse-name 2dup 2>r server+ 2r> get-as drop ;
 
-\ wload: download a Forth source file and compile it, without saving it.
-\ The text is moved to the top of free memory, and compiled line by line
-\ while the dictionary grows towards it.
-variable wl-ptr   variable wl-left   variable wloading
-: line-len ( addr u -- n )      \ the characters before the first LF
-  dup >r 0 ?do dup i + c@ 10 = if drop i unloop r> drop exit then loop
-  drop r> ;
-: wl-line ( -- addr n )         \ the next line, without CR LF
-  wl-ptr @ dup wl-left @ line-len           ( addr n )
-  dup 1+ wl-left @ min  dup wl-ptr +!  negate wl-left +!
-  dup if 2dup + 1- c@ 13 = if 1- then then ;
-: evaluate-lines ( addr u -- )
-  wl-left ! wl-ptr !
-  begin wl-left @ while
-    wl-line  here 512 + 2 pick u< 0= if 2drop ." wload: out of memory" cr exit then
-    evaluate
-  repeat ;
-: wload ( "name" -- )           \ a file on the server, or a URL
-  source-id 0= if false wloading ! then       \ an earlier one may have failed
-  parse-name  wloading @ if 2drop ." wload: can't be nested" cr exit then
-  2dup s" ://" search nip nip 0= if server+ then
-  download 0= if 2drop ." download failed" cr exit then
-  dup >r dl-end @ over - dup >r swap move   \ to the top of free memory
-  true wloading !  r> r> evaluate-lines  false wloading ! ;
+\ ---- Sending on a connection (the rest of TCP is in wifi-more.fs) --------
 
-\ ---- TCP ------------------------------------------------------------------
-
-: tcp-open ( c-addr u port -- f )
-  >r cmd0 s" AT+CIPSTART=" +cmd s" TCP" +q s" ," +cmd +q
-  s" ," +cmd r> +n send-cmd 1500 at-wait ;
 : tcp-send ( c-addr u -- f )
   cmd0 s" AT+CIPSEND=" +cmd dup +n send-cmd
   300 wait-prompt 0= if 2drop false exit then
   usb-type drop 500 at-wait ;
-: tcp-poll ( cs -- )            \ take in what arrives for cs/100 s
-  timeout! begin get-line while 'show @ execute repeat ;
-: tcp-close ( -- )   s" AT+CIPCLOSE" at drop ;
-
-: key>tcp ( c -- )                \ send a key; Enter as CR LF
-  dup 13 = if pad c! 10 pad 1+ c! pad 2 else pad c! pad 1 then
-  tcp-send drop ;
-variable closed
-: watch-line ( -- )   s" CLOSED" is? if true closed ! then ;
-: telnet ( c-addr u port -- )   \ a terminal on a TCP connection
-  s" AT+CIPMODE=0" at drop  tcp-open 0= if ." can't connect" cr exit then
-  ." connected, Esc leaves" cr
-  false closed !  ['] watch-line 'show !  0 line# !
-  begin
-    poll-line if watch-line 0 line# ! then
-    key? if key dup 27 = if drop tcp-close true closed ! else key>tcp then then
-  closed @ until
-  ['] print-line 'show !  cr ." closed" cr ;
-
 
 \ ---- Start ----------------------------------------------------------------
 

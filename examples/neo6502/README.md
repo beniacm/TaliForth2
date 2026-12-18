@@ -9,7 +9,8 @@ USB port. The examples:
 | File        | What it is                                                   |
 |-------------|--------------------------------------------------------------|
 | `life.fs`   | Conway's Game of Life: `life` (all Forth) and `life-asm`     |
-| `wifi.fs`   | WiFi, HTTP, TCP and file downloads with an ESP32 (see below) |
+| `wifi.fs`   | WiFi, HTTP and file downloads with an ESP32 (see below)      |
+| `wifi-more.fs` | its rarer words: scan, ping, `wload`, TCP and telnet     |
 | `neo-more.fs` | the less common firmware API words (see below)           |
 | `bounce.fs` | bouncing balls: sprites drawn in Forth (needs `neo-more.fs`)  |
 | `gradient.fs` | palette demos: a scrolling rainbow and all 256 colours at once |
@@ -18,6 +19,7 @@ USB port. The examples:
 | `sound.fs`  | instruments, notes and songs written as text: the eight voices |
 | `stars.fs`  | a shooter made with them: stages, big ones, capsules, music (its rules) |
 | `stars-art.fs`, `stars-big.fs` | its sounds, tunes, pictures and colours; its big ones |
+| `stars-pilot.fs` | a pilot for it: the shooter plays itself               |
 | `quarry.fs`, `quarry-art.fs` | falling stones for one or two players: endless, stages, a duel |
 | `city.fs`   | a night city: two scrolling layers, 48 objects, a copper sky |
 | `hires.fs`  | 80x60 text at 640x480: screen mode 7                         |
@@ -25,11 +27,13 @@ USB port. The examples:
 | `m8board.fs`, `m9board.fs` | test screens for modes 8 and 9 on the board    |
 | `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it |
 | `pixels.fs` | its picture editor, for the pictures in a source file        |
+| `syntax.fs` | colours for Forth in the editor                              |
 | `neo-min.fs` | the few API words of `neo-more.fs` that a game needs: small |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
 | `remote.fs` | the Forth console from a PC over WiFi; `neowifi.py` is the PC's side |
+| `neoview.py` | the Neo6502's screen in a browser, from an HDMI capture stick, with typing through `remote.fs` |
 | `padtest.fs` | shows what the Neo6502 sees of USB game controllers         |
 | `ESP32-WIFI.md` | setting up an ESP32 board as the WiFi adapter          |
 | `autoexec.fs` | an example start-up file: loads `wifi.fs`, `remote.fs` and `neo-more.fs` |
@@ -44,6 +48,12 @@ USB port. The examples:
   ```
   make taliforth-neo6502.neo
   ```
+  For a game with its tools in memory there is a lean build,
+  `taliforth-neo6502-lean.neo` (`make taliforth-neo6502-lean.neo
+  VARIANT=lean`): without the line editor `ed`, the block words and the
+  disassembler it leaves 4.6 KB more for your program (42.7 KB instead
+  of 38.1 KB at the start). Everything in "Making a game" runs on it;
+  `fs2blk.fs` and the block words below need the full build.
 - For WiFi only: an ESP32 board and the Neo6502 firmware with USB serial
   support, also in the releases (see "WiFi" below).
 
@@ -307,12 +317,11 @@ fload wifi.fs                         \ connects, if it was joined before
 s" my-network" s" password" wifi-join .   \ -1 = connected; remembered
 s" http://example.com/" http-get .    \ prints the page; https works too
 fetch life.fs                         \ downloads a file to the USB stick
-wload life.fs                         \ or compiles it straight from the server
 ```
 
 The ESP32 keeps the network it last joined in its own flash and
 reconnects at power-on, so after the first `wifi-join`, `fload wifi.fs`
-connects by itself and prints the IP address. The words:
+connects by itself and prints the IP address. The words of `wifi.fs`:
 
 | Word | What it does |
 |------|--------------|
@@ -320,17 +329,23 @@ connects by itself and prints the IP address. The words:
 | `wifi-join ( c-addr1 u1 c-addr2 u2 -- f )` | joins network 1 with password 2, and remembers it |
 | `wifi-state ( -- n )` | 0 idle, 1 no IP yet, 2 connected, 3 connecting, 4 lost |
 | `wifi-wait ( seconds -- f )` | waits until connected |
-| `wifi-scan`, `wifi-ip`, `wifi-quit` | lists networks, shows the IP, disconnects |
-| `wifi-forget` | disconnects and no longer reconnects at power-on |
-| `ping ( c-addr u -- )` | pings a host name or IP address |
+| `wifi-ip` | shows the IP address |
 | `http-get ( c-addr u -- f )` | prints a web page; `data-sink` can send it elsewhere |
 | `fetch <name>` | downloads a file from the file server, saves it under that name |
 | `get <url>` | downloads any URL, saves it under the last part of the path |
-| `wload <name>` or `wload <url>` | downloads a Forth source file and compiles it, without saving it |
 | `server: <url>`, `server?` | sets (and keeps in `server.txt`) or shows the file server |
 | `files` | lists the files that `serve.py` offers |
+
+and the rarer ones, after `fload wifi-more.fs`:
+
+| Word | What it does |
+|------|--------------|
+| `wifi-scan`, `wifi-quit` | lists networks, disconnects |
+| `wifi-forget` | disconnects and no longer reconnects at power-on |
+| `ping ( c-addr u -- )` | pings a host name or IP address |
+| `wload <name>` or `wload <url>` | downloads a Forth source file and compiles it, without saving it |
 | `telnet ( c-addr u port -- )` | a terminal on a TCP connection; Esc leaves |
-| `tcp-open ( c-addr u port -- f )`, `tcp-send ( c-addr u -- f )`, `tcp-poll ( cs -- )`, `tcp-close` | TCP from your own code; received data goes to `data-sink` (printed by default) |
+| `tcp-open ( c-addr u port -- f )`, `tcp-send ( c-addr u -- f )`, `tcp-poll ( cs -- )`, `tcp-close` | TCP from your own code; received data goes to `data-sink` (printed by default); `tcp-send` is in `wifi.fs` |
 | `at: <command>` | any AT command, e.g. `at: AT+GMR`, prints the answer |
 | `esp-reset` | restarts the ESP32 (through RTS) |
 
@@ -354,8 +369,9 @@ the emulator built from beniacm/neo6502-firmware with
 
 There is no flow control from the Neo6502 to the ESP32: the firmware
 buffers 2 KB, so a large page printed slowly can lose data, while
-`fetch` keeps up. `wifi.fs` uses about 8 KB (it is compiled with
-inlining off, except for the words that receive data); `-wifi` removes it.
+`fetch` keeps up. `wifi.fs` uses about 7 KB (it is compiled with
+inlining off, except for the words that receive data) and `wifi-more.fs`
+1.5 KB; `-wifi` and `-wifi-more` remove them.
 
 `wload` works like `fload`, but the file comes from the file server (or
 any URL, when the name contains `://`) and is not saved. The file is
@@ -403,6 +419,28 @@ use it on your own network only. `remote-off` and `remote-on` switch it,
 and `wload` do. In `autoexec.fs` put WiFi and the remote console before
 the rest, so that removing the rest (`-neo-more`) leaves them.
 
+The link is opened again by itself when the ESP32 has restarted or was
+off the network: the Neo6502 notices when the ESP32 says so, when a
+text cannot be sent, or at the latest after 15 seconds at a key wait
+(it sends the PC one zero byte then, which `neowifi.py` ignores).
+`relinks @ .` shows how often that has happened.
+
+**The screen in a browser.** With an HDMI capture stick on the PC (the
+Neo6502's picture through an HDMI splitter, or the stick in place of the
+monitor), `neoview.py` shows the screen on a web page, and what you type
+on the page goes to the Forth console:
+
+```
+python3 neoview.py --bind 192.168.1.10:8771 --neo 192.168.1.20
+```
+
+Then open `http://192.168.1.10:8771/`. Text, Enter, Esc, the cursor
+keys, Ctrl with a letter and pasted text are sent as `neowifi.py` sends
+them; "game pad" on the page makes the arrows, Z X C V, Enter and Shift
+a held game controller. It needs `ffmpeg` (and Pillow for the PNG
+screenshot), opens the capture stick only while a page is open, and has
+no password, like `remote.fs`: your own network only.
+
 ## Sprites and the graphics RAM
 
 The firmware keeps sprite, tile and image graphics in a 32 KB graphics
@@ -448,13 +486,23 @@ With the beniacm firmware that has the screen modes 7, 8 and 9, a game
 can be written, drawn, built and played on the Neo6502 itself.
 
 ```
--neo-more                    \ if autoexec.fs loaded it: it takes 10 KB
-fload neo-min.fs  fload edit.fs  fload pixels.fs
+-neo-more                    \ if autoexec.fs loaded it
+fload neo-min.fs  fload edit.fs  fload pixels.fs  fload syntax.fs
 fload layers.fs  fload game.fs  fload sound.fs
 fload stars-art.fs  fload stars-big.fs   \ how the shooter looks and sounds
 edit stars.fs                \ Ctrl+E runs a line; Esc R: save, leave, load it
-stars                        \ or:  auto on stars   (it plays itself)
+stars
+fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
+
+What fits: Tali has 38.1 KB for all of it, the lean build 42.7 KB. WiFi
+and the remote console take 10.3 KB, the editor 10.7 KB, the picture
+editor 3.1 KB, `neo-min.fs`, `layers.fs`, `game.fs` and `sound.fs` 12 KB,
+the shooter 8.8 KB and 1 KB while it runs. So on the lean build the
+editor, the tools and the whole shooter are in memory together, also
+with WiFi and the remote console (1.1 KB are left; the picture editor
+is then loaded instead of the game, not with it). Without the editor
+11 KB are left.
 
 **The shooter** (`stars.fs`) is the example for all of it. A stage is a
 number of waves of saucers, darts and (from stage 2) bombers that cross
@@ -468,8 +516,8 @@ the bomb, Start pauses and Select with Start ends. It is in three files
 so that each can be fetched, edited and loaded again by itself on the
 board: `stars-art.fs` (instruments, tunes, pictures, colours),
 `stars-big.fs` (the big ones) and `stars.fs` (the rules, under 300
-lines). `-stars` takes out the rules only. Loaded, the three take 9.2 KB
-of Tali's memory, and the game needs 2 KB more while it runs.
+lines). `-stars` takes out the rules only. Loaded, the three take 8.8 KB
+of Tali's memory, and the game needs 1 KB more while it runs.
 
 **Quarry** (`quarry.fs`) is a second example, a game of falling stones
 that uses a tile layer as its playing field: a well is 10 x 20 cells of
@@ -498,7 +546,8 @@ controller, which is the PC when the remote console is on.
 **Mode 9** (`layers.fs`) is 320x240 in 256 colours, built line by line by
 the video core: up to 4 scrolling tile layers (8x8 or 16x16 tiles of 16 or
 256 colours, in the graphics RAM or the video RAM), up to 128 objects
-(sprites made of 8x8 cells, any size), and a copper list that changes
+(sprites made of 8x8 cells, any size; `layers.fs` keeps a table for 72
+of them, `#objs`, to save memory), and a copper list that changes
 colours and registers from line to line. Nothing of it is in Tali's
 memory but a block of 96 registers and the object table. A line has a
 fixed time; what does not fit is left out on that line (objects from the
@@ -593,19 +642,35 @@ line. The row between text and console shows the top of the stack. A
 program that takes the screen (a game) can be started from the console:
 it gets the keys it asks for, and the editor is back when it ends.
 
-The file is kept at the top of the free memory and grows down; what is
-compiled grows up from below, and the status row shows what is left
-between them. Load the editor before your program, and let the program
-start with `marker -name` (for `name.fs`): when file and program do not
-fit together the editor takes the old program out (it says so; Esc R
-loads it again). `stars.fs` with all the tools loaded is such a case.
+The text is not in Tali's memory: it is in the video RAM, after the
+screen, read through a window of 512 bytes and moved by the blitter. A
+file can be up to 64000 bytes, whatever is loaded, and the editor itself
+takes 10.7 KB (the picture editor 3 KB more). A program that takes the
+screen takes the video RAM, and the text with it. So the file is saved
+by itself, if it has changed, before anything is run from it (a line, a
+block, the console, the picture editor), and is read again when the
+editor's screen comes back: half a second for 23 KB. Load the editor
+before your program, and let the program start with `marker -name` (for
+`name.fs`): Esc R then takes the old program out before it loads the
+file. The status row shows the size of the text and what is left of
+Tali's memory.
+
+**Colours** (`syntax.fs`, loaded after `edit.fs`, 1 KB): comments are
+lavender or, in brackets, dark green, texts yellow, numbers orange,
+`if else then begin do loop` and the like blue, `: ; variable constant
+create` and the like red, and the name that is being defined white. A
+row is taken by itself: a bracket comment that runs over several lines
+is coloured in its first line only. Colouring takes about a
+thousandth of a second for a row. `-syntax` removes it. With WiFi, the
+remote console, the editor, the tools and the whole shooter in memory
+there is no room for it.
 
 **The picture editor** (`pixels.fs`): with the cursor in or above a
 picture, Esc P shows it large, in the colours of the `inks:` above it,
 with its real size beside it. The arrows move, `0`-`9` `a`-`f` paint and
 go right, `.` makes a hole, Space paints the last colour again, Tab takes
 the colour under the cursor, Esc goes back to the text, where the rows
-have changed.
+have changed. It needs 2.4 KB of free memory while it is open.
 
 ## Notes
 

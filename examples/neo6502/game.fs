@@ -212,7 +212,7 @@ variable frame#                          \ turns of the loop that waits
   hr-flip  begin hr 1+ c@ 0= until        \ for a pause
   hr 5 + c@ frame# !  pad-read ;
 : game-on ( -- )                         \ mode 9, nothing on the screen
-  lores9  objs 2048 erase  obj0 #actors + objects  actors-off
+  lores9  objs #objs 16 * erase  obj0 #actors + objects  actors-off
   obj0 0 do i obj-hide loop
   0 t !  0 pad-now !  0 pad-new !  hr-flip hr-wait  hr 5 + c@ frame# !  0 slow ! ;
 : game-off ( -- )   layers-off ;
@@ -264,10 +264,12 @@ variable inks^
 \ They are sent to their set as the file loads: to the graphics RAM, as
 \ the video RAM is the screen until game-on.  A program may draw instead:
 \   2 2 picture: ball  ( n x row ) pix! ..  pic-end
-create pic 512 allot                     \ up to 32 x 32 pixels
+variable pic^                            \ up to 32 x 32 pixels, in the free
+: pic ( -- a )   pic^ @ ;                \ memory: 512 bytes while one is made
 variable pic-w   variable pic-h   variable pic-row   variable pic-do
 variable pic-n
-: pic-start ( w h xt -- )   pic-do !  pic-h !  pic-w !  0 pic-row !  pic 512 erase ;
+: pic-start ( w h xt -- )
+  pic-do !  pic-h !  pic-w !  0 pic-row !  here 512 + pic^ !  pic 512 erase ;
 : nibble ( char -- n )
   dup [char] . = if drop 0 exit then
   dup [char] a < if [char] 0 - else [char] a - 10 + then  15 and ;
