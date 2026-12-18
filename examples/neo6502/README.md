@@ -15,12 +15,13 @@ USB port. The examples:
 | `gradient.fs` | palette demos: a scrolling rainbow and all 256 colours at once |
 | `layers.fs` | tile layers, objects and a copper list: screen mode 9 (see "Making a game") |
 | `game.fs`   | game words: actors moved in assembler, pad, pictures in the source |
-| `stars.fs`  | a small shooter made with them                               |
+| `sound.fs`  | instruments, notes and songs written as text: the eight voices |
+| `stars.fs`  | a small shooter made with them, with music                   |
 | `city.fs`   | a night city: two scrolling layers, 48 objects, a copper sky |
 | `hires.fs`  | 80x60 text at 640x480: screen mode 7                         |
 | `hrsplit.fs` | a split screen in mode 7, with the raster interrupt         |
 | `m8board.fs`, `m9board.fs` | test screens for modes 8 and 9 on the board    |
-| `edit.fs`   | a full screen editor for source files, 80x60 (screen mode 8) |
+| `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it |
 | `pixels.fs` | its picture editor, for the pictures in a source file        |
 | `neo-min.fs` | the few API words of `neo-more.fs` that a game needs: small |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
@@ -217,6 +218,7 @@ all went well. Colours are palette numbers 0-15.
 | Input | `joy ( -- bits )` (keyboard or pad: Y X B A down up right left), `joy@ ( n -- bits )`, `joy-count`, `mouse ( -- x y buttons wheel )`, `mouse?`, `mouse-show ( f -- )`, `mouse-move ( x y -- )` |
 | USB serial | `usb-serial? ( -- f )` adapter plugged in, `usb-id ( -- vid pid )`, `usb-emit ( c -- )`, `usb-key ( -- c )`, `usb-key? ( -- u )` bytes waiting, `usb-read ( addr u -- u' )` without waiting, `usb-type ( c-addr u -- ior )`, `usb-baud ( ud -- ior )`, `usb-lines ( bits -- ior )` (1 DTR, 2 RTS), `usb-clear` (needs the firmware from the releases) |
 | Sound | `beep`, `tone ( Hz time channel -- )` (time in 1/100 s), `sound ( Hz time slide type volume channel -- )` (type 0 square, 1 noise; volume 0-100), `sfx ( effect channel -- )`, `sound? ( channel -- notes )`, `sound-reset` |
+| Voices and songs | with `sound.fs`: `instrument:`, `note ( inst note -- )`, `voice-play`, `voice-off`, `voice!`, `song:`, `m"`, `play-song`, `stop-song`, `song-marker`, `sound-volume ( n -- n' )` (128 at the start, 255 asks); see "Making a game" |
 | Where the sound goes | with `neo-min.fs` or `neo-more.fs` and the firmware that has HDMI sound: `hdmi-sound ( f -- f' )` (1 on, 0 off; off at the start, because a DVI-only monitor may lose the picture), `buzzer ( f -- f' )` (the board's own sound and the audio socket), `sound>hdmi` (the monitor only), `sound>buzzer` (as at the start) |
 | Any call | `api ( i*x desc -- j*x )` runs a descriptor; see `neo-more.fs` |
 
@@ -405,8 +407,8 @@ can be written, drawn, built and played on the Neo6502 itself.
 ```
 -neo-more                    \ if autoexec.fs loaded it: it takes 10 KB
 fload neo-min.fs  fload edit.fs  fload pixels.fs
-fload layers.fs  fload game.fs
-edit stars.fs                \ Esc R: save, leave and load it
+fload layers.fs  fload game.fs  fload sound.fs
+edit stars.fs                \ Ctrl+E runs a line; Esc R: save, leave, load it
 stars                        \ or:  auto on stars   (it plays itself)
 ```
 
@@ -436,6 +438,34 @@ events.
 | Screen text | `label ( c-addr u x y n -- )` shows a string as object 0-3, `digits ( u addr n -- )` writes a number into it |
 | Random | `rnd ( n -- 0..n-1 )`, `rnd16` |
 
+**Sound and music** (`sound.fs`): the firmware has eight voices in stereo.
+A voice is a pulse wave of any width, a triangle, a sawtooth, noise or
+8 bit samples, with an envelope as the SID has it (attack, decay, sustain,
+release), vibrato, an arpeggio, a pitch sweep and a moving pulse width.
+Instruments and music are text in the source too:
+
+```
+instrument: zap    saw  0 5 0 0 adsr  -1900 sweep       \ a shot
+instrument: lead   pulse  1 6 9 5 adsr  96 width  5 22 18 vibrato
+instrument: bass   triangle  0 5 12 3 adsr
+zap 98 note                  \ note 98 on a free voice (60 is middle C)
+song: tune  132 tempo
+  lead instr  bass instr     \ instruments 0 and 1
+  0 part  m" i0 o5 l8 { a4 e a >c4< b a  g4 d g b4 a g }"
+  1 part  m" i1 o2 l8 { [a >a<]4 [g >g<]4 }"
+;song
+tune play-song               \ and: stop-song
+```
+
+The firmware plays the song by itself, also while the program waits for
+a file, and slows the 6502 by about 3 % for four voices. A voice of the
+song that a program plays a sound on is given back when the sound has
+ended. `song-marker` reads the last `!n` the song passed, to keep a game
+in step with its music. All words and the letters of `m"` are described
+at the top of `sound.fs`; the firmware's sound functions 12 to 16 are
+under them, and the old sound words (`beep`, `sound`, `sfx`) still work,
+on the first four voices.
+
 **Pictures and colours are part of the source**, so that a game is one
 file that can be read, changed and kept:
 
@@ -453,16 +483,39 @@ ink 110 140 210              \ its 2 ...
 `ship 0 shape!` then gives actor 0 that picture, and `ship-inks` sets the
 colours. `16 tile: 5` (or `8 tile: 5`) is the same for tile 5 of a layer.
 
-**The editor** (`edit.fs`): `edit name.fs` shows the file in 80x60
-characters (screen mode 8: the screen is in the video RAM, so all of
-Forth's free memory is for the text). The arrows, Home, End, Page Up and Down, Backspace, Delete,
-Enter (keeps the indent), Tab and Ctrl+K (removes a line) do what they
-say; Esc opens the menu: S save, X save and leave, Q leave, G go to a
-line, F find, N find the next, R save, leave and `fload` the file, P the
-picture editor. The file is in the free memory: load the editor before
-your program, and let the program start with `marker -name` (for
-`name.fs`); the editor then takes the old program out of the memory
-before it reads the file.
+**The editor** (`edit.fs`) is a small IDE: `edit name.fs` shows the
+file in the upper 49 rows of an 80x60 screen (screen mode 8: the screen
+is in the video RAM) and Forth's console in the 10 rows below. `edit`
+alone goes back to the last file and line. The arrows, Home, End, Page
+Up and Down, Backspace, Delete, Enter (keeps the indent), Tab and Ctrl+K
+(removes a line) do what they say. What you write can be run without
+leaving:
+
+| Key | |
+|---|---|
+| Ctrl+E or Esc E | runs the line the cursor is in, and goes to the next |
+| Esc B | runs the block: the lines around the cursor up to the empty lines (a definition, a table) |
+| Esc C | the console: type Forth there; Esc comes back to the text |
+| Esc R | saves, leaves, takes the old program out and loads the file |
+| Esc W | goes to where the file first has the word under the cursor (where it is made) |
+| Esc S, X, Q | save; save and leave; leave |
+| Esc G, F, N | go to a line; find; find the next |
+| Esc P | the picture editor |
+
+The lines that are run are typed into the console for you, so they do
+what typing them would do, with the program in the memory: change a
+word, run its definition again, try it in the console. When a line
+fails, the rest of a block is not run and the cursor is put on that
+line. The row between text and console shows the top of the stack. A
+program that takes the screen (a game) can be started from the console:
+it gets the keys it asks for, and the editor is back when it ends.
+
+The file is kept at the top of the free memory and grows down; what is
+compiled grows up from below, and the status row shows what is left
+between them. Load the editor before your program, and let the program
+start with `marker -name` (for `name.fs`): when file and program do not
+fit together the editor takes the old program out (it says so; Esc R
+loads it again). `stars.fs` with all the tools loaded is such a case.
 
 **The picture editor** (`pixels.fs`): with the cursor in or above a
 picture, Esc P shows it large, in the colours of the `inks:` above it,

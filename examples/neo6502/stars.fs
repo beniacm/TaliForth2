@@ -1,6 +1,7 @@
 \ stars.fs - a small shooter, to show the game words: two layers of stars
 \ over a sky from the copper, a ship, saucers and darts, shots, explosions.
-\   fload neo-min.fs  fload layers.fs  fload game.fs  fload stars.fs  stars
+\   fload neo-min.fs  fload layers.fs  fload game.fs  fload sound.fs
+\   fload stars.fs  stars
 \ Arrow keys or W A S D move, Z or O fires, or a USB controller; Esc ends.
 \ auto on  lets it play by itself,  quiet on  without sound.  Remove with
 \ -stars.
@@ -8,6 +9,28 @@
 marker -stars
 decimal
 variable stars-nc   nc-limit @ stars-nc !   0 nc-limit !     \ small code
+
+\ ---- Sounds and the music (sound.fs) -------------------------------------
+instrument: zap     saw  0 5 0 0 adsr  -1900 sweep  170 loud
+instrument: bang    noise  0 8 0 0 adsr  -300 sweep
+instrument: crunch  noise  0 10 0 0 adsr  -160 sweep
+instrument: lead    pulse  1 6 9 5 adsr  96 width  40 5 swing  5 22 18 vibrato  150 loud
+instrument: bass    triangle  0 5 12 3 adsr  200 loud
+instrument: minor   pulse  0 8 6 6 adsr  64 width  3 7 22 arp  -50 pan  80 loud
+instrument: major   pulse  0 8 6 6 adsr  64 width  4 7 22 arp  -50 pan  80 loud
+instrument: kick    triangle  0 5 0 0 adsr  -600 sweep  200 loud
+instrument: hat     noise  0 2 0 0 adsr  60 pan  60 loud
+song: tune  132 tempo
+  lead instr  bass instr  minor instr  major instr  kick instr  hat instr
+  0 part  m" i0 o5 l8 q7 { a4 e a >c4< b a  g4 d g b4 a g"
+          m" f4 c f a4 g f  e4. e16 f16 g4 e4"
+          m" a4 >c e< a4 >c e  d4< b >d g4 d< b"
+          m" >c4< a >c f4 e c< b4. b16 >c16 d4< b4 }"
+  1 part  m" i1 o2 l8 q6 { [[a >a<]4 [g >g<]4 [f >f<]4 [e >e<]4]2 }"
+  2 part  m" o4 l2 { [i2 a&2 i3 g&2 i3 f&2 i2 e&2]2 }"
+  3 part  m" l8 { i4 o3 c i5 o8 c c c i4 o3 c i5 o8 c16 c16 c c }"
+;song
+: snd ( inst note -- )   quiet @ if 2drop else note then ;
 
 \ ---- Pictures: glyphs in the graphics RAM from $4000 ----------------------
 $28 0 glyphs
@@ -200,7 +223,7 @@ create ships$ 7 allot    s" SHIPS 3" ships$ swap move
     2 1 9 spawn if >r
       shot r@ shape!  $21 64 $28 r@ look!  4 8 2 0 r@ box!
       0 at@ 8 - swap 3 + swap r@ at!  0 -1536 r@ speed!  1 r> a-flags c!
-      21 0 fx  8 cool !
+      zap 98 snd  8 cool !
   then then ;
 
 : enemy-fire ( n -- )
@@ -235,7 +258,7 @@ create ships$ 7 allot    s" SHIPS 3" ships$ swap move
   at@ ey ! ex !
   6 49 63 spawn if >r
     boom0 r@ shape!  $21 112 $28 r@ look!  0 0 2 2 r@ box!
-    ex @ ey @ r@ at!  0 r@ a-v1 c!  6 r> a-time c!  19 1 fx
+    ex @ ey @ r@ at!  0 r@ a-v1 c!  6 r> a-time c!  bang 52 snd
   then ;
 : boom-on ( n -- )                       \ its next picture, or the end
   dup a-v1 c@ 1+  2dup swap a-v1 c!
@@ -251,7 +274,7 @@ create ships$ 7 allot    s" SHIPS 3" ships$ swap move
     1- dup safe !  4 and if 0 aobj obj-hide else 0 aobj obj-show then  exit
   then
   0 alive? if  0 9 49 hit if
-      kill  0 boom  0 kill  17 2 fx  -1 ships +!  .ships  90 wait !
+      kill  0 boom  0 kill  crunch 45 snd  -1 ships +!  .ships  90 wait !
   then then ;
 : revive ( -- )
   wait @ ?dup if  1- dup wait !  0= if
@@ -291,13 +314,13 @@ variable sx
   s" GAME OVER - PRESS FIRE" 72 112 2 label ;
 : stars ( -- )
   auto @ if ['] pilot else ['] joy then is pad-source
-  set-up new-game
+  set-up new-game  quiet @ 0= if tune play-song then
   begin
     steer fire waves shots crash revive again?
     0 t @ 2/ negate 0 scroll!   0 t @ negate 1 scroll!
     frame
   inkey 27 = until
-  ['] joy is pad-source  game-off ;
+  stop-song  ['] joy is pad-source  game-off ;
 
 stars-nc @ nc-limit !
 cr .( Stars loaded: type  stars   or  auto on stars) cr
