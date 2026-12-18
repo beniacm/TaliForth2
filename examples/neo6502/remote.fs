@@ -143,9 +143,9 @@ previous
   pc$ pc# @ s" remote.txt" file-save drop  remote-on ;
 : remote-forget ( -- )   remote-off  0 pc# !  s" remote.txt" file-delete drop ;
 : load-pc ( -- )
-  urlbuf 200 erase  s" remote.txt" urlbuf file-load if exit then
-  0 begin dup 63 < while dup urlbuf + c@ bl > while 1+ repeat then
-  dup pc# !  urlbuf pc$ rot move ;
+  pad 200 erase  s" remote.txt" pad file-load if exit then
+  0 begin dup 63 < while dup pad + c@ bl > while 1+ repeat then
+  dup pc# !  pad pc$ rot move ;
 
 \ Removing these words while they are in use would stop Forth: the
 \ markers before this file switch the remote console off first.

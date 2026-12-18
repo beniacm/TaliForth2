@@ -9,13 +9,14 @@ USB port. The examples:
 | File        | What it is                                                   |
 |-------------|--------------------------------------------------------------|
 | `life.fs`   | Conway's Game of Life: `life` (all Forth) and `life-asm`     |
-| `wifi.fs`   | WiFi, HTTP and file downloads with an ESP32 (see below)      |
+| `wifi.fs`   | WiFi with an ESP32 (see below)                               |
+| `fetch.fs`  | its downloads: `fetch`, `get`, `files`, `http-get`           |
 | `wifi-more.fs` | its rarer words: scan, ping, `wload`, TCP and telnet     |
 | `neo-more.fs` | the less common firmware API words (see below)           |
 | `bounce.fs` | bouncing balls: sprites drawn in Forth (needs `neo-more.fs`)  |
 | `gradient.fs` | palette demos: a scrolling rainbow and all 256 colours at once |
 | `layers.fs` | tile layers, objects and a copper list: screen mode 9 (see "Making a game") |
-| `game.fs`   | game words: actors moved in assembler, pad, pictures in the source |
+| `game.fs`   | game words: actors (moved by words made with `opt:`), pad, pictures in the source |
 | `sound.fs`  | notes and songs on the eight voices                           |
 | `art.fs`    | the words that pictures, colours, instruments and songs are written with: an art file loads them and drops them again |
 | `stars.fs`  | a shooter made with them: stages, big ones, capsules, music (its rules) |
@@ -29,8 +30,14 @@ USB port. The examples:
 | `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it |
 | `pixels.fs` | its picture editor, for the pictures in a source file        |
 | `syntax.fs` | colours for Forth in the editor                              |
-| `image.fs`, `imgsave.fs` | saves what is compiled as a file and loads it again in a moment |
-| `neo-min.fs` | the few API words of `neo-more.fs` that a game needs: small |
+| `opt.fs`    | `opt:` instead of `:` compiles a word to fast 65C02 code: an optimizing compiler as a load-time tool |
+| `opt-bench.fs` | the same words compiled by `:` and by `opt:`, timed            |
+| `game-bench.fs`, `stars-bench.fs`, `quarry-bench.fs` | what a frame of the game words and of the two games costs |
+| `neo-min.fs` | the few API words of `neo-more.fs` that a game needs, tools and overlays |
+| `ovlmake.fs`, `overlays.fs` | make an overlay; make all of them (see "Overlays")  |
+| `see.fs`    | `see` with a disassembler, written in Forth, as an overlay   |
+| `load-image.fs`, `save-image.fs` | save what is compiled as a file and load it again in a moment |
+| `con80.fs`  | Forth's console with 80 x 60 characters                      |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
@@ -39,7 +46,7 @@ USB port. The examples:
 | `padtest.fs` | shows what the Neo6502 sees of USB game controllers         |
 | `ESP32-WIFI.md` | setting up an ESP32 board as the WiFi adapter          |
 | `autoexec.fs` | an example start-up file: loads `wifi.fs`, `remote.fs` and `neo-more.fs` |
-| `autoexec-dev.fs` | a start-up file for making a game: `wifi.fs`, `remote.fs`, `neo-min.fs`, `image.fs` |
+| `autoexec-dev.fs` | a start-up file for making a game: `neo-min.fs`, `con80.fs`, `wifi.fs`, `remote.fs` |
 
 ## What you need
 
@@ -53,9 +60,10 @@ USB port. The examples:
   ```
   For a game with its tools in memory there is a lean build,
   `taliforth-neo6502-lean.neo` (`make taliforth-neo6502-lean.neo
-  VARIANT=lean`): without the line editor `ed`, the block words and the
-  disassembler it leaves 4.6 KB more for your program (42.7 KB instead
-  of 38.1 KB at the start). Everything in "Making a game" runs on it;
+  VARIANT=lean`): without the line editor `ed`, the block words, the
+  disassembler and `see` it leaves 4.9 KB more for your program (43.0 KB
+  instead of 38.1 KB at the start). Everything in "Making a game" runs
+  on it, and `see` comes back from a file when it is used (`see.fs`);
   `fs2blk.fs` and the block words below need the full build.
 - For WiFi only: an ESP32 board and the Neo6502 firmware with USB serial
   support, also in the releases (see "WiFi" below).
@@ -333,6 +341,12 @@ connects by itself and prints the IP address. The words of `wifi.fs`:
 | `wifi-state ( -- n )` | 0 idle, 1 no IP yet, 2 connected, 3 connecting, 4 lost |
 | `wifi-wait ( seconds -- f )` | waits until connected |
 | `wifi-ip` | shows the IP address |
+| `tcp-send ( c-addr u -- f )` | sends on an open connection |
+
+and the downloads, which are in `fetch.fs` (`wifi.fs` loads it):
+
+| Word | What it does |
+|------|--------------|
 | `http-get ( c-addr u -- f )` | prints a web page; `data-sink` can send it elsewhere |
 | `fetch <name>` | downloads a file from the file server, saves it under that name |
 | `get <url>` | downloads any URL, saves it under the last part of the path |
@@ -348,7 +362,7 @@ and the rarer ones, after `fload wifi-more.fs`:
 | `ping ( c-addr u -- )` | pings a host name or IP address |
 | `wload <name>` or `wload <url>` | downloads a Forth source file and compiles it, without saving it |
 | `telnet ( c-addr u port -- )` | a terminal on a TCP connection; Esc leaves |
-| `tcp-open ( c-addr u port -- f )`, `tcp-send ( c-addr u -- f )`, `tcp-poll ( cs -- )`, `tcp-close` | TCP from your own code; received data goes to `data-sink` (printed by default); `tcp-send` is in `wifi.fs` |
+| `tcp-open ( c-addr u port -- f )`, `tcp-poll ( cs -- )`, `tcp-close` | TCP from your own code; received data goes to `data-sink` (printed by default) |
 | `at: <command>` | any AT command, e.g. `at: AT+GMR`, prints the answer |
 | `esp-reset` | restarts the ESP32 (through RTS) |
 
@@ -379,8 +393,13 @@ the emulator built from beniacm/neo6502-firmware with
 There is no flow control from the Neo6502 to the ESP32: the firmware
 buffers 2 KB, so a large page printed slowly can lose data, while
 `fetch` keeps up. `wifi.fs` uses about 7.5 KB (it is compiled with
-inlining off, except for the words that receive data) and `wifi-more.fs`
-1.5 KB; `-wifi` and `-wifi-more` remove them.
+inlining off, except for the words that receive data), 2.3 KB of that
+`fetch.fs`, and `wifi-more.fs` 1.5 KB; `-wifi` and `-wifi-more` remove
+them. With `neo-min.fs` loaded before it (as in `autoexec-dev.fs`),
+`wifi.fs` leaves `fetch.fs` out: it is an overlay then, which
+`fetch name` brings in and takes out again (see "Overlays"; `overlay
+fetch` makes it and is also what `files`, `get`, `server:` and
+`http-get` need before them).
 
 `wload` works like `fload`, but the file comes from the file server (or
 any URL, when the name contains `://`) and is not saved. The file is
@@ -504,18 +523,23 @@ stars
 fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
 
-What fits: Tali has 38.1 KB for all of it, the lean build 42.7 KB. WiFi
-and the remote console take 10.6 KB, the editor 10.7 KB, its colours
-1 KB, the picture editor 3.1 KB, `neo-min.fs`, `layers.fs`, `game.fs`
-and `sound.fs` 8.7 KB, `image.fs` 0.8 KB, the shooter 8.8 KB and 1 KB
-while it runs. So on the lean build the editor with its colours, the
-game words and the whole shooter are in memory together, also with WiFi
-and the remote console (2 KB are left; the picture editor is then loaded
-instead of the game, not with it). Without the editor 13.7 KB are left.
+What fits: Tali has 38.1 KB for all of it, the lean build 43.0 KB. The
+start-up files of `autoexec-dev.fs` (`neo-min.fs`, the 80 column
+console, WiFi and the remote console) take 12.0 KB, the editor 10.7 KB,
+its colours 1 KB, the picture editor 3.1 KB, `layers.fs`, `game.fs` and
+`sound.fs` 7.7 KB, the shooter 8.8 KB and 1 KB while it runs. So on the
+lean build the editor with its colours, the game words and the whole
+shooter are in memory together, also with WiFi and the remote console
+(1.7 KB are left; the picture editor is then loaded instead of the
+game, not with it). Without the editor 13.5 KB are left. What is used
+now and then (`see`, `fetch`, saving and loading an image, the
+optimizing compiler) is not in that sum: it comes from a file for as
+long as it is used (see "Overlays").
 
 **Words that are needed only while a file loads do not stay.** The
-assembler macros of `game.fs` (1 KB) and the words that pictures,
-colours, instruments and songs are written with (`art.fs`, 3 KB) are
+compiler that the fast words of `game.fs` are made with (10.4 KB) and
+the words that pictures, colours, instruments and songs are written
+with (`art.fs`, 3 KB) are
 *tools*: they are compiled at the top of the free memory and taken out
 of the word list again, while what was made with them stays. An art
 file does that itself (`fload art.fs` after its marker, `-tools` at its
@@ -532,22 +556,131 @@ tools-end my-tools           \ back to the usual place; says if 1000 was too few
 `room ( -- u )` is the free memory below the tools, where `unused`
 would count them too.
 
-**Saving what is compiled** (`image.fs`): compiling the editor and the
-game words from their text takes 22 seconds on the board, loading them
-as an image a third of a second.
+**Overlays: tools that are already compiled.** Compiling a tool from its
+text each time takes long (the optimizing compiler 13 seconds), so
+`neo-min.fs` can keep a tool as it is in memory, in a file, and bring
+it back in under a second:
 
 ```
-fload image.fs               \ once, at the end of autoexec.fs (see autoexec-dev.fs)
-fload edit.fs  fload syntax.fs  fload layers.fs  fload game.fs  fload sound.fs
-fload imgsave.fs  save-image dev      \ writes dev.img
+overlay see                  \ on a line of its own. The first time: compiles
+                             \ see.fs as tools and writes see.ovl
+see my-word                  \ ... it is loaded now, until -tools
+```
+
+And a word that Forth does not know is looked for as such a file before
+it is called an error: `see my-word` with nothing loaded brings in
+`see.ovl`, runs `see` and takes it out again; `opt: name ... ;` brings in
+`opt.ovl`, which stays until `-tools`, as a definition has begun. So
+`see`, `fetch name`, `load-image name`, `save-image name` and `opt:`
+are there when they are typed and cost no memory otherwise.
+`fload overlays.fs` makes these five once (half a minute).
+
+What to know:
+
+- An overlay is made from `name.fs`: a file of words and nothing else
+  (no marker), or one tool set. The name has up to 12 letters.
+- There is one place for it, the top of the memory: bringing one in
+  takes out the tools that are there, so an overlay cannot use another
+  one, and what is compiled with one must not call its words later
+  (as with all tools). `-tools` takes it out.
+- Only a word typed or in a file outside a definition brings its file
+  in; inside a definition the word has to be there already (`overlay
+  name` before it). The other words of the file (`dis` in `see.fs`,
+  `files` in `fetch.fs`) also need `overlay name` first.
+- It fits the Tali and the words below it that it was made with, and the
+  text it was made from: after another Tali, other start-up files or a
+  changed `name.fs` it is made again by itself, which needs `ovlmake.fs`
+  on the storage. One made right after the start-up files fits whatever
+  is loaded later.
+- With too little memory left it says "No room for name" and the word
+  stays unknown.
+- The files are looked for in the current directory (as `fload` does):
+  after `cd` into another one the overlays there are used, or none.
+
+**Fast words without assembler** (`opt.fs`): write and try a word with
+`:` as usual; when it works and has to be fast, change `:` to `opt:` and
+load it again. The same text is then compiled by an optimizing compiler
+that is itself written in Forth:
+
+```
+overlay opt                  \ a tool: 10.4 KB at the top of the memory
+variable n   create seen 256 allot
+opt: count ( c -- )   seen + dup c@ 1+ swap c!  1 n +! ;
+-tools                       \ the compiler is gone, count stays
+```
+
+Tali compiles a word as a row of calls, each working on the stack.
+`opt:` keeps numbers, constants and the addresses of variables back
+until they are used, and then works on the memory itself:
+`x @ 5 + y !` becomes seven instructions that never touch the stack,
+`1 x +!` an `INC`, `buf c@ 7 and if` a load, an `AND` and a branch, and
+a comparison before `if`, `while` or `until` a compare and a branch
+without a flag in between. Bytes (`c@`, `c!`) are worked on as bytes. On
+the board, 20000 times round a loop, in hundredths of a second
+(`opt-bench.fs`):
+
+| | `:` as calls (`0 nc-limit !`) | `:` with Tali's inlining | `opt:` |
+|---|---|---|---|
+| `x @ 3 + 7 and y !  1 x +!` | 346 | 142 | 18 |
+| a byte in a table, one more | 352 | 175 | 42 |
+| a word of five words, called in `do` ... `loop` | 148 | 72 | 38 |
+| two comparisons with `if` ... `else` | 454 | 186 | 21 |
+
+It knows `+ - and or xor invert negate 1+ 1- 2* 2/ cells cell+ char+`,
+`= <> < > u< u> 0= 0<> 0<`, `@ c@ ! c! +!`, `dup drop swap over`,
+`if else then begin while repeat until again`, numbers, constants,
+variables and `create`d names. Every other word (`do`, `loop`, `*`, your
+own words, strings) is compiled as Tali does it, copied inline up to
+`opt-limit` bytes (24) and without stack checks, so all of Forth can be
+used inside `opt:` and only that part is not faster. A word compiled by
+`opt:` is called like any other and needs nothing of `opt.fs` afterwards.
+What to know: there are no stack underflow checks inside such a word,
+and a `value` is read with a call (use a variable where it counts).
+
+Tables and records: a byte in memory can be the index into a table, so
+`i c@ table + c@` is `LDY i` `LDA table,Y` (and so for `@ ! c! +!`). A
+loop over records is fast when its counter is a byte and each field has
+a row of its own; a word that is nothing but a number and `+`, like
+`: a-time ( n -- a ) [ actors 448 + ] literal + ;`, counts as that, so
+the rows can have names. A cell in the zero page can be a pointer:
+`p @ c@` is `LDA (p)` and `p @ 9 + c@` is `LDY #9` `LDA (p),Y`. This
+way the actors of `game.fs` are moved and tested against each other by
+Forth words, where they had been assembler: a frame with 48 actors that
+all move, and 8 shots tested against 40 others, takes 8 ms of the 16.7
+there are (`game-bench.fs`), as it did in assembler. And `fits?` of `quarry.fs`, the word that asks whether a
+stone has room, is five times as fast as it was with `:`.
+
+`opt.fs` needs the Tali kernel of this branch (it hooks into the
+compiler's loop) and `neo-min.fs`. It takes 13 seconds to compile,
+which `overlay opt` does once; a file that wants it says `overlay opt`
+before its `opt:` words and `-tools` after them. It needs 10.7 KB of
+free memory while it is used, so with the editor in memory a file is
+compiled with `:` instead when it says, as `quarry.fs` does,
+
+```
+overlay opt
+s" opt:" find-name 0=  s" : opt: : ;" rot and evaluate    \ without it: plain
+```
+
+**Saving what is compiled** (`save-image`, `load-image`): compiling the
+editor and the game words from their text takes half a minute, loading
+them as an image 3 seconds.
+
+```
+create image0                \ once, as the last line of autoexec.fs (see autoexec-dev.fs)
+fload layers.fs  fload game.fs  fload sound.fs  fload edit.fs  fload syntax.fs
+save-image dev               \ writes dev.img
 load-image dev               \ after the next start, instead of the floads
 ```
 
-An image is the memory from the end of `image.fs` to `here`, with the
-heads of the word lists. It fits only the same Tali with the same files
-loaded before `image.fs`, and `load-image` says so when it does not;
-make it again then. What a file put into the graphics RAM is not in it,
-so the art files of a game are loaded after it, as text.
+An image is the memory from `image0` to `here`, with the heads of the
+word lists. It fits only the same Tali with the same words before
+`image0` and nothing loaded after it yet, and `load-image` says so when
+it does not; make it again then. What a file put into the graphics RAM
+is not in it, so the art files of a game are loaded after it, as text.
+The two words are overlays (`load-image.fs`, `save-image.fs`). `game.fs`
+comes before the editor in that row: it needs the optimizing compiler
+while it loads, and with the editor in memory there is no room for both.
 
 **The shooter** (`stars.fs`) is the example for all of it. A stage is a
 number of waves of saucers, darts and (from stage 2) bombers that cross
@@ -719,6 +852,16 @@ have changed. It needs 2.4 KB of free memory while it is open.
 
 ## Notes
 
+- The kernel asks before it calls a word unknown: when the cell at
+  `useraddr @ 46 +` holds the xt of a word `( c-addr u -- c-addr u false
+  | true )`, the text interpreter hands it every name that is not in the
+  word lists, before it tries it as a number (not while compiling).
+  True means that the word has been dealt with. `neo-min.fs` loads
+  overlays with it.
+- The kernel has a compile hook for `opt.fs`: when the cell at
+  `useraddr @ 44 +` holds the xt of a word `( x what -- )`, the compiler's
+  loop hands every number (what 0), double number (2) and word (1, with
+  its nt) to it instead of compiling it; `quit` sets it back to 0.
 - Tali kernels up to release v1.4 crash on a stack underflow (a
   lone `.`, say) when the console's output goes through a Forth word, as
   with `remote.fs` or in the editor's console: garbage on the screen,

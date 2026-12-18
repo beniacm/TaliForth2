@@ -1,7 +1,9 @@
 \ game.fs - words for games in mode 9 for Tali Forth 2 on the Neo6502:
-\ a frame loop, the pad, 64 actors moved and compared in assembler,
-\ numbers and text on the screen.  Pictures, colours and tunes that are
-\ written in a source file need art.fs while that file loads.
+\ a frame loop, the pad, 64 actors moved and compared by words that the
+\ optimizing compiler makes (opt.fs: needed while this file loads, as
+\ opt.ovl or opt.fs, with 11 KB free), numbers and text on the screen.
+\ Pictures, colours and tunes that are written in a source file need
+\ art.fs while that file loads.
 \   fload neo-min.fs  fload layers.fs  fload game.fs
 \ Remove with -game.  An example: stars.fs
 \
@@ -10,9 +12,9 @@
 \ time.  Once a frame  frame  moves them all, puts them on the screen
 \ where the camera sees them, shows the result and reads the pad:
 \   begin  ( the game's rules )  frame  again
-\ Forth is too slow to visit every actor in every frame (a word takes
-\ about 6 microseconds, a frame has 16000).  So an actor flies on by
-\ itself, and when its time has run out the word of its kind is called
+\ A game's rules are too slow to visit every actor in every frame (a
+\ word takes about 6 microseconds, a frame has 16000).  So an actor flies
+\ on by itself, and when its time has run out the word of its kind is called
 \ ( on-time ) to turn it, make it fire, show its next picture and set the
 \ next time; or the actor just ends then, or when it leaves the screen.
 \ Actor 0 is in front of the others, and on a line that is too full the
@@ -21,7 +23,7 @@
 marker -game
 decimal
 \ Calls instead of inline copies (NC-LIMIT 0): half the size.  A game's
-\ rules can do the same; what has to be fast is in assembler here.
+\ rules can do the same; what has to be fast is made with  opt:  here.
 variable game-nc   nc-limit @ game-nc !   0 nc-limit !
 
 \ ---- Random numbers -------------------------------------------------------
@@ -42,151 +44,121 @@ defer pad-source   ' pads is pad-source  \ controller's driver gives besides.
 : pressed? ( bits -- f )   pad-new @ and 0<> ;   \ down since this frame
 
 \ ---- Actors ---------------------------------------------------------------
-\ 19 bytes each, kept as 19 rows of 64 so that the assembler reaches them
-\ with an index.  Positions and speeds are 16.8 and 8.8 numbers: a speed
-\ of 256 is one pixel a frame.
+\ 19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64
+\ cells.  A row is reached with the actor's number (a byte row) or twice
+\ that (a cell row) as an index, which is what the 65C02 is good at.
+\ Positions are whole pixels with a fraction of 1/256 beside them, speeds
+\ are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
 64 constant #actors
 4 constant obj0                          \ actor n is object n + 4
 create actors  #actors 19 * allot
-: a-kind ( n -- a )   actors + ;                 \ 0: free
-: a-xf ( n -- a )   [ actors 64 + ] literal + ;  \ x: part of a pixel,
-: a-xl ( n -- a )   [ actors 128 + ] literal + ; \ low byte,
-: a-xh ( n -- a )   [ actors 192 + ] literal + ; \ high byte
-: a-yf ( n -- a )   [ actors 256 + ] literal + ;
-: a-yl ( n -- a )   [ actors 320 + ] literal + ;
-: a-yh ( n -- a )   [ actors 384 + ] literal + ;
-: a-vxl ( n -- a )   [ actors 448 + ] literal + ;
-: a-vxh ( n -- a )   [ actors 512 + ] literal + ;
-: a-vyl ( n -- a )   [ actors 576 + ] literal + ;
-: a-vyh ( n -- a )   [ actors 640 + ] literal + ;
-: a-w ( n -- a )   [ actors 704 + ] literal + ;  \ the box, in pixels: at
-: a-h ( n -- a )   [ actors 768 + ] literal + ;  \ x y, this wide and high
-: a-ox ( n -- a )   [ actors 832 + ] literal + ; \ the picture starts this
-: a-oy ( n -- a )   [ actors 896 + ] literal + ; \ far left of and above it
-: a-time ( n -- a )   [ actors 960 + ] literal + ;   \ frames to its time, 0: none
-: a-flags ( n -- a )   [ actors 1024 + ] literal + ; \ 1: ends off the screen,
+: a-kind ( n -- a )   [ actors ] literal + ;         \ 0: free
+: a-xf ( n -- a )   [ actors 64 + ] literal + ;      \ x and y: the part
+: a-yf ( n -- a )   [ actors 128 + ] literal + ;     \ of a pixel
+: a-w ( n -- a )   [ actors 192 + ] literal + ;  \ the box, in pixels: at
+: a-h ( n -- a )   [ actors 256 + ] literal + ;  \ x y, this wide and high
+: a-ox ( n -- a )   [ actors 320 + ] literal + ; \ the picture starts this
+: a-oy ( n -- a )   [ actors 384 + ] literal + ; \ far left of and above it
+: a-time ( n -- a )   [ actors 448 + ] literal + ;   \ frames to its time, 0: none
+: a-flags ( n -- a )   [ actors 512 + ] literal + ;  \ 1: ends off the screen,
                                          \ 2: ends when its time has come
-: a-v1 ( n -- a )   [ actors 1088 + ] literal + ;    \ the game's own
-: a-v2 ( n -- a )   [ actors 1152 + ] literal + ;
+: a-v1 ( n -- a )   [ actors 576 + ] literal + ;     \ the game's own
+: a-v2 ( n -- a )   [ actors 640 + ] literal + ;
+: a-x ( 2n -- a )   [ actors 704 + ] literal + ;     \ the cell rows
+: a-y ( 2n -- a )   [ actors 832 + ] literal + ;
+: a-vx ( 2n -- a )   [ actors 960 + ] literal + ;
+: a-vy ( 2n -- a )   [ actors 1088 + ] literal + ;
 
 variable camx   variable camy            \ the world's point at the top left
 create due #actors allot   variable #due \ those whose time has come
 : aobj ( n -- object )   obj0 + ;
+objs obj0 16 * + constant aobjs          \ the objects of the actors
 
-\ ---- The assembler part ---------------------------------------------------
-\ What only this file needs, while it loads: at the top of the memory,
-\ and gone at the end of the file.
-1040 tools
-: lo ( u -- c )   255 and ;              : hi ( u -- c )   8 rshift ;
-: >fwd ( -- a )   here 1- ;              \ after "0 bxx": its operand
-: fwd> ( a -- )   here over 1+ - swap c! ;   \ it branches to here
-: ^ ( "name" -- a )   0 ' execute ;      \ where an actors' row starts
-0 value m1   0 value m2   0 value m3   0 value m4
-\ Macros: the same code for x and for y.  The assembler's words act at
-\ once, also in a definition, so a macro is text for  evaluate.
-: move, ( f v -- )                       \ position + speed
-  to m2 to m1
-  s" 0 ldy.#  m2 64 + lda.x  1 bpl  dey" evaluate
-  s" clc  m1 lda.x  m2 adc.x  m1 sta.x" evaluate
-  s" m1 64 + lda.x  m2 64 + adc.x  m1 64 + sta.x" evaluate
-  s" tya  m1 128 + adc.x  m1 128 + sta.x" evaluate ;
-: screen, ( l cam off zp -- )            \ zp: position - camera - offset
-  to m4 to m3 to m2 to m1
-  s" sec  m1 lda.x  m2 sbc  tay" evaluate
-  s" m1 64 + lda.x  m2 1+ sbc  m4 1+ sta.z" evaluate
-  s" sec  tya  m3 sbc.x  m4 sta.z  2 bcs  m4 1+ dec.z" evaluate ;
-: inside, ( zp limit -- )                \ on the screen or within 64 pixels
-  to m2 to m1                            \ of it: goes on; else returns 1
-  s" clc  m1 lda.z  64 adc.#  tay  m1 1+ lda.z  0 adc.#" evaluate
-  s" 0 beq >fwd  1 cmp.#  3 beq  1 lda.# rts" evaluate
-  s" m2 cpy.#  3 bcc  1 lda.# rts  fwd>" evaluate ;
-: axis, ( l size -- )                    \ returns with carry clear if the
-  to m2 to m1                            \ boxes of X and Y are apart here
-  s" sec  m1 lda.x  m1 sbc.y  zd sta.z" evaluate
-  s" m1 64 + lda.x  m1 64 + sbc.y  0 bmi >fwd" evaluate
-  s" 2 beq  clc rts   zd lda.z  m2 cmp.y  2 bcc  clc rts" evaluate
-  s" 0 bra >fwd  swap fwd>" evaluate
-  s" $FF cmp.#  2 beq  clc rts   zd lda.z  2 bne  clc rts" evaluate
-  s" $FF eor.#  inc.a  m2 cmp.x  2 bcc  clc rts  fwd>" evaluate ;
-tools-end game-asm
-
-hex  a0 constant zo   a2 constant zt   a4 constant zu   a6 constant zsx
-a7 constant zd   a8 constant zn   a9 constant zlo   aa constant zhi
-ab constant zr   decimal
-
-assembler-wordlist >order
-
-\ What is used all the time, in assembler: Tali's stack is in the zero
-\ page at X, the top cell at 0 and 1.
 : rnd16 ( -- u )                         \ xorshift 7 9 8
-  [ seed 1+ lda  lsr.a  seed lda  ror.a  seed 1+ eor  seed 1+ sta
-    ror.a  seed eor  seed sta  seed 1+ eor  seed 1+ sta
-    dex dex  seed lda  0 sta.zx  seed 1+ lda  1 sta.zx ] ;
-: at@ ( n -- x y )
-  [ 0 ldy.zx  ^ a-xl lda.y  0 sta.zx  ^ a-xh lda.y  1 sta.zx
-    dex dex  ^ a-yl lda.y  0 sta.zx  ^ a-yh lda.y  1 sta.zx ] ;
-: at! ( x y n -- )
-  [ 0 ldy.zx  2 lda.zx  ^ a-yl sta.y  3 lda.zx  ^ a-yh sta.y
-    4 lda.zx  ^ a-xl sta.y  5 lda.zx  ^ a-xh sta.y
-    inx inx inx inx inx inx ] ;
-: speed! ( vx vy n -- )
-  [ 0 ldy.zx  2 lda.zx  ^ a-vyl sta.y  3 lda.zx  ^ a-vyh sta.y
-    4 lda.zx  ^ a-vxl sta.y  5 lda.zx  ^ a-vxh sta.y
-    inx inx inx inx inx inx ] ;
-: alive? ( n -- f )
-  [ 0 ldy.zx  ^ a-kind lda.y  2 beq  $FF lda.#  0 sta.zx  1 sta.zx ] ;
-
-: (kill) ( X: actor, zo: its object )
-  [ ^ a-kind stz.x  9 ldy.#  zo lda.ziy  $80 ora.#  zo sta.ziy ] ;
-: (off?) ( zt zu: where it shows -- A, zero flag: 0 if it is near )
-  [ zt $C0 inside,  zu $70 inside,  0 lda.# ] ;
-: (actor) ( X: actor, zo: its object )
-  [ ^ a-xf ^ a-vxl move,   ^ a-yf ^ a-vyl move,
-    ^ a-time lda.x  0 beq >fwd  ^ a-time dec.x  0 bne >fwd
-      ^ a-flags lda.x  2 and.#  3 beq  ' (kill) jmp
-      #due ldy  txa  due sta.y  #due inc
-    fwd> fwd>
-    ^ a-xl camx ^ a-ox zt screen,   ^ a-yl camy ^ a-oy zu screen,
-    0 ldy.#  zt lda.z  zo sta.ziy  iny  zt 1+ lda.z  zo sta.ziy
-    iny  zu lda.z  zo sta.ziy  iny  zu 1+ lda.z  zo sta.ziy
-    ^ a-flags lda.x  1 and.#  1 bne  rts
-    ' (off?) jsr  3 beq  ' (kill) jmp ] ;
-: actors-step ( -- )                     \ move all, and where they show
-  [ zsx stx.z  objs obj0 16 * + dup lo lda.#  zo sta.z  hi lda.#  zo 1+ sta.z
-    #due stz  0 ldx.#
-    -->  ^ a-kind lda.x  3 beq  ' (actor) jsr
-      clc  zo lda.z  16 adc.#  zo sta.z  2 bcc  zo 1+ inc.z
-      inx  #actors cpx.#  <b bne
-    zsx ldx.z ] ;
-
-: (box?) ( X Y: actors -- carry set: their boxes touch )
-  [ ^ a-xl ^ a-w axis,   ^ a-yl ^ a-h axis,  sec ] ;
-: (hit) ( zn: actor, zlo zhi: others -- zr: one that touches it, or 255 )
-  [ zsx stx.z  zn ldx.z  zlo ldy.z
-    -->  zhi cpy.z  0 bcs >fwd
-      ^ a-kind lda.y  0 beq >fwd
-      ' (box?) jsr  0 bcs >fwd
-      swap fwd>  iny  rot <b bra
-    swap fwd>  255 ldy.#
-    fwd>  zr sty.z  zsx ldx.z ] ;
-: (free) ( zlo zhi: actors -- zr: the first free one, or 255 )
-  [ zlo ldy.z
-    -->  zhi cpy.z  0 bcs >fwd
-      ^ a-kind lda.y  0 beq >fwd
-      iny  rot <b bra
-    swap fwd>  255 ldy.#
-    fwd>  zr sty.z ] ;
-
-previous
-
+  seed @  dup 7 lshift xor  dup 9 rshift xor  dup 8 lshift xor  dup seed ! ;
 : rnd ( n -- 0..n-1 )   rnd16 um* nip ;
+
+\ ---- What is used all the time: made by the optimizing compiler (opt.fs,
+\ here only while this file loads).  It is Forth, written so that the
+\ compiler can keep to the 65C02's ways: the actor at work is a byte in
+\ the zero page, and  ia c@ a-time c@  becomes  LDY ia  LDA row,Y ---------
+overlay opt
+hex
+a0 constant zo                           \ the object of the actor at work
+a2 constant ia   a3 constant ia2         \ its number, and twice that
+a4 constant ib   a5 constant ib2         \ another actor
+a6 constant zw   a8 constant zv          \ for the moment
+aa constant ex0  ac constant ex1  ae constant ey0    \ a box: left, right, top
+decimal
+
+opt: at@ ( n -- x y )   2* zw c!  zw c@ a-x @  zw c@ a-y @ ;
+opt: at! ( x y n -- )   2* zw c!  zw c@ a-y !  zw c@ a-x ! ;
+opt: speed! ( vx vy n -- )   2* zw c!  zw c@ a-vy !  zw c@ a-vx ! ;
+opt: alive? ( n -- f )   a-kind c@ 0<> ;
+
+opt: (kill) ( -- )                       \ actor ia with its object zo
+  0 ia c@ a-kind c!  zo @ 9 + c@ 128 or  zo @ 9 + c! ;
+opt: (actor) ( -- )                      \ a frame of actor ia
+  ia c@ a-xf c@  ia2 c@ a-vx @ +  zw !   \ the part of a pixel + the speed:
+  zw c@  ia c@ a-xf c!                   \ the new part, and whole pixels
+  zw 1+ c@  ia2 c@ a-x +!
+  zw 1+ c@ 127 > if -256 ia2 c@ a-x +! then      \ (they were negative)
+  ia c@ a-yf c@  ia2 c@ a-vy @ +  zw !
+  zw c@  ia c@ a-yf c!
+  zw 1+ c@  ia2 c@ a-y +!
+  zw 1+ c@ 127 > if -256 ia2 c@ a-y +! then
+  ia c@ a-time c@ if
+    ia c@ a-time c@ 1-  ia c@ a-time c!
+    ia c@ a-time c@ 0= if                \ its time has come
+      ia c@ a-flags c@ 2 and if (kill) exit then
+      ia c@  #due c@ due + c!  #due c@ 1+ #due c!
+    then
+  then
+  ia2 c@ a-x @ camx @ -  zw !            \ where the camera sees it
+  zw @  ia c@ a-ox c@ -  zw !   zw @  zo @ !
+  ia2 c@ a-y @ camy @ -  zv !
+  zv @  ia c@ a-oy c@ -  zv !   zv @  zo @ 2 + !
+  ia c@ a-flags c@ 1 and if              \ it ends 64 pixels off the screen
+    zw @ 64 +  zw !   zw @ 448 u< 0= if (kill) exit then
+    zv @ 64 +  zv !   zv @ 368 u< 0= if (kill) exit then
+  then ;
+opt: actors-step ( -- )                  \ move all, and where they show
+  aobjs zo !  0 #due !  0 ia c!  0 ia2 c!
+  begin
+    ia c@ a-kind c@ if (actor) then
+    16 zo +!  ia c@ 1+ ia c!  ia2 c@ 2 + ia2 c!
+  ia c@ #actors = until ;
+
+opt: hit ( n lo hi -- m true | false )   \ the first of lo..hi-1 whose box
+  rot dup ib c!  2* ib2 c!               \ that of n touches (n itself too,
+  ib2 c@ a-x @ dup ex0 !  ib c@ a-w c@ +  ex1 !      \ if it is one of
+  ib2 c@ a-y @ dup ey0 !  ib c@ a-h c@ +  zv !       \ them).  n may be a
+  ia c!  dup ib c!  2* ib2 c!            \ free actor: a box put somewhere
+  begin  ib c@ ia c@ u< while            \ to see what is there
+    ib c@ a-kind c@ if
+      ib2 c@ a-x @ ex1 @ < if
+        ib2 c@ a-x @  ib c@ a-w c@ +  zw !   ex0 @ zw @ < if
+          ib2 c@ a-y @ zv @ < if
+            ib2 c@ a-y @  ib c@ a-h c@ +  zw !   ey0 @ zw @ < if
+              ib c@ true exit
+      then then then then
+    then
+    ib c@ 1+ ib c!  ib2 c@ 2 + ib2 c!
+  repeat  false ;
+opt: (free) ( lo hi -- n | 255 )         \ the first free one of lo..hi-1
+  ia c!  ib c!
+  begin  ib c@ ia c@ u< while
+    ib c@ a-kind c@ 0= if ib c@ exit then
+    ib c@ 1+ ib c!
+  repeat  255 ;
+
 : box! ( w h ox oy n -- )
   >r  r@ a-oy c!  r@ a-ox c!  r@ a-h c!  r> a-w c! ;
 : shape! ( map bank w h n -- )   aobj obj-shape! ;   \ as obj-shape!
 : look! ( flags colour set n -- )   aobj obj-look! ; \ as obj-look!
 : kill ( n -- )   0 over a-kind c!  aobj obj-hide ;
 : spawn ( kind lo hi -- n true | false )   \ the first free one of lo..hi-1
-  zhi c!  zlo c!  (free)  zr c@ dup 255 = if 2drop false exit then
+  (free) dup 255 = if 2drop false exit then
   >r  r@ a-kind c!  0 r@ a-xf c!  0 r@ a-yf c!  0 0 r@ speed!
   0 r@ a-time c!  0 r@ a-flags c!  r@ aobj obj-show  r> true ;
 create kinds 16 cells allot   kinds 16 cells erase
@@ -198,10 +170,6 @@ create kinds 16 cells allot   kinds 16 cells erase
 : actors-off ( -- )
   actors #actors 19 * erase  #actors 0 do i aobj obj-hide loop
   0 camx !  0 camy ! ;
-: hit ( n lo hi -- m true | false )      \ the first of lo..hi-1 that n
-  zhi c!  zlo c!  zn c!  (hit)           \ touches (n itself too, if it is
-  zr c@ dup 255 = if drop false else true then ;    \ one of them).  n may
-  \ be a free actor: a box put somewhere to see what is there
 
 \ ---- The frame ------------------------------------------------------------
 variable t                               \ frames since game-on

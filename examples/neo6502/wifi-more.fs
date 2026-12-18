@@ -14,6 +14,10 @@
 \ Remove with -wifi-more.
 
 marker -wifi-more
+\ wload uses the download words: with overlays (neo-min.fs) they are not
+\ in memory to stay, so they are compiled here, with these words
+s" -tools" 2dup find-name 0<> and  evaluate
+s" download" find-name 0=  s" fload fetch.fs" rot and  evaluate
 decimal
 variable wm-nc   nc-limit @ wm-nc !   0 nc-limit !       \ small code
 

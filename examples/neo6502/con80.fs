@@ -1,0 +1,84 @@
+\ con80.fs - Forth's console with 80 x 60 characters instead of 53 x 30.
+\ The HDMI picture has 640x480 points; the Neo's own console uses them
+\ in pairs.  This one is screen mode 8 of the beniacm firmware: 8x8
+\ characters at the full resolution, kept in the video RAM, so it takes
+\ none of the 6502's memory but the 1 KB of these words.
+\   fload neo-min.fs  fload con80.fs  con80
+\ in autoexec.fs, before wifi.fs and remote.fs (they pass on what Forth
+\ writes to the screen that was there when they were loaded).
+\   con80   the 80 x 60 console         con53   the Neo's own again
+\ What Forth writes goes through EMIT's vector, so  type  .  words  and
+\ the prompt use it;  page  at-xy  cursor!  and  screen-size  are made
+\ anew here for what is loaded after it.  One colour pair for all:
+\ c-ink  (ink + 16 * paper), taken at  con80  and  page .
+\ A program that draws on the 320x240 screen needs  con53  first (or it
+\ sets  lores?  of neo-min.fs while it draws, as pixels.fs does).  One
+\ that takes another screen mode (a game, the editor) gives the screen
+\ back with  page : if you ever see nothing, type  page .
+\ Remove with -con80: it takes along what was loaded after it.
+
+marker -con80
+decimal
+variable con-nc   nc-limit @ con-nc !   0 nc-limit !
+
+5 68 api: c-set ( regs -- ior )   0 w, ;in ior, ;api
+create c-regs 96 allot   c-regs 96 erase     \ the mode's registers: one
+create c-obj 16 allot    c-obj 16 erase      \ text layer, and object 0,
+-1 c-regs 6 + !  c-obj c-regs 8 + !  1 c-regs 10 + c!    \ the cursor
+$FF c-regs 16 + c!  480 c-regs 19 + !  2 c-regs 32 + c!
+2 c-regs 36 + c!  $FF c-regs 37 + c!  $1400 c-regs 44 + !  2 c-regs 46 + c!
+1 c-obj 7 + c!  1 c-obj 8 + c!  2 c-obj 11 + c!  $FF c-obj 12 + c!
+2 c-obj 6 + c!  $10 c-obj 9 + c!
+create c-row 80 allot                    \ a row, or a character
+variable c-x   variable c-y   variable c-o   \ the cursor; its row's offset
+variable c-ink   2 c-ink !
+output @ constant c-out0
+
+assembler-wordlist >order
+: c-pass ( c -- )   [ 0 lda.zx  inx inx  c-out0 jsr ] ;   \ to the Neo's own
+previous
+
+: c>scr ( addr offset u -- )   >r 0 swap $80 r> blit drop ;
+: c-rows ( c offset n -- )               \ n rows of c from this offset
+  rot c-row 80 rot fill  0 ?do c-row over 80 c>scr 80 + loop drop ;
+: c-at ( x y -- )                        \ the cursor there
+  59 min dup c-y !  dup 80 * c-o !  2* 2* 2* c-obj 2 + !
+  79 min dup c-x !  dup c-o @ + c-obj 4 + !  2* 2* 2* c-obj !
+  1 c-regs 1+ c! ;
+: c-on ( -- )                            \ an empty screen in the mode
+  bl 0 60 c-rows  c-ink @ $1400 60 c-rows
+  8 c-regs c!  c-regs c-set drop  0 0 c-at ;
+: c-nl ( -- )
+  c-y @ 59 < if 0 c-y @ 1+ c-at exit then
+  80 $80 0 $80 4720 blit drop  bl 4720 1 c-rows  0 59 c-at ;
+: c-emit ( c -- )
+  c-regs c@ 0=  lores? @ or if c-pass exit then
+  dup 10 = over 13 = or if drop c-nl exit then
+  dup 8 = if drop c-x @ 1- 0 max c-y @ c-at exit then
+  dup bl < over 126 > or if drop exit then
+  c-row c!  c-row c-o @ c-x @ + 1 c>scr
+  c-x @ 79 = if c-nl else c-x @ 1+ c-y @ c-at then ;
+
+\ EMIT calls its vector with the character in A, and wants A, Y and
+\ Tali's temporary cells ($21 to $28) kept.
+assembler-wordlist >order
+: c-emit-a
+  [ dex dex  0 sta.zx  1 stz.zx  pha phy
+    $21 lda.z pha  $22 lda.z pha  $23 lda.z pha  $24 lda.z pha
+    $25 lda.z pha  $26 lda.z pha  $27 lda.z pha  $28 lda.z pha ]
+  c-emit
+  [ pla $28 sta.z  pla $27 sta.z  pla $26 sta.z  pla $25 sta.z
+    pla $24 sta.z  pla $23 sta.z  pla $22 sta.z  pla $21 sta.z  ply pla ] ;
+previous
+
+: con80 ( -- )   false lores? !  c-on ;
+: con53 ( -- )   c-regs c@ if 0 c-regs c!  0 c-set drop  page then ;
+: page ( -- )   c-regs c@ if con80 else page then ;
+: cursor! ( x y -- )   c-regs c@ if c-at else cursor! then ;
+: at-xy ( x y -- )   cursor! ;
+: screen-size ( -- w h )   c-regs c@ if 80 60 else screen-size then ;
+
+' c-emit-a output !
+: -con80 ( -- )   con53  c-out0 output !  -con80 ;
+
+con-nc @ nc-limit !

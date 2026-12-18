@@ -271,7 +271,9 @@ prev_nt :?= 0
 #nt_header disasm
 .endif
 
+.if !("nosee" in TALI_OPTIONAL_WORDS)       ; neo6502 fork: SEE from a file
 #nt_header see, "see", NN
+.endif
 #nt_header buffer_colon, "buffer:"
 #nt_header useraddr
 #nt_header action_of, "action-of", IM

@@ -35,6 +35,7 @@ def opt(args, name, default):
 def main():
     args = sys.argv[1:]
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
+    only = "--ip" in args and args[args.index("--ip") + 1]   # then hear this one only
     ip = opt(args, "--ip", state.get("ip"))
     port = int(opt(args, "--port", 9000))
     wait = opt(args, "--wait", None)
@@ -58,6 +59,7 @@ def main():
                 data, addr = sock.recvfrom(2048)
             except socket.timeout:
                 continue
+            if only and addr[0] != only: continue  # another Neo6502 (or the emulator)
             if state.get("ip") != addr[0]:
                 state["ip"] = addr[0]; json.dump(state, open(STATE, "w"))
             data = data.replace(b"\0", b"")        # the Neo6502's sign of life

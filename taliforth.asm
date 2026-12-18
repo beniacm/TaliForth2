@@ -723,6 +723,10 @@ _loop:
                 inx                     ; ( addr u 0 -- addr u )
                 inx
 
+                ; A missing-word hook may know it (see missing_hook_offset)
+                jsr missing_hook
+                bcs _loop
+
                 ; If the number conversion doesn't work, NUMBER will do the
                 ; complaining for us
 _number:
@@ -739,12 +743,18 @@ _number:
                 bit status
                 bne _double_number
 
+                lda #0                  ; a compile hook takes it, if there is one
+                jsr compile_hook
+                bcs _loop
                 jsr w_literal
                 ; That was so much fun, let's do it again!
                 bra _loop
 
 _double_number:
                 ; It's a double cell number.
+                lda #2
+                jsr compile_hook
+                bcs _loop
                 jsr w_two_literal
                 bra _loop
 
@@ -800,12 +810,19 @@ _compile:
                 ; IMMEDIATE word, which would mean we execute it right now even
                 ; during compilation mode. Fortunately, we saved the header flags
                 ; so life is easier.
+                pha
+                lda #1                  ; a compile hook takes the nt, if there is one
+                jsr compile_hook
+                pla
+                bcc +
+                jmp _loop
++
                 and #IM                 ; Mask all but IM bit
                 bne _interpret          ; IMMEDIATE word, execute right now
 
                 ; Compile the word into the Dictionary using nt entry for COMPILE,
                 jsr compile_nt_comma
-                bra _loop
+                jmp _loop
 
 _line_done:
                 ; drop stuff from PARSE_NAME
@@ -814,6 +831,64 @@ _line_done:
                 inx
                 inx
 
+                rts
+
+
+missing_hook:
+        ; """INTERPRET has a name ( addr u ) that is not in the Dictionary.
+        ; When interpreting with a missing-word hook set (see
+        ; missing_hook_offset), ask it: carry set and ( ) if it has done the
+        ; work, otherwise carry clear and ( addr u ) for NUMBER.
+        ; """
+                lda state
+                bne _no
+                ldy #missing_hook_offset+1
+                lda (up),y
+                beq _no
+                dex
+                dex
+                sta 1,x                 ; ( addr u xt )
+                dey
+                lda (up),y
+                sta 0,x
+                jsr w_execute           ; ( addr u false | true )
+                lda 0,x
+                ora 1,x
+                inx
+                inx
+                cmp #1                  ; carry set: true
+                rts
+_no:
+                clc
+                rts
+
+
+compile_hook:
+        ; """With a compile hook set (see compile_hook_offset), push A and run
+        ; the hook, which compiles what is on the Data Stack under it; carry
+        ; set then.  Without one: carry clear, nothing done.
+        ; """
+                pha
+                ldy #compile_hook_offset+1
+                lda (up),y
+                bne +
+                pla
+                clc
+                rts
++
+                dex
+                dex
+                dex
+                dex
+                sta 1,x                 ; ( what xt )
+                dey
+                lda (up),y
+                sta 0,x
+                pla
+                sta 2,x
+                stz 3,x
+                jsr w_execute
+                sec
                 rts
 
 

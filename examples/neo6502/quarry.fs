@@ -72,18 +72,40 @@ create dig$ 17 allot   s" STAGE 00  GOLD 00" dig$ swap move
   mode @ 0= if  level @ lvl$ 6 + 2 digits  lvl$ 8 128 12 3 label then ;
 
 \ ---- The stone ------------------------------------------------------------
-: spot ( x y -- a )   20 * swap 2* + well + ;
+\ What is asked many times a frame has no multiplications in it, and the
+\ optimizing compiler makes it (opt.fs, if there is room for it: without,
+\ it is Forth as it stands and five times slower).
+create row20 40 allot                    \ 20 * y, at 2 y
+: rows! ( -- )   20 0 do i 20 *  i 2* row20 + ! loop ;   rows!
+: spot ( x y -- a )   2* row20 + @  swap 2* +  well + ;
 : free? ( x y -- f )
   over 10 u< 0= if 2drop false exit then
   dup 0< if 2drop true exit then
   dup 19 > if 2drop false exit then
   spot @ empty = ;
-: form ( kind face -- u )   swap 4 * + 2* shapes + @ ;
+: form ( kind face -- u )   swap 2* 2* + 2* shapes + @ ;
 : piece ( i -- x y )                     \ block i of the stone, in the well
-  kind @ face @ form  swap 4 * rshift 15 and
+  kind @ face @ form  swap 2* 2* rshift 15 and
   dup 3 and px @ +  swap 2 rshift py @ + ;
-: fits? ( -- f )
-  4 0 do i piece free? 0= if unloop false exit then loop true ;
+overlay opt
+s" opt:" find-name 0=  s" : opt: : ;" rot and evaluate    \ without it: plain
+opt: fits? ( -- f )                      \ the stone is in the well and on
+  kind @ face @ form zw !                \ nothing: its 4 blocks, 4 bits each
+  px @ ex0 !  py @ 2* ex1 !  well zv !
+  4 ia c!
+  begin
+    zw c@ 3 and  ex0 @ +  ey0 !          \ x
+    ey0 @ 10 u< 0= if false exit then
+    zw c@ 2/ 6 and  ex1 @ +  zo !        \ 2 y: above the well all is free
+    zo @ 0< 0= if
+      zo @ 38 > if false exit then
+      zo c@ ib c!
+      ib c@ row20 + @  zv @ +  ey0 @ +  ey0 @ +  zo !
+      zo @ @ empty <> if false exit then
+    then
+    zw @ 2/ 2/ 2/ 2/ zw !
+    ia c@ 1- ia c!
+  ia c@ 0= until  true ;
 : mould ( kind face addr -- )            \ its picture: 16 tiles, 1 or none
   dup 16 erase  -rot form
   4 0 do  2dup 15 and + 1 swap c!  4 rshift  loop  2drop ;
@@ -107,8 +129,14 @@ create dig$ 17 allot   s" STAGE 00  GOLD 00" dig$ swap move
 : down ( -- f )   1 py +!  fits? if place true else -1 py +! false then ;
 
 \ ---- Rows -----------------------------------------------------------------
-: full? ( y -- f )
-  10 0 do i over spot @ empty = if drop unloop false exit then loop drop true ;
+opt: full? ( y -- f )
+  2* ib c!  well zo !  ib c@ row20 + @ zo +!
+  10 ia c!
+  begin
+    zo @ @ empty = if false exit then
+    2 zo +!  ia c@ 1- ia c!
+  ia c@ 0= until  true ;
+-tools
 : crumble ( y -- )                       \ a row goes, those above come down
   10 0 do i over spot @ gold = if -1 ore +! then loop
   well dup 20 +  rot 20 * move

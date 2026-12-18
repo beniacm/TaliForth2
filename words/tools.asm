@@ -333,6 +333,7 @@ z_question:     rts
         ; code and disassembles it.
         ; """
 
+.if !("nosee" in TALI_OPTIONAL_WORDS)       ; neo6502 fork: SEE from a file
 xt_see:
 w_see:
                 jsr w_parse_name       ; ( addr u )
@@ -514,6 +515,7 @@ _done:
                 sta base
 
 z_see:          rts
+.endif
 
 
 

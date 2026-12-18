@@ -53,6 +53,11 @@ variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 : sound>hdmi ( -- )   1 hdmi-sound drop  0 buzzer drop ;     \ the monitor only
 : sound>buzzer ( -- )   0 hdmi-sound drop  1 buzzer drop ;   \ as at the start
 
+\ ---- The screen ----------------------------------------------------------
+\ A program that draws on the Neo's own 320x240 screen sets this while it
+\ does: con80.fs (the 80 x 60 console) then leaves all text to the Neo.
+variable lores?   0 lores? !
+
 \ ---- Tools: words that are needed only while files load -----------------
 \   1200 tools  ...definitions...  tools-end name
 \ compiles what is between to the top of the free memory, where 1200
@@ -61,27 +66,85 @@ variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 \ what was made with them stays.  room  is the free memory below them:
 \ use it instead of  unused .  All of it is for the Forth word list.
 variable tool0   0 tool0 !               \ where they start; 0: none
-variable tool-top   variable tool-end   variable tool-h
+variable tool-top   variable tool-h
+here unused + constant mem-end           \ the end of all memory for words
+useraddr @ 10 + constant newest          \ here Tali has the newest word
 : room ( -- u )   tool0 @ ?dup if here - else unused then ;
 : tools ( n -- )
-  tool0 @ ?dup 0= if here unused + dup tool-end ! then  dup tool-top !
+  tool0 @ ?dup 0= if mem-end then  dup tool-top !
   swap - dup tool0 !  here tool-h !  here - allot ;
 : tools-end ( "name" -- )
   here tool-top @ u> if
     ." Tools: " here tool0 @ - u. ." bytes are needed" cr abort then
   tool-h @ here - allot  create ;
-: tool? ( nt -- f )   dup tool0 @ u< 0=  swap tool-end @ u<  and ;
+: tool? ( nt -- f )   dup tool0 @ u< 0=  swap mem-end u<  and ;
 : before ( nt -- nt' )                   \ the word before it in its list
   dup c@ 1 and if 2 + @ exit then
   dup 2 + c@  over 255 and over > 0= if 256 - then  swap $FF00 and + ;
 : -tools ( -- )
   tool0 @ 0= if exit then
   here tool0 @ u< 0= if tool-h @ here - allot then    \ left in the middle
-  useraddr @ 10 + >r  r@ @ begin dup tool? while before repeat  dup r> !
-  begin dup tool-end @ u< over 0<> and while
+  newest @ begin dup tool? while before repeat  dup newest !
+  begin dup mem-end u< over 0<> and while
     dup before dup tool? if
       begin before dup tool? 0= until  over 2 + !
     else nip then
   repeat drop  0 tool0 ! ;
+
+\ ---- Overlays: a tool set that was compiled once ------------------------
+\ A word that is not known, typed or in a file (not inside a definition),
+\ is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end
+\ is left out).  That file is see.fs, a tool set, as it was compiled:
+\ it comes in in a second in place of the tools that are loaded, the word
+\ runs, and it is taken out again, unless the word has started a
+\ definition (then -tools does that, as for any tools).
+\     overlay see
+\ loads it to stay, and makes see.ovl when there is none.  An overlay that
+\ does not fit any more (another Tali, other words below it, see.fs of
+\ another size) is made again by itself; that is ovlmake.fs, which
+\ compiles see.fs.  Such a file is words and nothing else (no marker), or
+\ one tool set, and its name has up to 12 letters.  With too little memory left for an overlay
+\ it says so and the word stays unknown.
+: kernel-id ( -- u )   ['] cold ['] abort + ;
+create o-name 14 allot   variable o-src
+: +ext ( c-addr1 u1 c-addr2 u2 -- pad u3 )   \ one after the other, at PAD
+  2swap >r pad r@ move  tuck pad r@ + swap move  pad swap r> + ;
+: o-name! ( c-addr u -- )
+  2dup + 1- c@ [char] : = +  12 min  dup o-name c!  o-name 1+ swap move ;
+: o-src! ( -- )                          \ what an overlay must fit
+  o-name count s" .fs" +ext file-stat >r 2drop r> if drop 0 then
+  kernel-id + o-src ! ;
+\ The file: a mark ( o-src and where the file goes), the first and last
+\ word of the tools, the word that was the last one below them, then the
+\ tools.
+: (ovl) ( -- n )   \ name.ovl in: -1 done, 0 no such file, 1 no fit, 2 no room
+  o-name count s" .ovl" +ext file-stat
+  if drop 2drop 0 exit then
+  drop  over 9 u< or  if drop 0 exit then
+  o-src!  -tools  dup 300 + unused u> if drop 2 exit then
+  mem-end swap - >r
+  o-name count s" .ovl" +ext r@ file-load
+  r@ @  o-src @ r@ +  <> or 0= if
+    r@ 6 + @  newest @  begin 2dup <> over 0<> and while before repeat
+    = if
+      newest @  r@ 2 + @ 2 + !  r@ 4 + @ newest !
+      r> 8 + tool0 !  -1 exit
+    then
+  then  r> drop 1 ;
+: make ( n -- )     \ the files use this line's buffer: kept in mid memory
+  2 = if ." No room for " o-name count type cr exit then
+  source here unused 1 rshift + swap move  s" fload ovlmake.fs" evaluate
+  here unused 1 rshift + source move ;
+: overlay ( "name" -- )
+  parse-name o-name!  (ovl) dup 0< if drop else make then ;
+: missing ( c-addr u -- c-addr u false | true )   \ Tali asks this
+  over c@ [char] A u< if false exit then               \ a number
+  tool0 @ ?dup if here u> 0= if false exit then then   \ tools being made
+  s" -ovlmake" find-name if false exit then            \ or an overlay
+  2dup o-name!  (ovl) dup 0= if exit then  dup 0> if make else drop then
+  2dup find-name ?dup 0= if false exit then
+  nip nip name>int execute  state @ 0= if -tools then  true ;
+' missing newest 36 + !
+: -neo-min ( -- )   0 newest 36 + !  -neo-min ;
 more-nc @ nc-limit !
 cr .( Neo6502 game API words loaded; remove with -neo-min) cr

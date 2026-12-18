@@ -120,14 +120,14 @@ create inkv 48 allot   variable #inks    \ its colours: 3 bytes for each ink
     key drop exit then
   safe 0= if key drop exit then          \ the text is read again afterwards
   find-inks  pstart @ pbuf plen @ text>  false pdirty !
-  screen-off  set-inks
+  true lores? !  screen-off  set-inks
   224 pw @ ph @ max / 14 min zoom !  0 px !  0 py !  1 pink !
   ph @ 0 do  pw @ 0 do  i j show-cell  loop loop
   16 0 do i swatch loop
   begin
     7 frame-cell  7 mark  hint  key  0 frame-cell  0 mark
   dup 27 <> while  pixel-key  repeat drop
-  palette-reset  screen-on
+  palette-reset  screen-on  false lores? !
   reload 0= if 1 leaving ! exit then
   pdirty @ if  pbuf pstart @ plen @ >text  0 wlen !  true dirty !  then ;
 ' pixels-edit is pixels

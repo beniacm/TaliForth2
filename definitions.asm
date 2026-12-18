@@ -239,6 +239,20 @@ search_order_offset:
     .byte 0,0,0,0,0,0,0,0,0             ; SEARCH-ORDER (9 bytes to keep offsets even)
 marker_end_offset:
 
+; Compile hook (neo6502 fork): the xt of a word ( x what -- ) that does the
+; compiling in place of INTERPRET while STATE is compile, or 0 for none.
+; what is 0 for a number x, 2 for a double number (then x is two cells) and
+; 1 for a word, x being its nt.  QUIT sets it to 0.  At  useraddr @ 44 +
+compile_hook_offset:    .word 0
+
+; Missing-word hook (neo6502 fork): the xt of a word
+; ( addr u -- addr u false | true ) that INTERPRET asks, while STATE is
+; interpret, about a name that is not in the Dictionary, before it tries
+; the name as a number.  True: the hook has done what the name asks for
+; (loaded the word from a file and run it, say).  0: none.  At
+; useraddr @ 46 +
+missing_hook_offset:    .word 0
+
 .if "block" in TALI_OPTIONAL_WORDS
 ; Block buffer variables
 

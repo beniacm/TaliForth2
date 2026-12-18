@@ -142,6 +142,12 @@ w_quit:
                 ; STATE is zero (interpret, not compile)
                 stz state
                 stz state+1
+
+                ; and no compile hook: an optimizer that was stopped by an
+                ; error must not compile the next definition
+                ldy #compile_hook_offset+1
+                lda #0
+                sta (up),y
 _get_line:
                 lda #<buffer0   ; input buffer, this is paranoid
                 sta cib
