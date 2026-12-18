@@ -16,7 +16,8 @@ USB port. The examples:
 | `layers.fs` | tile layers, objects and a copper list: screen mode 9 (see "Making a game") |
 | `game.fs`   | game words: actors moved in assembler, pad, pictures in the source |
 | `sound.fs`  | instruments, notes and songs written as text: the eight voices |
-| `stars.fs`  | a small shooter made with them, with music                   |
+| `stars.fs`  | a shooter made with them: stages, big ones, capsules, music (its rules) |
+| `stars-art.fs`, `stars-big.fs` | its sounds, tunes, pictures and colours; its big ones |
 | `city.fs`   | a night city: two scrolling layers, 48 objects, a copper sky |
 | `hires.fs`  | 80x60 text at 640x480: screen mode 7                         |
 | `hrsplit.fs` | a split screen in mode 7, with the raster interrupt         |
@@ -449,9 +450,25 @@ can be written, drawn, built and played on the Neo6502 itself.
 -neo-more                    \ if autoexec.fs loaded it: it takes 10 KB
 fload neo-min.fs  fload edit.fs  fload pixels.fs
 fload layers.fs  fload game.fs  fload sound.fs
+fload stars-art.fs  fload stars-big.fs   \ how the shooter looks and sounds
 edit stars.fs                \ Ctrl+E runs a line; Esc R: save, leave, load it
 stars                        \ or:  auto on stars   (it plays itself)
 ```
+
+**The shooter** (`stars.fs`) is the example for all of it. A stage is a
+number of waves of saucers, darts and (from stage 2) bombers that cross
+the screen; then a warning, another tune, and a big one of 64x64 pixels
+with a line that shows what it still takes. Each stage is faster and its
+big one tougher. One enemy in eight leaves a capsule: **W** a better gun
+(two shots, then three), **S** a shield for one hit, **B** a bomb that
+clears the screen, **+** a ship. Arrow keys or W A S D move, Z or X fire,
+C or V set off a bomb, Esc ends; on a controller A or B fire, X or Y is
+the bomb, Start pauses and Select with Start ends. It is in three files
+so that each can be fetched, edited and loaded again by itself on the
+board: `stars-art.fs` (instruments, tunes, pictures, colours),
+`stars-big.fs` (the big ones) and `stars.fs` (the rules, under 300
+lines). `-stars` takes out the rules only. Loaded, the three take 9.2 KB
+of Tali's memory, and the game needs 2 KB more while it runs.
 
 **Mode 9** (`layers.fs`) is 320x240 in 256 colours, built line by line by
 the video core: up to 4 scrolling tile layers (8x8 or 16x16 tiles of 16 or
@@ -507,8 +524,8 @@ at the top of `sound.fs`; the firmware's sound functions 12 to 16 are
 under them, and the old sound words (`beep`, `sound`, `sfx`) still work,
 on the first four voices.
 
-**Pictures and colours are part of the source**, so that a game is one
-file that can be read, changed and kept:
+**Pictures and colours are part of the source**, so that a game is text
+that can be read, changed and kept:
 
 ```
 $28 0 glyphs                 \ where pictures go: set $28, from glyph 0
