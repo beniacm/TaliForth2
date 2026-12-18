@@ -378,7 +378,7 @@ remote: 192.168.1.10                  \ the PC that may control this Neo6502
 On the PC, `neowifi.py` types a line and prints the answer:
 
 ```
-python3 neowifi.py --ip 192.168.1.141 type "1 2 + ."     # the Neo6502's address
+python3 neowifi.py --ip 192.168.1.20 type "1 2 + ."     # the Neo6502's address
 python3 neowifi.py run "fload life.fs"                   # waits for Forth's ok
 python3 neowifi.py key esc
 python3 neowifi.py pad "left a" 1                        # a game controller
