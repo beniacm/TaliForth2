@@ -13,6 +13,16 @@ USB port. The examples:
 | `neo-more.fs` | the less common firmware API words (see below)           |
 | `bounce.fs` | bouncing balls: sprites drawn in Forth (needs `neo-more.fs`)  |
 | `gradient.fs` | palette demos: a scrolling rainbow and all 256 colours at once |
+| `layers.fs` | tile layers, objects and a copper list: screen mode 9 (see "Making a game") |
+| `game.fs`   | game words: actors moved in assembler, pad, pictures in the source |
+| `stars.fs`  | a small shooter made with them                               |
+| `city.fs`   | a night city: two scrolling layers, 48 objects, a copper sky |
+| `hires.fs`  | 80x60 text at 640x480: screen mode 7                         |
+| `hrsplit.fs` | a split screen in mode 7, with the raster interrupt         |
+| `m8board.fs`, `m9board.fs` | test screens for modes 8 and 9 on the board    |
+| `edit.fs`   | a full screen editor for source files, 80x60 (screen mode 8) |
+| `pixels.fs` | its picture editor, for the pictures in a source file        |
+| `neo-min.fs` | the few API words of `neo-more.fs` that a game needs: small |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
@@ -68,7 +78,7 @@ console) and wraps around at the edges.
    load "taliforth-neo6502.neo"
    ```
 
-   The file loads near the top of memory (at `$A200` for the current
+   The file loads near the top of memory (at `$A100` for the current
    build) and starts by itself, leaving about 38 KB for your Forth words.
 
 3. Load the game:
@@ -207,6 +217,7 @@ all went well. Colours are palette numbers 0-15.
 | Input | `joy ( -- bits )` (keyboard or pad: Y X B A down up right left), `joy@ ( n -- bits )`, `joy-count`, `mouse ( -- x y buttons wheel )`, `mouse?`, `mouse-show ( f -- )`, `mouse-move ( x y -- )` |
 | USB serial | `usb-serial? ( -- f )` adapter plugged in, `usb-id ( -- vid pid )`, `usb-emit ( c -- )`, `usb-key ( -- c )`, `usb-key? ( -- u )` bytes waiting, `usb-read ( addr u -- u' )` without waiting, `usb-type ( c-addr u -- ior )`, `usb-baud ( ud -- ior )`, `usb-lines ( bits -- ior )` (1 DTR, 2 RTS), `usb-clear` (needs the firmware from the releases) |
 | Sound | `beep`, `tone ( Hz time channel -- )` (time in 1/100 s), `sound ( Hz time slide type volume channel -- )` (type 0 square, 1 noise; volume 0-100), `sfx ( effect channel -- )`, `sound? ( channel -- notes )`, `sound-reset` |
+| Where the sound goes | with `neo-min.fs` or `neo-more.fs` and the firmware that has HDMI sound: `hdmi-sound ( f -- f' )` (1 on, 0 off; off at the start, because a DVI-only monitor may lose the picture), `buzzer ( f -- f' )` (the board's own sound and the audio socket), `sound>hdmi` (the monitor only), `sound>buzzer` (as at the start) |
 | Any call | `api ( i*x desc -- j*x )` runs a descriptor; see `neo-more.fs` |
 
 For example:
@@ -386,8 +397,87 @@ When no sprites, tiles or images are used, the graphics RAM is also a
 from RAM to it and `gfx> ( offset addr u -- ior )` back (offsets 0-32767;
 a copy past the end gives an error instead).
 
+## Making a game on the Neo6502
+
+With the beniacm firmware that has the screen modes 7, 8 and 9, a game
+can be written, drawn, built and played on the Neo6502 itself.
+
+```
+-neo-more                    \ if autoexec.fs loaded it: it takes 10 KB
+fload neo-min.fs  fload edit.fs  fload pixels.fs
+fload layers.fs  fload game.fs
+edit stars.fs                \ Esc R: save, leave and load it
+stars                        \ or:  auto on stars   (it plays itself)
+```
+
+**Mode 9** (`layers.fs`) is 320x240 in 256 colours, built line by line by
+the video core: up to 4 scrolling tile layers (8x8 or 16x16 tiles of 16 or
+256 colours, in the graphics RAM or the video RAM), up to 128 objects
+(sprites made of 8x8 cells, any size), and a copper list that changes
+colours and registers from line to line. Nothing of it is in Tali's
+memory but a block of 96 registers and the object table. A line has a
+fixed time; what does not fit is left out on that line (objects from the
+end of the table) and `status` tells. The words are described at the top
+of `layers.fs`; `city.fs` is a short example.
+
+**The game words** (`game.fs`): Forth with calls instead of inline code
+needs about 6 microseconds a word, and a frame has 16000. So what happens
+for every actor in every frame is in assembler, and Forth is called for
+events.
+
+| | |
+|---|---|
+| Frame | `game-on`, `game-off`, `frame` (move all, show, wait for the frame, read the pad), `t` frames so far, `slow` frames missed, `spare` idle time of the last frame (417 = all of it) |
+| Pad | `held? ( bits -- f )`, `pressed? ( bits -- f )` with `p-left p-right p-up p-down p-a p-b p-x p-y`; arrow keys or WASD, Z X C V or O P K L, or a USB controller |
+| Actors | 64, actor n is object n+4. `spawn ( kind lo hi -- n true \| false )` takes the first free one of a range, `kill ( n -- )`, `alive?`, `at! ( x y n -- )`, `at@`, `speed! ( vx vy n -- )` (256 = a pixel a frame), `box! ( w h ox oy n -- )`, `shape!`, `look!` (as `obj-shape!`, `obj-look!`), `a-time` frames until its time has come, `a-flags` (1: ends off the screen, 2: ends when its time has come), `a-v1 a-v2` for the game |
+| Events | `' word 3 on-time`: `word ( n -- )` is called when the time of an actor of kind 3 has come |
+| Touching | `hit ( n lo hi -- m true \| false )`: the first actor of a range whose box touches n's |
+| Camera | `camx`, `camy`: the point of the world at the top left of the screen |
+| Screen text | `label ( c-addr u x y n -- )` shows a string as object 0-3, `digits ( u addr n -- )` writes a number into it |
+| Random | `rnd ( n -- 0..n-1 )`, `rnd16` |
+
+**Pictures and colours are part of the source**, so that a game is one
+file that can be read, changed and kept:
+
+```
+$28 0 glyphs                 \ where pictures go: set $28, from glyph 0
+64 inks: ship-inks           \ the colours of pictures shown with colour 64
+ink 20 24 48                 \ a picture's 1: red green blue
+ink 110 140 210              \ its 2 ...
+2 2 picture: ship            \ 2 x 2 cells: 16 rows of 16, . is a hole
+| .......11.......
+| ......1221......
+...
+```
+
+`ship 0 shape!` then gives actor 0 that picture, and `ship-inks` sets the
+colours. `16 tile: 5` (or `8 tile: 5`) is the same for tile 5 of a layer.
+
+**The editor** (`edit.fs`): `edit name.fs` shows the file in 80x60
+characters (screen mode 8: the screen is in the video RAM, so all of
+Forth's free memory is for the text). The arrows, Home, End, Page Up and Down, Backspace, Delete,
+Enter (keeps the indent), Tab and Ctrl+K (removes a line) do what they
+say; Esc opens the menu: S save, X save and leave, Q leave, G go to a
+line, F find, N find the next, R save, leave and `fload` the file, P the
+picture editor. The file is in the free memory: load the editor before
+your program, and let the program start with `marker -name` (for
+`name.fs`); the editor then takes the old program out of the memory
+before it reads the file.
+
+**The picture editor** (`pixels.fs`): with the cursor in or above a
+picture, Esc P shows it large, in the colours of the `inks:` above it,
+with its real size beside it. The arrows move, `0`-`9` `a`-`f` paint and
+go right, `.` makes a hole, Space paints the last colour again, Tab takes
+the colour under the cursor, Esc goes back to the text, where the rows
+have changed.
+
 ## Notes
 
+- Tali kernels before 18 December 2026 (releases up to v1.4) have a bug
+  that shows with `0 nc-limit !` (code compiled as calls, as `game.fs`
+  and `edit.fs` do to stay small): in a word of 256 bytes or more, a
+  `do` ... `loop` runs only once and may crash. Keep such words shorter,
+  or use the newer kernel.
 - When typing a line, **Up** and **Down** recall the last 8 input lines
   (as Ctrl-P and Ctrl-N do), and the line can then be edited with
   Backspace; Left, Right and other control keys are ignored.

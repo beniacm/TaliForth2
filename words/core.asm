@@ -1460,6 +1460,8 @@ w_question_do:
                 bcc _native
 
                 ; for subroutine compile, write placeholder for jmp-target and save its address
+                lda #%00010000          ; an absolute address will be written
+                trb status              ; here: the word must stay where it is (NN)
                 jsr w_here
                 jsr w_zero
                 jsr w_comma
@@ -3049,7 +3051,12 @@ loop_common:
 
                 bcc _native
 
-                ; if non-native, just write repeat-addr as payload after the call
+                ; if non-native, just write repeat-addr as payload after the call.
+                ; That is an absolute address, so the word must stay where it is
+                ; (never native, NN), as with a JMP: else a word of 256 bytes
+                ; or more is moved up a byte by ; and the loop goes astray.
+                lda #%00010000
+                trb status
                 jsr w_comma
                 bra +
 

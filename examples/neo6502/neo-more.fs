@@ -113,6 +113,14 @@ variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 12  3 api: blit-rect ( action src-desc dst-desc -- ior )   3 w, 1 w, 0 b, ;in ior, ;api
 12  4 api: blit-image ( action desc x y format -- )   7 b, 5 w, 3 w, 1 w, 0 b, ;in ;api
 
+\ The flash store: flash the firmware does not use, pages $A0 up, kept
+\ without power.  Read it with blit.  flash! writes 4096 bytes to a
+\ multiple of 4096; everything stops meanwhile, and a block wears out
+\ after about 100000 writes: for installing things, not for scores.
+12  5 api: flash! ( src srcpage dst dstpage -- ior )
+  3 b, 4 w, 0 b, 1 w, ;in ior, ;api
+12  6 api: flash-pages ( -- n )   ;in 0 b, ;api       \ 64 KB each, 0 none
+
 \ Graphics RAM (32 KB, offsets 0-32767) as a store: for your own sprite
 \ and tile images, or for data when no sprites, tiles or images use it.
 : >gfx ( addr offset u -- ior )   >r 0 swap $90 r> blit ;   \ RAM to gfx
@@ -123,5 +131,12 @@ variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 : gfx-header ( tiles sprites16 sprites32 -- ior )
   pad 3 + c!  pad 2 + c!  pad 1+ c!  1 pad c!  pad 0 4 >gfx ;
 
+
+\ ---- Where the sound goes (group 8; firmware with HDMI sound) -------------
+\ 1 on, 0 off; both give back what is set.  HDMI sound is off at the start.
+8 10 api: hdmi-sound ( f -- f' )   0 b, ;in 0 b, ;api
+8 11 api: buzzer ( f -- f' )   0 b, ;in 0 b, ;api      \ and the audio socket
+: sound>hdmi ( -- )   1 hdmi-sound drop  0 buzzer drop ;
+: sound>buzzer ( -- )   0 hdmi-sound drop  1 buzzer drop ;
 more-nc @ nc-limit !
 cr .( Neo6502 API words loaded; remove with -neo-more) cr
