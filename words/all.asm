@@ -219,15 +219,24 @@ error:
                 lda #err_returnstack
                 jsr print_error_n
 
-                ; dump return stack from SP...$1FF to help debug source of underflow
-                ; the data stack pointer in X is already corrupted so safe to reuse here
+                ; dump return stack from SP...$1FF to help debug source of underflow.
+                ; The index is kept on the return stack and X is a valid data stack
+                ; pointer while a character goes out: OUTPUT may be a Forth word
+                ; (a console over a network, an editor's pane) that needs one.
                 tsx
+                txa
 -
-                inx
+                ina
                 beq +
+                pha
+                ldx #dsp0
                 jsr w_space
-                lda $100,x
+                pla
+                pha
+                tay
+                lda $100,y
                 jsr byte_to_ascii
+                pla
                 bra -
 +
                 jsr w_cr

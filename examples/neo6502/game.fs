@@ -1,6 +1,7 @@
 \ game.fs - words for games in mode 9 for Tali Forth 2 on the Neo6502:
 \ a frame loop, the pad, 64 actors moved and compared in assembler,
-\ pictures drawn in the source text, numbers and text on the screen.
+\ numbers and text on the screen.  Pictures, colours and tunes that are
+\ written in a source file need art.fs while that file loads.
 \   fload neo-min.fs  fload layers.fs  fload game.fs
 \ Remove with -game.  An example: stars.fs
 \
@@ -73,37 +74,14 @@ create due #actors allot   variable #due \ those whose time has come
 : aobj ( n -- object )   obj0 + ;
 
 \ ---- The assembler part ---------------------------------------------------
+\ What only this file needs, while it loads: at the top of the memory,
+\ and gone at the end of the file.
+1040 tools
 : lo ( u -- c )   255 and ;              : hi ( u -- c )   8 rshift ;
 : >fwd ( -- a )   here 1- ;              \ after "0 bxx": its operand
 : fwd> ( a -- )   here over 1+ - swap c! ;   \ it branches to here
 : ^ ( "name" -- a )   0 ' execute ;      \ where an actors' row starts
 0 value m1   0 value m2   0 value m3   0 value m4
-hex  a0 constant zo   a2 constant zt   a4 constant zu   a6 constant zsx
-a7 constant zd   a8 constant zn   a9 constant zlo   aa constant zhi
-ab constant zr   decimal
-
-assembler-wordlist >order
-
-\ What is used all the time, in assembler: Tali's stack is in the zero
-\ page at X, the top cell at 0 and 1.
-: rnd16 ( -- u )                         \ xorshift 7 9 8
-  [ seed 1+ lda  lsr.a  seed lda  ror.a  seed 1+ eor  seed 1+ sta
-    ror.a  seed eor  seed sta  seed 1+ eor  seed 1+ sta
-    dex dex  seed lda  0 sta.zx  seed 1+ lda  1 sta.zx ] ;
-: at@ ( n -- x y )
-  [ 0 ldy.zx  ^ a-xl lda.y  0 sta.zx  ^ a-xh lda.y  1 sta.zx
-    dex dex  ^ a-yl lda.y  0 sta.zx  ^ a-yh lda.y  1 sta.zx ] ;
-: at! ( x y n -- )
-  [ 0 ldy.zx  2 lda.zx  ^ a-yl sta.y  3 lda.zx  ^ a-yh sta.y
-    4 lda.zx  ^ a-xl sta.y  5 lda.zx  ^ a-xh sta.y
-    inx inx inx inx inx inx ] ;
-: speed! ( vx vy n -- )
-  [ 0 ldy.zx  2 lda.zx  ^ a-vyl sta.y  3 lda.zx  ^ a-vyh sta.y
-    4 lda.zx  ^ a-vxl sta.y  5 lda.zx  ^ a-vxh sta.y
-    inx inx inx inx inx inx ] ;
-: alive? ( n -- f )
-  [ 0 ldy.zx  ^ a-kind lda.y  2 beq  $FF lda.#  0 sta.zx  1 sta.zx ] ;
-
 \ Macros: the same code for x and for y.  The assembler's words act at
 \ once, also in a definition, so a macro is text for  evaluate.
 : move, ( f v -- )                       \ position + speed
@@ -130,6 +108,33 @@ assembler-wordlist >order
   s" 0 bra >fwd  swap fwd>" evaluate
   s" $FF cmp.#  2 beq  clc rts   zd lda.z  2 bne  clc rts" evaluate
   s" $FF eor.#  inc.a  m2 cmp.x  2 bcc  clc rts  fwd>" evaluate ;
+tools-end game-asm
+
+hex  a0 constant zo   a2 constant zt   a4 constant zu   a6 constant zsx
+a7 constant zd   a8 constant zn   a9 constant zlo   aa constant zhi
+ab constant zr   decimal
+
+assembler-wordlist >order
+
+\ What is used all the time, in assembler: Tali's stack is in the zero
+\ page at X, the top cell at 0 and 1.
+: rnd16 ( -- u )                         \ xorshift 7 9 8
+  [ seed 1+ lda  lsr.a  seed lda  ror.a  seed 1+ eor  seed 1+ sta
+    ror.a  seed eor  seed sta  seed 1+ eor  seed 1+ sta
+    dex dex  seed lda  0 sta.zx  seed 1+ lda  1 sta.zx ] ;
+: at@ ( n -- x y )
+  [ 0 ldy.zx  ^ a-xl lda.y  0 sta.zx  ^ a-xh lda.y  1 sta.zx
+    dex dex  ^ a-yl lda.y  0 sta.zx  ^ a-yh lda.y  1 sta.zx ] ;
+: at! ( x y n -- )
+  [ 0 ldy.zx  2 lda.zx  ^ a-yl sta.y  3 lda.zx  ^ a-yh sta.y
+    4 lda.zx  ^ a-xl sta.y  5 lda.zx  ^ a-xh sta.y
+    inx inx inx inx inx inx ] ;
+: speed! ( vx vy n -- )
+  [ 0 ldy.zx  2 lda.zx  ^ a-vyl sta.y  3 lda.zx  ^ a-vyh sta.y
+    4 lda.zx  ^ a-vxl sta.y  5 lda.zx  ^ a-vxh sta.y
+    inx inx inx inx inx inx ] ;
+: alive? ( n -- f )
+  [ 0 ldy.zx  ^ a-kind lda.y  2 beq  $FF lda.#  0 sta.zx  1 sta.zx ] ;
 
 : (kill) ( X: actor, zo: its object )
   [ ^ a-kind stz.x  9 ldy.#  zo lda.ziy  $80 ora.#  zo sta.ziy ] ;
@@ -240,62 +245,14 @@ variable set#   variable glyph#
   *  set# @ 31 and 2048 * +  set# @ 32 / ;
 : glyphs ( set first -- )   glyph# !  set# ! ;   \ where pictures go
 
-\ ---- Colours in the source ------------------------------------------------
-\   64 inks: ship-colours     for pictures that are shown with colour 64
-\   ink 20 24 48              a picture's 1 (colour 65): red green blue
-\   ink 60 80 140             its 2 ..
-\ ship-colours  then sets them.  The editor's picture editor (pixels.fs)
-\ shows a picture in the colours that are above it in the file.
-variable inks^
-: inks: ( colour "name" -- )
-  create  here inks^ !  1+ c, 0 c,
-  does> ( -- )   dup c@ swap 1+ count 0 ?do
+\ ---- What colours and pictures do when they are used: they are made by
+\ inks:  and  picture:  of art.fs, which need not stay in memory ----------
+: (inks) ( -- )                          \ the colours of an  inks:  word
+  r> 1+  dup c@ swap 1+ count 0 ?do
     dup c@ over 1+ c@ 2 pick 2 + c@  4 pick i + palette!  3 +
   loop 2drop ;
-: ink ( "r g b" -- )
-  3 0 do parse-name evaluate c, loop  inks^ @ 1+ dup c@ 1+ swap c! ;
+: (picture) ( -- map 0 w h )   r> 1+  dup 2 + 0 rot dup c@ swap 1+ c@ ;
 
-\ ---- Pictures in the source -----------------------------------------------
-\ 16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole,
-\ after a | each.    $28 0 glyphs
-\   2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape!
-\   | ....3333........           16 rows of 16
-\ 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow
-\ They are sent to their set as the file loads: to the graphics RAM, as
-\ the video RAM is the screen until game-on.  A program may draw instead:
-\   2 2 picture: ball  ( n x row ) pix! ..  pic-end
-variable pic^                            \ up to 32 x 32 pixels, in the free
-: pic ( -- a )   pic^ @ ;                \ memory: 512 bytes while one is made
-variable pic-w   variable pic-h   variable pic-row   variable pic-do
-variable pic-n
-: pic-start ( w h xt -- )
-  pic-do !  pic-h !  pic-w !  0 pic-row !  here 512 + pic^ !  pic 512 erase ;
-: nibble ( char -- n )
-  dup [char] . = if drop 0 exit then
-  dup [char] a < if [char] 0 - else [char] a - 10 + then  15 and ;
-: pix! ( n x row -- )
-  pic-w @ 2/ * over 2/ + pic + >r
-  1 and if r@ c@ $F0 and or else 16 * r@ c@ $0F and or then  r> c! ;
-: pic-end ( -- )   pic-do @ execute ;       \ after drawing with pix!
-: | ( "row" -- )
-  parse-name pic-w @ min 0 ?do  dup i + c@ nibble  i pic-row @ pix!  loop drop
-  1 pic-row +!  pic-row @ pic-h @ = if pic-end then ;
-create gbuf 32 allot
-: glyph> ( cx cy -- )                    \ a cell of the picture to the set
-  8 0 do
-    2dup 8 * i + pic-w @ 2/ * swap 4 * + pic +  gbuf i 4 * +  4 move
-  loop 2drop
-  gbuf 32  glyph# @ 32 set-far >far drop  1 glyph# +! ;
-: pic-glyphs ( -- )
-  pic-h @ 8 / 0 do  pic-w @ 8 / 0 do  i j glyph>  loop loop ;
-: picture: ( w h "name" -- )             \ w x h cells of 8 x 8
-  create  2dup swap c, c,  2dup * 0 ?do glyph# @ i + c, loop
-  swap 8 * swap 8 *  ['] pic-glyphs pic-start
-  does> ( -- map 0 w h )   dup 2 + 0 rot dup c@ swap 1+ c@ ;
-: pic-tile ( -- )
-  pic  pic-w @ dup * 2/  pic-n @ over set-far >far drop ;
-: tile: ( size "n" -- )                  \ size 8 or 16
-  parse-name evaluate pic-n !  dup ['] pic-tile pic-start ;
-
+-tools
 game-nc @ nc-limit !
 cr .( Game words loaded; remove with -game) cr

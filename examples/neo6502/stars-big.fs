@@ -5,6 +5,7 @@
 \ Remove with -stars-big (stars.fs goes with it).
 
 marker -stars-big
+fload art.fs                             \ the words this is written with
 decimal
 128 inks: boss-a-inks
 ink 24 16 40
@@ -176,4 +177,5 @@ $29 0 glyphs                             \ the next 64 glyphs: all of them
 : big-paint ( -- )
   boss-a-inks boss-b-inks boss-c-inks
   224 209 do 255 255 255 i palette! loop ;       \ 208: all white, for a hit
+-tools                                   \ and out again
 cr .( The big ones are loaded; next:  fload stars.fs) cr

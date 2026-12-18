@@ -7,6 +7,7 @@
 \ other two go with it).
 
 marker -stars-art
+fload art.fs                             \ the words this is written with
 decimal
 variable art-nc   nc-limit @ art-nc !   0 nc-limit !         \ small code
 
@@ -321,5 +322,6 @@ create sky                               \ colour 16, down the screen
     scratch over 512 >gfx drop  512 +
   loop 2drop ;
 
+-tools                                   \ and out again
 art-nc @ nc-limit !
 cr .( The art of the stars is loaded; next:  fload stars-big.fs) cr

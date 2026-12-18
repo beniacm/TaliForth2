@@ -18,6 +18,9 @@ variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 : ;in ( -- )   $ff c, ;           : ;api ( -- )   $ff c, ;
 : api-error ( -- n )   $ff02 c@ ;  \ error code of the last call
 
+\ A file's size and attributes (group 3); ior 0: it is there
+3 16 api: file-stat ( c-addr u -- d attr ior )   0 s, ;in 0 d, 4 b, ior, ;api
+
 \ ---- Blitter (group 12) ---------------------------------------------------
 \ Addresses are a page and a 16 bit address: page 0 is 6502 RAM, $80 and
 \ $81 the screen (offset y*320+x, past 65535 in page $81), $90 the 32 KB
@@ -49,5 +52,36 @@ variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 8 11 api: buzzer ( f -- f' )   0 b, ;in 0 b, ;api
 : sound>hdmi ( -- )   1 hdmi-sound drop  0 buzzer drop ;     \ the monitor only
 : sound>buzzer ( -- )   0 hdmi-sound drop  1 buzzer drop ;   \ as at the start
+
+\ ---- Tools: words that are needed only while files load -----------------
+\   1200 tools  ...definitions...  tools-end name
+\ compiles what is between to the top of the free memory, where 1200
+\ bytes are kept for it ( name  is a word that marks the place).  -tools
+\ takes all such words out of the dictionary and gives the memory back;
+\ what was made with them stays.  room  is the free memory below them:
+\ use it instead of  unused .  All of it is for the Forth word list.
+variable tool0   0 tool0 !               \ where they start; 0: none
+variable tool-top   variable tool-end   variable tool-h
+: room ( -- u )   tool0 @ ?dup if here - else unused then ;
+: tools ( n -- )
+  tool0 @ ?dup 0= if here unused + dup tool-end ! then  dup tool-top !
+  swap - dup tool0 !  here tool-h !  here - allot ;
+: tools-end ( "name" -- )
+  here tool-top @ u> if
+    ." Tools: " here tool0 @ - u. ." bytes are needed" cr abort then
+  tool-h @ here - allot  create ;
+: tool? ( nt -- f )   dup tool0 @ u< 0=  swap tool-end @ u<  and ;
+: before ( nt -- nt' )                   \ the word before it in its list
+  dup c@ 1 and if 2 + @ exit then
+  dup 2 + c@  over 255 and over > 0= if 256 - then  swap $FF00 and + ;
+: -tools ( -- )
+  tool0 @ 0= if exit then
+  here tool0 @ u< 0= if tool-h @ here - allot then    \ left in the middle
+  useraddr @ 10 + >r  r@ @ begin dup tool? while before repeat  dup r> !
+  begin dup tool-end @ u< over 0<> and while
+    dup before dup tool? if
+      begin before dup tool? 0= until  over 2 + !
+    else nip then
+  repeat drop  0 tool0 ! ;
 more-nc @ nc-limit !
 cr .( Neo6502 game API words loaded; remove with -neo-min) cr

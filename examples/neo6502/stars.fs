@@ -254,7 +254,7 @@ defer pilot   ' pads is pilot
   score$ 12 8 4 0 label   ships$ 13 208 4 1 label
   s" PAUSED" 136 112 3 label  3 obj-hide ;
 : stars ( -- )
-  unused 1024 < if ." No room for the stars: 1 KB is needed" exit then
+  room 1024 < if ." No room for the stars: 1 KB is needed" exit then
   auto @ if ['] pilot else ['] pads then is pad-source
   set-up new-game
   false done !

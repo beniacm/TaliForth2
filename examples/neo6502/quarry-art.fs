@@ -5,6 +5,7 @@
 \ Remove with -quarry-art (quarry.fs goes with it).
 
 marker -quarry-art
+fload art.fs                             \ the words this is written with
 decimal
 variable qart-nc   nc-limit @ qart-nc !   0 nc-limit !       \ small code
 
@@ -179,5 +180,6 @@ create shapes
   $6540 ,  $9521 ,  $a654 ,  $9851 ,   \ a hook
   $6542 ,  $a951 ,  $8654 ,  $9510 ,   \ the other hook
 
+-tools                                   \ and out again
 qart-nc @ nc-limit !
 cr .( The art of the quarry is loaded; next:  fload quarry.fs) cr

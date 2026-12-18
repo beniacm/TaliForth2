@@ -41,7 +41,6 @@ edit-wl set-current  edit-wl >order      \ own: only  edit  is added to Forth
 3  5 api: file-close ( ch -- ior )   0 b, ;in ior, ;api
 3  8 api: file-read ( addr u ch -- u' ior )   0 b, 3 w, 1 w, ;in 3 w, ior, ;api
 3  9 api: file-write ( addr u ch -- u' ior )   0 b, 3 w, 1 w, ;in 3 w, ior, ;api
-3 16 api: file-stat ( c-addr u -- d attr ior )   0 s, ;in 0 d, 4 b, ior, ;api
 5 68 api: scr-set ( regs -- ior )   0 w, ;in ior, ;api
 
 49 constant rows                         \ of text; then a row for news, and

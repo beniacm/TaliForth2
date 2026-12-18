@@ -16,7 +16,8 @@ USB port. The examples:
 | `gradient.fs` | palette demos: a scrolling rainbow and all 256 colours at once |
 | `layers.fs` | tile layers, objects and a copper list: screen mode 9 (see "Making a game") |
 | `game.fs`   | game words: actors moved in assembler, pad, pictures in the source |
-| `sound.fs`  | instruments, notes and songs written as text: the eight voices |
+| `sound.fs`  | notes and songs on the eight voices                           |
+| `art.fs`    | the words that pictures, colours, instruments and songs are written with: an art file loads them and drops them again |
 | `stars.fs`  | a shooter made with them: stages, big ones, capsules, music (its rules) |
 | `stars-art.fs`, `stars-big.fs` | its sounds, tunes, pictures and colours; its big ones |
 | `stars-pilot.fs` | a pilot for it: the shooter plays itself               |
@@ -28,6 +29,7 @@ USB port. The examples:
 | `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it |
 | `pixels.fs` | its picture editor, for the pictures in a source file        |
 | `syntax.fs` | colours for Forth in the editor                              |
+| `image.fs`, `imgsave.fs` | saves what is compiled as a file and loads it again in a moment |
 | `neo-min.fs` | the few API words of `neo-more.fs` that a game needs: small |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
@@ -37,6 +39,7 @@ USB port. The examples:
 | `padtest.fs` | shows what the Neo6502 sees of USB game controllers         |
 | `ESP32-WIFI.md` | setting up an ESP32 board as the WiFi adapter          |
 | `autoexec.fs` | an example start-up file: loads `wifi.fs`, `remote.fs` and `neo-more.fs` |
+| `autoexec-dev.fs` | a start-up file for making a game: `wifi.fs`, `remote.fs`, `neo-min.fs`, `image.fs` |
 
 ## What you need
 
@@ -349,8 +352,14 @@ and the rarer ones, after `fload wifi-more.fs`:
 | `at: <command>` | any AT command, e.g. `at: AT+GMR`, prints the answer |
 | `esp-reset` | restarts the ESP32 (through RTS) |
 
-`fetch` downloads into free memory (up to about 29 KB with `wifi.fs`
-loaded) and saves with the firmware, so text and binary files both work.
+`fetch` works with the memory that is free (1 KB is enough): it asks the
+server for as much of the file as fits there, writes that to `fetch.tmp`
+on the storage, asks for the next piece and so on. So a file can be
+larger than the Neo6502's memory (up to 1 MB), and text and binary files
+both work. `fetch.tmp` takes the file's name when all of it has come: a
+download that fails leaves the old file as it was. The server has to
+answer `Range` requests for this, as GitHub and `serve.py` do; from
+another one only a file that fits the free memory comes.
 The file server is preset to this repository's examples on GitHub, so
 `fetch life.fs` or `fetch neo-more.fs` work anywhere. To fetch your own
 files, run `serve.py` on your PC with them in a `files` folder next to
@@ -369,7 +378,7 @@ the emulator built from beniacm/neo6502-firmware with
 
 There is no flow control from the Neo6502 to the ESP32: the firmware
 buffers 2 KB, so a large page printed slowly can lose data, while
-`fetch` keeps up. `wifi.fs` uses about 7 KB (it is compiled with
+`fetch` keeps up. `wifi.fs` uses about 7.5 KB (it is compiled with
 inlining off, except for the words that receive data) and `wifi-more.fs`
 1.5 KB; `-wifi` and `-wifi-more` remove them.
 
@@ -496,13 +505,49 @@ fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
 
 What fits: Tali has 38.1 KB for all of it, the lean build 42.7 KB. WiFi
-and the remote console take 10.3 KB, the editor 10.7 KB, the picture
-editor 3.1 KB, `neo-min.fs`, `layers.fs`, `game.fs` and `sound.fs` 12 KB,
-the shooter 8.8 KB and 1 KB while it runs. So on the lean build the
-editor, the tools and the whole shooter are in memory together, also
-with WiFi and the remote console (1.1 KB are left; the picture editor
-is then loaded instead of the game, not with it). Without the editor
-11 KB are left.
+and the remote console take 10.6 KB, the editor 10.7 KB, its colours
+1 KB, the picture editor 3.1 KB, `neo-min.fs`, `layers.fs`, `game.fs`
+and `sound.fs` 8.7 KB, `image.fs` 0.8 KB, the shooter 8.8 KB and 1 KB
+while it runs. So on the lean build the editor with its colours, the
+game words and the whole shooter are in memory together, also with WiFi
+and the remote console (2 KB are left; the picture editor is then loaded
+instead of the game, not with it). Without the editor 13.7 KB are left.
+
+**Words that are needed only while a file loads do not stay.** The
+assembler macros of `game.fs` (1 KB) and the words that pictures,
+colours, instruments and songs are written with (`art.fs`, 3 KB) are
+*tools*: they are compiled at the top of the free memory and taken out
+of the word list again, while what was made with them stays. An art
+file does that itself (`fload art.fs` after its marker, `-tools` at its
+end), and so can any file:
+
+```
+1000 tools                   \ up to 1000 bytes of tools follow
+: helper ... ;
+tools-end my-tools           \ back to the usual place; says if 1000 was too few
+...                          \ what is made with them
+-tools                       \ all tools gone
+```
+
+`room ( -- u )` is the free memory below the tools, where `unused`
+would count them too.
+
+**Saving what is compiled** (`image.fs`): compiling the editor and the
+game words from their text takes 22 seconds on the board, loading them
+as an image a third of a second.
+
+```
+fload image.fs               \ once, at the end of autoexec.fs (see autoexec-dev.fs)
+fload edit.fs  fload syntax.fs  fload layers.fs  fload game.fs  fload sound.fs
+fload imgsave.fs  save-image dev      \ writes dev.img
+load-image dev               \ after the next start, instead of the floads
+```
+
+An image is the memory from the end of `image.fs` to `here`, with the
+heads of the word lists. It fits only the same Tali with the same files
+loaded before `image.fs`, and `load-image` says so when it does not;
+make it again then. What a file put into the graphics RAM is not in it,
+so the art files of a game are loaded after it, as text.
 
 **The shooter** (`stars.fs`) is the example for all of it. A stage is a
 number of waves of saucers, darts and (from stage 2) bombers that cross
@@ -674,6 +719,10 @@ have changed. It needs 2.4 KB of free memory while it is open.
 
 ## Notes
 
+- Tali kernels up to release v1.4 crash on a stack underflow (a
+  lone `.`, say) when the console's output goes through a Forth word, as
+  with `remote.fs` or in the editor's console: garbage on the screen,
+  then nothing. The kernels built from this branch print the message.
 - Tali kernels before 18 December 2026 (releases up to v1.4) have a bug
   that shows with `0 nc-limit !` (code compiled as calls, as `game.fs`
   and `edit.fs` do to stay small): in a word of 256 bytes or more, a

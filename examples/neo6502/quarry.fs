@@ -245,7 +245,7 @@ create pay   0 , 4 , 10 , 30 , 120 ,
     inkey 27 = if -1 exit then
   p-fire pressed? until  mode @ ;
 : quarry ( -- )
-  unused 2048 < if ." No room for the quarry: 2 KB are needed" exit then
+  room 2048 < if ." No room for the quarry: 2 KB are needed" exit then
   paint  game-on  72 objects  dusk copper!  16 back!
   120 dust  0 1 $56 $24 1 0 tiles  32 0 base!
   $1000 1 $56 $24 1 1 tiles  0 1 base!  1 1 opaque-from
