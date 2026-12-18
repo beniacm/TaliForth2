@@ -18,6 +18,7 @@ USB port. The examples:
 | `sound.fs`  | instruments, notes and songs written as text: the eight voices |
 | `stars.fs`  | a shooter made with them: stages, big ones, capsules, music (its rules) |
 | `stars-art.fs`, `stars-big.fs` | its sounds, tunes, pictures and colours; its big ones |
+| `quarry.fs`, `quarry-art.fs` | falling stones for one or two players: endless, stages, a duel |
 | `city.fs`   | a night city: two scrolling layers, 48 objects, a copper sky |
 | `hires.fs`  | 80x60 text at 640x480: screen mode 7                         |
 | `hrsplit.fs` | a split screen in mode 7, with the raster interrupt         |
@@ -469,6 +470,30 @@ board: `stars-art.fs` (instruments, tunes, pictures, colours),
 `stars-big.fs` (the big ones) and `stars.fs` (the rules, under 300
 lines). `-stars` takes out the rules only. Loaded, the three take 9.2 KB
 of Tali's memory, and the game needs 2 KB more while it runs.
+
+**Quarry** (`quarry.fs`) is a second example, a game of falling stones
+that uses a tile layer as its playing field: a well is 10 x 20 cells of
+a map in the graphics RAM, kept as a copy in Tali's memory (a row of it
+goes to the screen with one `>gfx`), and the stone that falls is one
+object of 4 x 4 cells whose 16 tile numbers are in Tali's memory. A
+player is a record, so the same words play one well or two.
+
+```
+fload quarry-art.fs  fload quarry.fs
+quarry                       \ up, down and fire choose:
+```
+
+| | |
+|---|---|
+| ENDLESS | faster with every ten rows |
+| QUARRY | the well starts with rubble that has gold in it; when every row with gold is broken, a deeper stage comes |
+| DUEL | two wells; two rows or more at once send rubble to the other well |
+
+Left and right move the stone, down lets it fall faster, up or A turns
+it, B turns it back, X or Y drops it (keyboard: arrows, Z X, C V).
+Start pauses, Esc ends. In a duel the left well has the keyboard (and
+the first controller when there are two), the right well the last
+controller, which is the PC when the remote console is on.
 
 **Mode 9** (`layers.fs`) is 320x240 in 256 colours, built line by line by
 the video core: up to 4 scrolling tile layers (8x8 or 16x16 tiles of 16 or

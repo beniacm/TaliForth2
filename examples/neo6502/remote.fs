@@ -107,6 +107,9 @@ create pc$ 64 allot   variable pc#   0 pc# !
   pc# @ 0= if ." Name the PC first:  remote: 192.168.1.10" cr exit then
   usb-serial? 0= if exit then
   ['] quiet 'show !  s" AT+CIPCLOSE" at drop
+  s" AT+SLEEP=0" at drop                 \ awake: else the access point holds
+                                         \ packets back, and short presses on
+                                         \ the PC's controller are lost
   cmd0 s" AT+CIPSTART=" +cmd s" UDP" +q s" ," +cmd pc$ pc# @ +q
   s" ,9000,9000,0" +cmd send-cmd 500 at-wait
   ['] print-line 'show !
