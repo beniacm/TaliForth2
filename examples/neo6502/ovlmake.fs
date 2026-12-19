@@ -15,9 +15,9 @@ variable %mh   variable %mn
   o-src!  -tools  here %mh !  newest @ %mn !
   %load
   tool0 @ 0= if                          \ a file of words: forget them, and
-    here %mh @ -  %mn @ newest !  %mh @ here - allot     \ once more as tools
+    here %mh @ -  %mn @ newest !  %mh @ here!     \ once more as tools
     ?dup 0= if ." Nothing in " o-name count type ." .fs" cr exit then
-    8 + tools  %load  tool-h @ here - allot
+    8 + tools  %load  tool-h @ here!  0 tooling c!
   then
   newest @  begin dup tool? 0= while before repeat
   dup begin dup before tool? while before repeat   ( last first )

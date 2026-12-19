@@ -2,8 +2,13 @@
 \ screen mode 8): a full screen editor for a source file, 80 columns,
 \ with the Forth console under it.  What you write can be run at once,
 \ line by line or a block at a time, while the program stays loaded.
-\   fload neo-min.fs  fload edit.fs
 \   edit stars.fs          edit   goes back to the last file and line
+\ It is an overlay (see neo-min.fs): made once with  need edit , it comes
+\ into the top of the memory when  edit  is typed (15 KB, with the colours
+\ of syntax.fs and the picture editor of pixels.fs) and leaves it when the
+\ editor is left.  So Esc R builds and runs a program with all the memory,
+\ and  edit  afterwards is back at the line.  While the editor is on, no
+\ other overlay can come in:  opt:  then compiles as  :  does.
 \ Keys: the arrows, Home, End, Page Up, Page Down, Backspace, Delete,
 \ Enter (keeps the indent), Tab (2 spaces), Ctrl+K removes a line,
 \ Ctrl+E runs the line the cursor is in and goes to the next, and Esc,
@@ -12,11 +17,12 @@
 \   E run the line                  B run the block: the lines around the
 \                                   cursor up to the empty lines
 \   C the console: type Forth there, Esc comes back
-\   R save, leave, take the old program out and load the file
+\   R save, leave, take the old program out and load the file: it types
+\     run name.fs  (neo-min.fs)
 \   G go to a line    F find    N find the next
 \   W the word under the cursor: where the file first has it (in Forth
 \     that is where it is made)
-\   P edit the picture at the cursor (needs pixels.fs)
+\   P edit the picture at the cursor (pixels.fs)
 \ What is run is typed into the console for you, so it does what typing
 \ it would do.  A program that takes the screen (a game) can be started
 \ from the console: it gets the keys it asks for, and the editor is back
@@ -29,9 +35,7 @@
 \ with it: so the file is saved by itself before anything is run from it
 \ (a line, a block, the console, the picture editor), if it has changed,
 \ and is read again when the screen comes back.
-\ Remove with -edit.
 
-marker -edit
 decimal
 variable edit-nc   nc-limit @ edit-nc !   0 nc-limit !   \ small code
 wordlist constant edit-wl                \ its words are in a list of their
@@ -50,16 +54,17 @@ variable cur    variable top             \ the cursor, the first line shown
 variable want   variable left            \ column wanted, columns scrolled
 variable dirty  variable line#
 variable redo                            \ to draw: 2 all, 1 the cursor's row
-create name 66 allot                     \ the file, a counted string
-0 name c!
 create what 34 allot   0 what c!         \ what F looks for, counted
 
-\ ---- The keyboard and the screen as Forth has them, before the editor
-\ puts itself in their place (see the end) ---------------------------------
-output @ constant out0   input @ constant in0
+\ ---- The keyboard and the screen as Forth has them when the editor
+\ starts, before it puts itself in their place (see the end): Tali's own,
+\ or those of the remote console -------------------------------------------
+variable out0   variable in0
 assembler-wordlist >order
-: emit0 ( c -- )   [ 0 lda.zx  inx inx  out0 jsr ] ;
-: key ( -- c )   [ in0 jsr  dex dex  0 sta.zx  1 stz.zx ] ;
+here  out0 jmp.i  constant >out0
+here  in0 jmp.i  constant >in0
+: emit0 ( c -- )   [ 0 lda.zx  inx inx  >out0 jsr ] ;
+: key ( -- c )   [ >in0 jsr  dex dex  0 sta.zx  1 stz.zx ] ;
 previous
 
 : umin ( u1 u2 -- u )   2dup u< if drop else nip then ;
@@ -208,9 +213,9 @@ create stk 3 cells allot   variable sdepth       \ the stack, as it was
   repeat drop ;
 : show ( -- )   top @  rows 0 do i show-row loop drop ;
 : status ( -- )
-  fresh  name count +s  dirty @ if s"  *" +s then
+  fresh  work$ +s  dirty @ if s"  *" +s then
   s"    line " +s  line# @ 1+ +n  s" col " +s  ccol 1+ +n
-  s"   " +s  tend @ 1- +n  s" bytes, " +s  unused +n
+  s"   " +s  tend @ 1- +n  s" bytes, " +s  room +n
   s" free" +s  +stack  rows row! ;
 : place ( -- )
   ccol left @ -  crow  2dup 80 * + cobj 4 + !  8 * cobj 2 + !  8 * cobj !
@@ -257,13 +262,13 @@ create stk 3 cells allot   variable sdepth       \ the stack, as it was
 : +lf ( -- )   10 ch c!  ch tend @ 1 >text  1 tend +! ;
 : text-load ( -- n )                     \ 0 done, 1 too large, 2 not read
   0 wlen !  0 tend !  +lf                \ the line feed before the text
-  name count file-stat 0= if             \ else a new file
+  work$ file-stat 0= if             \ else a new file
     drop  0<>  over tmax 2 - u> or if drop 1 exit then  drop
-    name count 0 3 file-open if 2 exit then
-    begin  win 512 3 file-read 0=  over 0<> and  while
+    work$ 0 7 file-open if 2 exit then
+    begin  win 512 7 file-read 0=  over 0<> and  while
       win swap clean  win tend @ 2 pick >text  tend +!
     repeat drop
-    3 file-close drop
+    7 file-close drop
   else drop 2drop then
   0 wlen !
   tend @ 1- tc@ 10 <>  tend @ 1 = or if +lf then  0 wlen !  0 ;
@@ -274,28 +279,16 @@ create stk 3 cells allot   variable sdepth       \ the stack, as it was
   cur @ tend @ 1- umin cur !  top @ cur @ umin bol top !
   tbuf cur @ lfs line# !  true ;
 : save ( -- f )                          \ true: the file has the text
-  name count 3 3 file-open ?dup 0= if
+  work$ 3 7 file-open ?dup 0= if
     0  tbuf begin dup tend @ u< while      ( ior off )
-      dup peek  wend over -  tuck 3 file-write  nip   ( ior off k ior' )
+      dup peek  wend over -  tuck 7 file-write  nip   ( ior off k ior' )
       ?dup if nip nip nip tend @ else + then
     repeat drop
-    3 file-close drop
+    7 file-close drop
   then
   ?dup if fresh s" Not saved: error " +s +n rows row!  false
   else false dirty !  s" Saved" say  true then ;
 : safe ( -- f )   dirty @ if save else true then ;   \ before the text may go
-
-\ ---- Before the file is loaded (Esc R) its old program goes out of the
-\ memory: for name.fs the word -name is run, if the file made it with
-\ marker  the last time, and if it is newer than the editor ---------------
-here constant after-edit
-: stem ( c-addr u -- c-addr u' )         \ without what follows a .
-  dup 0 ?do  over i + c@ [char] . = if drop i leave then  loop ;
-: forget-old ( -- )
-  [char] - pad c!
-  name count stem 31 min  dup >r  pad 1+ swap move
-  pad r> 1+ find-name ?dup if
-    dup after-edit u> if name>int execute else drop then  then ;
 
 \ ---- The menu -------------------------------------------------------------
 : ask ( c-addr u -- c-addr2 u2 )         \ a question in the last row
@@ -325,7 +318,7 @@ variable fp   variable fe                \ what is typed for you: next, end
 variable fl   variable fed               \ the line being run, lines so far
 variable fstart                          \ a line is about to start
 variable fram                            \ what is run is in Forth's memory
-: no-pixels ( -- )   s" For pictures: fload pixels.fs" say  key drop ;
+: no-pixels ( -- )   s" The picture editor is not loaded" say  key drop ;
 defer pixels   ' no-pixels is pixels     \ the picture editor, if loaded
 : leave? ( -- )                          \ asks, if there are changes
   dirty @ if
@@ -419,7 +412,6 @@ variable last2                           \ the last two letters written
 
 variable kdepth   variable sbase   variable cal    \ the stack under a key
 variable rbase                           \ the return stack there
-variable last-line
 assembler-wordlist >order
 : rsp ( -- n )   [ dex dex  $B0 stx.z  tsx txa  $B0 ldx.z  0 sta.zx  1 stz.zx ] ;
 previous
@@ -440,18 +432,17 @@ previous
 variable ran                             \ a line was given to Forth
 : lost? ( -- f )                         \ the screen: its frames stand still
   regs 5 + c@  20 ms  regs 5 + c@ = ;    \ when a program took another mode
-create runbuf 74 allot
+create runbuf 4 allot   s" run" runbuf swap move  10 runbuf 3 + c!
+: gone ( -- )   in0 @ input !  0 stay !  -tools ;       \ its memory is free
 : leave-ide ( -- )
-  line# @ last-line !  out0 output !  screen-off ;
-: run-file ( -- )                        \ fload name, typed for you
-  leave-ide  forget-old
-  s" fload " runbuf swap move  name count runbuf 6 + swap move
-  10 runbuf 6 + name c@ + c!
-  runbuf dup name c@ 7 + + run-lines  true fram !  3 mode !  0 leaving ! ;
+  line# @ work-line !  out0 @ output !  screen-off ;
+: run-file ( -- )                        \ run, typed for you: its last
+  leave-ide                              \ letter is the last thing done here
+  runbuf dup 4 + run-lines  true fram !  3 mode !  0 leaving ! ;
 : back-on ( -- f )                       \ a program had the screen, and
   screen-on  reload dup if 2 redo ! screen exit then    \ with it the text
-  leave-ide  in0 input !  0 fp !  0 fe !
-  ." The text of " name count type ."  could not be read again" cr ;
+  leave-ide  gone  0 fp !  0 fe !
+  ." The text of " work$ type ."  could not be read again" cr ;
 : ide-key ( -- c )
   cal @ if  rsp rbase !  depth sbase @ - kdepth !  0 cal ! then
   rsp rbase @ <> if key exit then        \ a program asks, not the command line
@@ -461,15 +452,15 @@ create runbuf 74 allot
     fp @ fe @ u<  fstart @ and if line-start then
     fp @ fe @ u< if
       fp @ fram @ if c@ else tc@ then  1 fp +!
-      dup 10 = if drop 13  true fstart !  true ran ! then  exit
+      dup 10 = if drop 13  true fstart !  true ran !
+        mode @ 3 = if gone then  then  exit
     then
     fed @ if fed-done then
-    mode @ 3 = if 0 mode !  in0 input !  key exit then
     mode @ 2 = if
       pane-cursor  key dup 27 <> if dup 13 = ran !  exit then  drop 0 mode !
     then
     editing
-    leaving @ 1 = if leave-ide  in0 input !  13 exit then
+    leaving @ 1 = if leave-ide  gone  13 exit then
     leaving @ 2 = if run-file then
   again ;
 \ EMIT and KEY call their vectors with the character in A, and want A
@@ -495,18 +486,21 @@ previous
 forth-wordlist set-current
 : edit ( "name" -- )                     \ without a name: the last file
   parse-name dup if
-    64 min dup name c! name 1+ swap move  0 last-line !
+    work!  0 work-line !
   else 2drop then
-  name c@ 0= if ." edit name.fs" exit then
+  work$ nip 0= if ." edit name.fs" exit then
   screen-on  s" Reading" say
   text-load ?dup if
     screen-off  1 = if ." It is too large: 64000 bytes at most"
     else ." It can not be read" then exit then
-  to-top  last-line @ line> cur!
+  to-top  work-line @ line> cur!
   0 leaving !  0 mode !  0 fed !  0 fp !  0 fe !  0 last2 !
   0 ran !  0 fstart !  0 fram !  depth sbase !  true cal !
-  ['] emit-a output !  ['] key-a input ! ;
+  output @ out0 !  input @ in0 !
+  ['] emit-a output !  ['] key-a input !
+  tool0 @ stay ! ;                       \ an overlay: it stays while it is on
 previous
 
 edit-nc @ nc-limit !
-cr .( Editor loaded:  edit name.fs   Remove with -edit) cr
+fload syntax.fs
+fload pixels.fs

@@ -1,9 +1,12 @@
 \ overlays.fs - makes the overlays of the tools that come from files when
-\ their words are used (see Overlays in neo-min.fs): once, and again after
-\ another Tali or other start-up files.  Half a minute for all of them.
-overlay see
-overlay fetch
-overlay load-image
-overlay save-image
-overlay opt
--tools
+\ their words are used (see Overlays in neo-min.fs), where there is none
+\ yet: the start-up file loads this before anything else is loaded, so
+\ that they fit whatever comes after.  A minute and a half the first
+\ time.  After another Tali or another neo-min.fs or con80.fs delete
+\ the .ovl files: they are made again at the next start.
+need see
+need load-image
+need save-image
+need opt
+need edit
+need new

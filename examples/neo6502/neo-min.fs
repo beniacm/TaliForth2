@@ -57,6 +57,10 @@ variable more-nc   nc-limit @ more-nc !   0 nc-limit !
 \ A program that draws on the Neo's own 320x240 screen sets this while it
 \ does: con80.fs (the 80 x 60 console) then leaves all text to the Neo.
 variable lores?   0 lores? !
+\ A program that takes the whole screen in another mode (layers.fs) sets
+\ this; when Forth then writes something (an error, the prompt) the
+\ console takes the screen back first.
+variable away   0 away !
 
 \ ---- Tools: words that are needed only while files load -----------------
 \   1200 tools  ...definitions...  tools-end name
@@ -67,29 +71,36 @@ variable lores?   0 lores? !
 \ use it instead of  unused .  All of it is for the Forth word list.
 variable tool0   0 tool0 !               \ where they start; 0: none
 variable tool-top   variable tool-h
+create tooling 0 c,                     \ they are being compiled
+variable stay   0 stay !                 \ where tools start that are in use:
+  \ their names go, their memory is kept until this is 0 (the editor)
 here unused + constant mem-end           \ the end of all memory for words
 useraddr @ 10 + constant newest          \ here Tali has the newest word
+: here! ( addr -- )   [ ' here 3 + c@ ] literal ! ;   \ ALLOT moves it by
+  \ less than 32768 only
 : room ( -- u )   tool0 @ ?dup if here - else unused then ;
 : tools ( n -- )
   tool0 @ ?dup 0= if mem-end then  dup tool-top !
-  swap - dup tool0 !  here tool-h !  here - allot ;
+  swap - dup tool0 !  here tool-h !  here!  1 tooling c! ;
 : tools-end ( "name" -- )
   here tool-top @ u> if
     ." Tools: " here tool0 @ - u. ." bytes are needed" cr abort then
-  tool-h @ here - allot  create ;
+  tool-h @ here!  0 tooling c!  create ;
 : tool? ( nt -- f )   dup tool0 @ u< 0=  swap mem-end u<  and ;
 : before ( nt -- nt' )                   \ the word before it in its list
   dup c@ 1 and if 2 + @ exit then
   dup 2 + c@  over 255 and over > 0= if 256 - then  swap $FF00 and + ;
 : -tools ( -- )
+  tooling c@ if tool-h @ here! then  0 tooling c!    \ left in the middle
   tool0 @ 0= if exit then
-  here tool0 @ u< 0= if tool-h @ here - allot then    \ left in the middle
   newest @ begin dup tool? while before repeat  dup newest !
   begin dup mem-end u< over 0<> and while
     dup before dup tool? if
       begin before dup tool? 0= until  over 2 + !
     else nip then
-  repeat drop  0 tool0 ! ;
+  repeat drop  stay @ tool0 ! ;
+\ What MARKER keeps of the word list must not have tools in it: they go.
+: marker ( "name" -- )   -tools postpone marker ;
 
 \ ---- Overlays: a tool set that was compiled once ------------------------
 \ A word that is not known, typed or in a file (not inside a definition),
@@ -117,7 +128,8 @@ create o-name 14 allot   variable o-src
 \ The file: a mark ( o-src and where the file goes), the first and last
 \ word of the tools, the word that was the last one below them, then the
 \ tools.
-: (ovl) ( -- n )   \ name.ovl in: -1 done, 0 no such file, 1 no fit, 2 no room
+: (ovl) ( -- n )   \ name.ovl in: -1 done, 0 no such file, 1 no fit, 2 no
+  stay @ if 3 exit then                  \ room, 3 the room is in use
   o-name count s" .ovl" +ext file-stat
   if drop 2drop 0 exit then
   drop  over 9 u< or  if drop 0 exit then
@@ -132,19 +144,126 @@ create o-name 14 allot   variable o-src
     then
   then  r> drop 1 ;
 : make ( n -- )     \ the files use this line's buffer: kept in mid memory
+  dup 3 = if drop exit then
   2 = if ." No room for " o-name count type cr exit then
   source here unused 1 rshift + swap move  s" fload ovlmake.fs" evaluate
   here unused 1 rshift + source move ;
 : overlay ( "name" -- )
   parse-name o-name!  (ovl) dup 0< if drop else make then ;
+: need ( "name" -- )                     \ makes name.ovl if there is none
+  parse-name o-name!  o-name count s" .ovl" +ext file-stat >r 2drop drop r>
+  if (ovl) dup 0< if drop else make then  -tools then ;
+: opt? ( c-addr u -- f )   4 =  swap dup @ $706F =  swap 2 + @ $3A74 =  and and ;
 : missing ( c-addr u -- c-addr u false | true )   \ Tali asks this
   over c@ [char] A u< if false exit then               \ a number
-  tool0 @ ?dup if here u> 0= if false exit then then   \ tools being made
+  tooling c@ if false exit then                        \ tools being made
   s" -ovlmake" find-name if false exit then            \ or an overlay
   2dup o-name!  (ovl) dup 0= if exit then  dup 0> if make else drop then
-  2dup find-name ?dup 0= if false exit then
+  2dup find-name ?dup 0= if
+    2dup opt? if 2drop : true exit then  \ no optimizer now: as  :  then
+    false exit then
   nip nip name>int execute  state @ 0= if -tools then  true ;
 ' missing newest 36 + !
-: -neo-min ( -- )   0 newest 36 + !  -neo-min ;
+
+\ ---- The file in work: for  run  and the editor (edit.fs) ---------------
+\   run stars.fs     loads the file, after its old program went out of the
+\                    memory: the word -stars is run, if the file made it
+\                    with  marker  the last time
+\   run              the last file again
+create work 72 allot   s" fload " work 1+ swap move  6 work c!
+variable work-line                       \ the editor's line in it
+: work$ ( -- c-addr u )   work count 6 /string ;      \ its name
+: work! ( c-addr u -- )   64 min  dup 6 + work c!  work 7 + swap move ;
+: stem ( c-addr u -- c-addr u' )         \ without what follows a .
+  dup 0 ?do  over i + c@ [char] . = if drop i leave then  loop ;
+: run ( "name" -- )
+  parse-name ?dup if work!  0 work-line ! else drop then
+  work$ nip 0= if ." run name.fs" cr exit then
+  -tools
+  [char] - pad c!  work$ stem 31 min  dup >r  pad 1+ swap move
+  pad r> 1+ find-name ?dup if
+    dup work u> if name>int execute else drop then  then
+  work count evaluate  -tools ;
+
+\ ---- Stopping what runs, and a full memory ------------------------------
+\ Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs
+\ does, so every game can be stopped.  And  :  looks at the memory first:
+\ with less than 1 KB left it says so instead of compiling over the end
+\ (Tali itself looks only when ALLOT is used).
+\ The watch does both for everything, a loop like  begin again  too:
+\     true watch          false watch  switches it off again
+\ The firmware then interrupts the 6502 at every frame, 60 times a second.
+\ The handler asks for the keys Ctrl and C and compares HERE with the end
+\ of the memory, or with the tools above it.  When Ctrl+C is down, or
+\ when HERE has gone up and less than 1 KB is left, what was running is
+\ given up and Forth says why (for a full memory once, until there is
+\ room again: remove something then).  It costs a hundredth of the time.
+\ A program with an interrupt handler of its own (hrsplit.fs) gives the
+\ vector back when it has done.
+1 12 api: frame-irq ( f -- )   0 b, ;in ;api
+variable why   variable old-irq
+create w-held 0 c,   create w-told 0 c,   create w-key 0 c,
+variable w-here   0 w-here !
+: stopped ( -- )                         \ the handler jumps here
+  s" stop-song" find-name ?dup if name>int execute then
+  -tools  why @ 1 = if cr ." Break" abort then
+  cr  why @ 2 = if ." Memory full" else ." Tools: more room needed" then
+  abort ;
+1 2 api: key-state ( keycode -- state modifiers )   0 b, ;in 0 b, 1 b, ;api
+: break? ( -- f )   6 key-state $11 and 0<>  swap 0<> and ;   \ Ctrl+C is down
+: ?break ( -- )   break? if 1 why ! stopped then ;
+: : ( "name" -- )   room 1024 u< if 2 why ! stopped then  : ;
+assembler-wordlist >order
+: x@ ( -- x )   [ txa  dex dex  0 sta.zx  1 stz.zx ] ;
+400 tools
+create labs 16 allot                     \ places in the handler, by number
+: l! ( n -- )   here swap cells labs + ! ;
+: l@ ( n -- a )   cells labs + @ ;
+: >f ( -- a )   here 1- ;                \ a branch forward: its offset
+: f> ( a -- )   here over 1+ - swap c! ;
+tools-end watch-tools
+6 l!  why sta  $ff00 stz  cld  cli       \ go, the reason in A: to Forth
+      x@ depth 1- 2* + ldx.#  ' stopped jmp
+0 l!  w-told stz                         \ fine
+1 l!  $ff00 stz  ply  plx  pla  rti      \ out: the interrupt is answered
+5 l!  w-told ldx  0 beq >f  1 l@ jmp  f>     \ trouble: said already?
+      w-told sta  6 l@ jmp
+create watch-irq
+  pha  phx  phy
+  tsx  $104 lda.x  $10 and.#  0 beq >f   \ a BRK goes where it went before
+    ply  plx  pla  old-irq jmp.i
+  f>
+  10 ldx.#  2 l!  $ff01 lda.x  pha  dex  2 l@ <b bpl      \ the API's cells, kept
+  6 lda.#  $ff04 sta  2 lda.#  $ff01 sta  1 lda.#  $ff00 sta    \ the key C
+  3 l!  $ff00 lda  3 l@ <b bne
+  $ff04 lda  0 beq >f  $ff05 lda  $11 and.#  f>  w-key sta      \ with Ctrl
+  0 ldx.#  4 l!  pla  $ff01 sta.x  inx  11 cpx.#  4 l@ <b bne
+  w-key lda  0 bne >f  w-held stz  f>
+  w-key lda  0 beq >f  w-held lda  0 bne >f      \ down, and not before:
+    w-held inc  1 lda.#  6 l@ jmp                \ a break
+  f> f>
+  w-here lda  0 cmp.z  w-here 1+ lda  1 sbc.z      \ has HERE gone up?
+  0 lda.z  w-here sta  1 lda.z  w-here 1+ sta
+  0 bcc >f  1 l@ jmp  f>                         \ no: nothing to ask
+  tool0 lda  tool0 1+ ora  0 beq >f              \ are there tools?
+    tooling lda  0 beq >f                        \ being made: in their room?
+      tool-top lda  0 cmp.z  tool-top 1+ lda  1 sbc.z
+      0 bcc >f  0 l@ jmp  f>
+      3 lda.#  5 l@ jmp
+    f>
+    sec  tool0 lda  0 sbc.z  tool0 1+ lda  1 sbc.z  0 bra >f   \ up to them
+  swap f>
+  sec  mem-end 255 and lda.#  0 sbc.z  mem-end 8 rshift lda.#  1 sbc.z
+  f>                                             \ what is left: 1024 bytes?
+  0 bcc >f  4 cmp.#  0 bcc >f  0 l@ jmp  f> f>
+  2 lda.#  5 l@ jmp
+previous
+-tools
+$fffe @ old-irq !
+: watch ( f -- )                         \ on or off
+  [ ' here 2 + c@ $A5 <>  ' here 3 + c@ 0<> or ] literal if drop exit then   \ (another Tali)
+  if watch-irq $fffe !  1 frame-irq  [ assembler-wordlist >order cli previous ]
+  else [ assembler-wordlist >order sei previous ]  0 frame-irq  old-irq @ $fffe ! then ;
+: -neo-min ( -- )   0 newest 36 + !  false watch  -neo-min ;
 more-nc @ nc-limit !
 cr .( Neo6502 game API words loaded; remove with -neo-min) cr

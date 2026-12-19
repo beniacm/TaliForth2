@@ -1,5 +1,4 @@
 \ syntax.fs - colours for Forth in the editor of edit.fs.
-\     fload edit.fs  fload syntax.fs
 \ Comments after \ are lavender, those in ( ) dark green, text after s" ."
 \ and the like yellow, numbers orange, if else then begin do loop and
 \ the like blue,  : ; variable constant create  and the like red and the
@@ -7,9 +6,8 @@
 \ first column on the screen: a comment in brackets that goes over
 \ several lines is coloured in its first line only, and so is one that
 \ starts left of the screen when the text is moved sideways.
-\ Takes 1 KB.  Remove with -syntax (or, with the editor, -edit).
+\ Takes 1 KB; edit.fs loads it.
 
-marker -syntax
 decimal
 variable syn-nc   nc-limit @ syn-nc !   0 nc-limit !
 edit-wl >order  edit-wl set-current
@@ -116,7 +114,4 @@ previous
 ' inks is row-inks
 
 previous  forth-wordlist set-current
-: -syntax ( -- )   [ edit-wl >order ] ['] drop is row-inks [ previous ]
-  -syntax ;
 syn-nc @ nc-limit !
-cr .( Colours loaded for the editor) cr

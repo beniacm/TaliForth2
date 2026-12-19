@@ -86,10 +86,10 @@ create objs #objs 16 * allot   objs #objs 16 * erase
   \ or an address led outside the memory
 : layers-on ( mode -- )
   hr 96 erase  hr c!  objs hr 8 + !  $FF hr 16 + c!
-  -1 hr 6 + !  480 split!  hr hr-set drop ;
+  -1 hr 6 + !  480 split!  hr hr-set drop  true away ! ;
 : lores9 ( -- )   9 layers-on ;
 : hires8 ( -- )   8 layers-on ;
-: layers-off ( -- )   0 hr c!  0 hr-set drop  palette-reset  page ;
+: layers-off ( -- )   0 hr c!  0 hr-set drop  palette-reset  false away !  page ;
 
 layers-nc @ nc-limit !
 cr .( Layers loaded; remove with -layers) cr

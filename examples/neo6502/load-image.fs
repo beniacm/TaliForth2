@@ -29,6 +29,6 @@ variable %lnc   nc-limit @ %lnc !   0 nc-limit !
   dup 36 + @ $4D49 <>  over 38 + @ here <> or
   over 42 + @ kernel-id <> or  over dup 40 + @ <> or
   if drop ." This image was made on another start-up" cr exit then
-  dup newest 2 - 36 move  here - allot
+  dup newest 2 - 36 move  here!
   ." Image loaded: " unused u. ." bytes free" cr ;
 %lnc @ nc-limit !

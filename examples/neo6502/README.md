@@ -27,14 +27,16 @@ USB port. The examples:
 | `hires.fs`  | 80x60 text at 640x480: screen mode 7                         |
 | `hrsplit.fs` | a split screen in mode 7, with the raster interrupt         |
 | `m8board.fs`, `m9board.fs` | test screens for modes 8 and 9 on the board    |
-| `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it |
+| `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it; an overlay |
 | `pixels.fs` | its picture editor, for the pictures in a source file        |
 | `syntax.fs` | colours for Forth in the editor                              |
 | `opt.fs`    | `opt:` instead of `:` compiles a word to fast 65C02 code: an optimizing compiler as a load-time tool |
 | `opt-bench.fs` | the same words compiled by `:` and by `opt:`, timed            |
 | `game-bench.fs`, `stars-bench.fs`, `quarry-bench.fs` | what a frame of the game words and of the two games costs |
 | `neo-min.fs` | the few API words of `neo-more.fs` that a game needs, tools and overlays |
-| `ovlmake.fs`, `overlays.fs` | make an overlay; make all of them (see "Overlays")  |
+| `ovlmake.fs`, `overlays.fs` | make an overlay; make those that are missing (see "Overlays") |
+| `new.fs`, `skel.fs` | `new name` writes `name.fs`, a small game to start from |
+| `dev-make.fs` | compiles the game words and saves them as the image `dev.img` |
 | `see.fs`    | `see` with a disassembler, written in Forth, as an overlay   |
 | `load-image.fs`, `save-image.fs` | save what is compiled as a file and load it again in a moment |
 | `con80.fs`  | Forth's console with 80 x 60 characters                      |
@@ -46,7 +48,7 @@ USB port. The examples:
 | `padtest.fs` | shows what the Neo6502 sees of USB game controllers         |
 | `ESP32-WIFI.md` | setting up an ESP32 board as the WiFi adapter          |
 | `autoexec.fs` | an example start-up file: loads `wifi.fs`, `remote.fs` and `neo-more.fs` |
-| `autoexec-dev.fs` | a start-up file for making a game: `neo-min.fs`, `con80.fs`, `wifi.fs`, `remote.fs` |
+| `autoexec-dev.fs` | a start-up file for making a game: `neo-min.fs`, `con80.fs`, the overlays, the game words, `wifi.fs`, `remote.fs` |
 
 ## What you need
 
@@ -513,28 +515,57 @@ a copy past the end gives an error instead).
 With the beniacm firmware that has the screen modes 7, 8 and 9, a game
 can be written, drawn, built and played on the Neo6502 itself.
 
+Copy `autoexec-dev.fs` to the storage as `autoexec.fs` (and the lean
+Tali as `autoexec.neo`). The first start takes two minutes: it compiles
+the tools into overlays and the game words into an image. Every later
+start takes a minute, with WiFi. Then:
+
 ```
--neo-more                    \ if autoexec.fs loaded it
-fload neo-min.fs  fload edit.fs  fload pixels.fs  fload syntax.fs
-fload layers.fs  fload game.fs  fload sound.fs
-fload stars-art.fs  fload stars-big.fs   \ how the shooter looks and sounds
-edit stars.fs                \ Ctrl+E runs a line; Esc R: save, leave, load it
+new ball                     \ writes ball.fs: a ball that bounces, the pad steers it
+edit                         \ the editor, on that file
+                             \ Esc R there: saves, builds and runs it
+edit                         \ after the game: back at the line
+run                          \ or build and run it again without the editor
+```
+
+`run name.fs` loads a file after it has taken the program out that the
+same file left the last time (the word `-name`, when the file begins
+with `marker -name`), and `run` alone does it for the last file. Three
+things keep a mistake from being the end of the session:
+
+- When Forth writes something while a game has the screen (an error,
+  the prompt), the console takes the screen back first.
+- Ctrl+C stops a game: `frame` asks for it. Your own loop can do the
+  same with `?break`.
+- `:` looks at the memory first, and says "Memory full" with less than
+  1 KB left, instead of compiling over the end.
+
+`true watch` does the last two for everything, a `begin again` too: the
+firmware then interrupts the 6502 at every frame, and the handler looks
+for Ctrl+C and at the memory. `false watch` switches it off.
+
+The shooter:
+
+```
+fload stars-art.fs  fload stars-big.fs   \ how it looks and sounds
+run stars.fs
 stars
 fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
 
-What fits: Tali has 38.1 KB for all of it, the lean build 43.0 KB. The
-start-up files of `autoexec-dev.fs` (`neo-min.fs`, the 80 column
-console, WiFi and the remote console) take 12.0 KB, the editor 10.7 KB,
-its colours 1 KB, the picture editor 3.1 KB, `layers.fs`, `game.fs` and
-`sound.fs` 7.7 KB, the shooter 8.8 KB and 1 KB while it runs. So on the
-lean build the editor with its colours, the game words and the whole
-shooter are in memory together, also with WiFi and the remote console
-(1.7 KB are left; the picture editor is then loaded instead of the
-game, not with it). Without the editor 13.5 KB are left. What is used
-now and then (`see`, `fetch`, saving and loading an image, the
-optimizing compiler) is not in that sum: it comes from a file for as
-long as it is used (see "Overlays").
+What fits: Tali has 38.1 KB for all of it, the lean build 43.0 KB. After
+the start-up of `autoexec-dev.fs` 21.1 KB are free: `neo-min.fs` and the
+80 column console take 5.0 KB, `layers.fs`, `game.fs` and `sound.fs`
+7.9 KB, WiFi and the remote console 8.9 KB. `-wifi` gives those back
+(the two come last for that), so without them 30.1 KB are free. The
+shooter takes 8.8 KB and 1 KB while it runs. The editor is not in that
+sum: with its colours and its picture editor it is one overlay of 14.3
+KB that is in memory only while it is on the screen, so a program is
+built and run with all the memory, and a program that is to stay loaded
+beside the editor (to run single lines of it) has 6.8 KB, or 15.8 KB
+without WiFi. `see`, `fetch`, saving and loading an image, `new` and the
+optimizing compiler come from their files in the same way (see
+"Overlays").
 
 **Words that are needed only while a file loads do not stay.** The
 compiler that the fast words of `game.fs` are made with (10.4 KB) and
@@ -571,9 +602,11 @@ And a word that Forth does not know is looked for as such a file before
 it is called an error: `see my-word` with nothing loaded brings in
 `see.ovl`, runs `see` and takes it out again; `opt: name ... ;` brings in
 `opt.ovl`, which stays until `-tools`, as a definition has begun. So
-`see`, `fetch name`, `load-image name`, `save-image name` and `opt:`
-are there when they are typed and cost no memory otherwise.
-`fload overlays.fs` makes these five once (half a minute).
+`see`, `fetch name`, `load-image name`, `save-image name`, `opt:`,
+`edit` and `new` are there when they are typed and cost no memory
+otherwise. `need name` makes `name.ovl` if there is none:
+`overlays.fs` is a list of such lines, and the start-up file loads it
+(a minute and a half the first time, the editor being most of it).
 
 What to know:
 
@@ -590,10 +623,16 @@ What to know:
 - It fits the Tali and the words below it that it was made with, and the
   text it was made from: after another Tali, other start-up files or a
   changed `name.fs` it is made again by itself, which needs `ovlmake.fs`
-  on the storage. One made right after the start-up files fits whatever
-  is loaded later.
+  on the storage. One made at `image0`, as the start-up file does, fits
+  whatever is loaded later. After another Tali or a change to
+  `neo-min.fs` or `con80.fs` delete the `.ovl` files and `dev.img`
+  (`s" see.ovl" file-delete .`): the next start makes them again.
 - With too little memory left it says "No room for name" and the word
-  stays unknown.
+  stays unknown. The editor keeps the place while it is on the screen:
+  no other overlay comes in then. In both cases `opt:` compiles as `:`
+  does, so a file still loads, with slower words.
+- `marker` takes the tools out before it makes its word: what a marker
+  keeps of the word list must not have tools in it.
 - The files are looked for in the current directory (as `fload` does):
   after `cd` into another one the overlays there are used, or none.
 
@@ -663,24 +702,25 @@ s" opt:" find-name 0=  s" : opt: : ;" rot and evaluate    \ without it: plain
 ```
 
 **Saving what is compiled** (`save-image`, `load-image`): compiling the
-editor and the game words from their text takes half a minute, loading
-them as an image 3 seconds.
+game words from their text takes 13 seconds, loading them as an image 3.
 
 ```
-create image0                \ once, as the last line of autoexec.fs (see autoexec-dev.fs)
-fload layers.fs  fload game.fs  fload sound.fs  fload edit.fs  fload syntax.fs
+create image0                \ in autoexec.fs, after what is always loaded
+fload layers.fs  fload game.fs  fload sound.fs
 save-image dev               \ writes dev.img
 load-image dev               \ after the next start, instead of the floads
 ```
+
+`autoexec-dev.fs` does this by itself: it loads `dev.img`, and when
+there is none it loads `dev-make.fs`, which compiles the three files
+and saves the image. After a change to one of them delete `dev.img`.
 
 An image is the memory from `image0` to `here`, with the heads of the
 word lists. It fits only the same Tali with the same words before
 `image0` and nothing loaded after it yet, and `load-image` says so when
 it does not; make it again then. What a file put into the graphics RAM
 is not in it, so the art files of a game are loaded after it, as text.
-The two words are overlays (`load-image.fs`, `save-image.fs`). `game.fs`
-comes before the editor in that row: it needs the optimizing compiler
-while it loads, and with the editor in memory there is no room for both.
+The two words are overlays (`load-image.fs`, `save-image.fs`).
 
 **The shooter** (`stars.fs`) is the example for all of it. A stage is a
 number of waves of saucers, darts and (from stage 2) bombers that cross
@@ -796,7 +836,9 @@ colours. `16 tile: 5` (or `8 tile: 5`) is the same for tile 5 of a layer.
 **The editor** (`edit.fs`) is a small IDE: `edit name.fs` shows the
 file in the upper 49 rows of an 80x60 screen (screen mode 8: the screen
 is in the video RAM) and Forth's console in the 10 rows below. `edit`
-alone goes back to the last file and line. The arrows, Home, End, Page
+alone goes back to the last file and line. It is an overlay: it comes
+into the top of the memory when `edit` is typed (half a second) and
+leaves it when the editor is left. The arrows, Home, End, Page
 Up and Down, Backspace, Delete, Enter (keeps the indent), Tab and Ctrl+K
 (removes a line) do what they say. What you write can be run without
 leaving:
@@ -806,7 +848,7 @@ leaving:
 | Ctrl+E or Esc E | runs the line the cursor is in, and goes to the next |
 | Esc B | runs the block: the lines around the cursor up to the empty lines (a definition, a table) |
 | Esc C | the console: type Forth there; Esc comes back to the text |
-| Esc R | saves, leaves, takes the old program out and loads the file |
+| Esc R | saves, leaves, takes the old program out and loads the file: it types `run` for you |
 | Esc W | goes to where the file first has the word under the cursor (where it is made) |
 | Esc S, X, Q | save; save and leave; leave |
 | Esc G, F, N | go to a line; find; find the next |
@@ -823,27 +865,25 @@ it gets the keys it asks for, and the editor is back when it ends.
 The text is not in Tali's memory: it is in the video RAM, after the
 screen, read through a window of 512 bytes and moved by the blitter. A
 file can be up to 64000 bytes, whatever is loaded, and the editor itself
-takes 10.7 KB (the picture editor 3 KB more). A program that takes the
+takes 14.3 KB while it is on. A program that takes the
 screen takes the video RAM, and the text with it. So the file is saved
 by itself, if it has changed, before anything is run from it (a line, a
 block, the console, the picture editor), and is read again when the
-editor's screen comes back: half a second for 23 KB. Load the editor
-before your program, and let the program start with `marker -name` (for
-`name.fs`): Esc R then takes the old program out before it loads the
-file. The status row shows the size of the text and what is left of
-Tali's memory.
+editor's screen comes back: half a second for 23 KB. Let a program
+start with `marker -name` (for `name.fs`): Esc R then takes the old
+program out before it loads the file, and the file is built with the
+editor out of the memory. The status row shows the size of the text and
+what is left of Tali's memory beside the editor.
 
-**Colours** (`syntax.fs`, loaded after `edit.fs`, 1 KB): comments are
+**Colours** (`syntax.fs`, a part of the editor's overlay, 1 KB): comments are
 lavender or, in brackets, dark green, texts yellow, numbers orange,
 `if else then begin do loop` and the like blue, `: ; variable constant
 create` and the like red, and the name that is being defined white. A
 row is taken by itself: a bracket comment that runs over several lines
 is coloured in its first line only. Colouring takes about a
-thousandth of a second for a row. `-syntax` removes it. With WiFi, the
-remote console, the editor, the tools and the whole shooter in memory
-there is no room for it.
+thousandth of a second for a row.
 
-**The picture editor** (`pixels.fs`): with the cursor in or above a
+**The picture editor** (`pixels.fs`, in the same overlay): with the cursor in or above a
 picture, Esc P shows it large, in the colours of the `inks:` above it,
 with its real size beside it. The arrows move, `0`-`9` `a`-`f` paint and
 go right, `.` makes a hole, Space paints the last colour again, Tab takes
@@ -851,6 +891,13 @@ the colour under the cursor, Esc goes back to the text, where the rows
 have changed. It needs 2.4 KB of free memory while it is open.
 
 ## Notes
+
+- `fload` can be nested 6 files deep (kernels before 19 December 2026:
+  3), which the start-up file needs while it makes the editor's overlay.
+- `remote.fs` defines every marker that is older than itself again, so
+  that it switches the remote console off before the words go: `-game`
+  typed with WiFi loaded after the game words takes WiFi and the remote
+  console out too, and says nothing more to the PC.
 
 - The kernel asks before it calls a word unknown: when the cell at
   `useraddr @ 46 +` holds the xt of a word `( c-addr u -- c-addr u false

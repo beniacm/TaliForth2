@@ -14,7 +14,8 @@
 \ A program that draws on the 320x240 screen needs  con53  first (or it
 \ sets  lores?  of neo-min.fs while it draws, as pixels.fs does).  One
 \ that takes another screen mode (a game, the editor) gives the screen
-\ back with  page : if you ever see nothing, type  page .
+\ back with  page ; when it stops with an error instead, the console takes
+\ the screen back by itself as soon as Forth writes something.
 \ Remove with -con80: it takes along what was loaded after it.
 
 marker -con80
@@ -52,6 +53,9 @@ previous
   c-y @ 59 < if 0 c-y @ 1+ c-at exit then
   80 $80 0 $80 4720 blit drop  bl 4720 1 c-rows  0 59 c-at ;
 : c-emit ( c -- )
+  away @ if                              \ a game had the screen: back
+    false away !  palette-reset  c-regs c@ if c-on else 0 c-set drop then
+  then
   c-regs c@ 0=  lores? @ or if c-pass exit then
   dup 10 = over 13 = or if drop c-nl exit then
   dup 8 = if drop c-x @ 1- 0 max c-y @ c-at exit then

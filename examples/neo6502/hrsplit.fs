@@ -37,4 +37,5 @@ variable old-irq
 : split-on ( -- )   $fffe @ old-irq !  split-irq $fffe !
   -1 hr-line  1 frame-irq  irqs-on ;
 : split-off ( -- )   0 frame-irq  irqs-off  old-irq @ $fffe !
-  -1 hr-line  hr-attr hr-regs 5 + ! ;
+  -1 hr-line  hr-attr hr-regs 5 + !
+  s" true watch"  s" watch" find-name 0<> and  evaluate ;   \ neo-min's again

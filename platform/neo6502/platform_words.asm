@@ -7,7 +7,7 @@
 ; endings are accepted; lines are cut at 255 characters.  A file that
 ; cannot be opened prints "can't open".  Loading stops at the first error
 ; (the next FLOAD typed at the keyboard closes the file).  A file may
-; FLOAD others, 3 files deep (on file channels 1-3); the rest of the line
+; FLOAD others, 6 files deep (on file channels 1-6); the rest of the line
 ; after such an FLOAD is skipped, because the line buffer was reused.
 ;
 ; The firmware API: wait until the command byte at $FF00 is zero, store
@@ -55,7 +55,7 @@ _name:
                 bra _name
 _open:
                 lda fload_depth         ; one more file: its channel number
-                cmp #3
+                cmp #6
                 bcs _too_deep
                 inc fload_depth
                 jsr fload_channel       ; File Open: channel, name, mode 0
@@ -170,7 +170,7 @@ fload_channel:
                 rts
 
 s_cant_open:    .shift "can't open"
-s_too_deep:     .shift "fload: 3 deep"
+s_too_deep:     .shift "fload: 6 deep"
 .cerror (>s_cant_open) != (>s_too_deep), "FLOAD messages cross a page"
 
 z_fload:

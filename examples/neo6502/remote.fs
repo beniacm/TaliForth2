@@ -149,11 +149,29 @@ previous
 
 \ Removing these words while they are in use would stop Forth: the
 \ markers before this file switch the remote console off first.
-: -remote ( -- )   remote-off -remote-words ;
-: -wifi ( -- )   remote-off -wifi ;
-: ?wrap ( nt | 0 -- )
-  if s" : -neo-more ( -- )   remote-off -neo-more ;" evaluate then ;
-s" -neo-more" find-name ?wrap
+\ Game words that were loaded before this file (game.fs) get the PC's
+\ controller through their  pad-extra .
+: rem-bits ( -- bits )   rem-on @ if rem-poll rem-pad @ else 0 then ;
+: extra ( -- a | 0 )   s" pad-extra" find-name dup if name>int execute then ;
+: extra! ( x -- )   extra ?dup if ! else drop then ;
+' rem-bits extra!
+: rem-out ( -- )   remote-off  0 extra! ;
+: -remote ( -- )   rem-out -remote-words ;
+variable w#
+: +w ( c-addr u -- )   tuck  pad w# @ +  swap move  w# +! ;
+: wrap ( c-addr u -- )                   \ : -x rem-out -x ;
+  0 w# !  s" : " +w  2dup +w  s"  rem-out " +w  +w  s"  ;" +w
+  pad w# @ evaluate ;
+: older ( nt -- nt' )                    \ the word before it in the list
+  dup c@ 1 and if 2 + @ exit then
+  dup 2 + c@  over 255 and over > 0= if 256 - then  swap $FF00 and + ;
+: wrap-all ( nt -- )                     \ the markers from this word down
+  begin dup 0<>  over here u< and while
+    dup name>int  dup c@ $20 =  swap 1+ @ [ ' -remote-words 1+ @ ] literal =  and
+    if dup name>string wrap then
+    older
+  repeat drop ;
+s" -remote-words" find-name older wrap-all
 
 rem-nc @ nc-limit !
 load-pc

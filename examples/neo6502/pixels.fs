@@ -1,13 +1,13 @@
 \ pixels.fs - the picture editor of edit.fs: pictures that are written in
 \ a source file as rows of digits (game.fs: picture: and tile:) are shown
-\ large and changed with the keyboard.     fload edit.fs  fload pixels.fs
+\ large and changed with the keyboard.  edit.fs loads it.
 \ In the editor, with the cursor in or above a picture: Esc P.  Then the
 \ arrows move, 0-9 a-f paint that colour and go right, . makes a hole,
 \ Space paints the last colour again, Tab takes the colour under the
 \ cursor, Enter starts the next row, Esc goes back to the text, where the
 \ rows have changed.  The colours are those of the nearest  inks:  above
 \ the picture.  The text is saved first, if it has changed: the graphics
-\ screen takes the video RAM, where the text is.  Goes away with -edit.
+\ screen takes the video RAM, where the text is.
 
 decimal
 variable px-nc   nc-limit @ px-nc !   0 nc-limit !
@@ -116,11 +116,12 @@ create inkv 48 allot   variable #inks    \ its colours: 3 bytes for each ink
   drop ;
 : pixels-edit ( -- )
   find-pic 0= if exit then
-  unused 2400 u< if s" No room: the picture editor needs 2400 bytes" say
+  room 2400 u< if s" No room: the picture editor needs 2400 bytes" say
     key drop exit then
   safe 0= if key drop exit then          \ the text is read again afterwards
   find-inks  pstart @ pbuf plen @ text>  false pdirty !
-  true lores? !  screen-off  set-inks
+  screen-off  true lores? !  0 scr-set drop  12 emit  set-inks   \ the Neo's
+                                         \ own screen, also under con80.fs
   224 pw @ ph @ max / 14 min zoom !  0 px !  0 py !  1 pink !
   ph @ 0 do  pw @ 0 do  i j show-cell  loop loop
   16 0 do i swatch loop
@@ -134,4 +135,3 @@ create inkv 48 allot   variable #inks    \ its colours: 3 bytes for each ink
 
 previous  forth-wordlist set-current
 px-nc @ nc-limit !
-cr .( Picture editor loaded: Esc P in the editor) cr
