@@ -50,7 +50,7 @@ compile_nt_comma:  ; ( nt -- )
         jsr w_dup                       ; ( nt nt )
         jsr w_name_to_int               ; ( nt xt )
         jsr w_swap                      ; ( xt nt )
-        bra compile_comma_common
+        bra compile_comma_phrase
 
 
 ; ## COMPILE_COMMA ( xt -- ) "Compile xt"
@@ -86,6 +86,10 @@ w_compile_comma:
                 ; Without an NT we don't know flags or size so must compile as a JSR
                 beq cmpl_call_nos
 
+compile_comma_phrase:
+.if TALI_OPTION_PHRASE
+                jmp ph_compile          ; which comes back to compile_comma_common
+.endif
 compile_comma_common:
                 ; Otherwise investigate the NT to decide how to proceed
                 lda (0,x)               ; stash status flags byte

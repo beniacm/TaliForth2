@@ -253,6 +253,14 @@ compile_hook_offset:    .word 0
 ; useraddr @ 46 +
 missing_hook_offset:    .word 0
 
+.if TALI_OPTION_PHRASE
+; Phrase optimizer (neo6502 fork, words/phrase.asm): the last number
+; compiled inline: where its code starts, its value, where it ends.
+ph_start_offset:        .word 0
+ph_val_offset:          .word 0
+ph_end_offset:          .word 0
+.endif
+
 .if "block" in TALI_OPTIONAL_WORDS
 ; Block buffer variables
 

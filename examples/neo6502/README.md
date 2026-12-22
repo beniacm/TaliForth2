@@ -706,6 +706,36 @@ overlay opt
 s" opt:" find-name 0=  s" : opt: : ;" rot and evaluate    \ without it: plain
 ```
 
+**What the kernel's compiler does by itself** (kernels from 22 December
+2026). A number in a word compiled as calls (`0 nc-limit !`, as the game
+files do) is a call of a short routine that only fetches it, about 60
+cycles where Tali's general one took about 220: the shooter's words are
+a fifth faster, at the same size. With Tali's inlining (`nc-limit` 10 or
+more, the default 20) `:` looks back at what it has just compiled: a
+number, a constant, a variable or a `create`d name followed by one of
+`@ ! c@ c! +! + - and or xor =` becomes one piece of code that works on
+the memory or the number itself, as `opt:` does for these:
+
+```
+: tick  x @ 5 + y !  1 x +! ;       \ 2.8 times as fast as before, 20 % shorter
+```
+
+In the c65 simulator, 1000 times round a loop (cycles, bytes of the word):
+
+| loop body | before | now |
+|---|---|---|
+| `x @ 5 + y !  1 x +!` | 324207, 144 | 117208, 120 |
+| `i 255 and tbl + c@ 1+  i 255 and tbl + c!` | 458207, 217 | 248207, 175 |
+| `x @ 15 and 3 or y !  x @ 1+ x !` | 441223, 197 | 156227, 137 |
+| a game actor: 3 variables moved and tested | 853834, 393 | 465834, 315 |
+| the same with `0 nc-limit !` | 1857565, 136 | 1440950, 136 |
+
+`opt:` still does much more (comparisons with `if`, bytes, tables). The
+compiler forgets the number when an immediate word runs between it and
+the operator (`5 [ ... ] +` stays as it was), and it does nothing while
+a compile hook is set (`opt:`). Constants and variables count only when
+they were defined with `nc-limit` 10 or more.
+
 **Saving what is compiled** (`save-image`, `load-image`): compiling the
 game words from their text takes 13 seconds, loading them as an image 3.
 
@@ -1222,6 +1252,9 @@ before a commit, so that the newest checksums are those of the commit.
   word lists, before it tries it as a number (not while compiling).
   True means that the word has been dealt with. `neo-min.fs` loads
   overlays with it.
+- The kernel's phrase optimizer keeps what it needs in the user page
+  after the two hooks: where the last number compiled starts
+  (`useraddr @ 48 +`), its value (50) and where it ends (52).
 - The kernel has a compile hook for `opt.fs`: when the cell at
   `useraddr @ 44 +` holds the xt of a word `( x what -- )`, the compiler's
   loop hands every number (what 0), double number (2) and word (1, with

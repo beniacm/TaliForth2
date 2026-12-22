@@ -37,6 +37,10 @@ TALI_OPTION_HISTORY_NEXT :?= 0          ; like ctrl-n
 TALI_OPTION_HISTORY_BS :?= 0
 TALI_OPTION_ACCEPT_NO_CTRL :?= 0
 
+; Phrase optimizer: COMPILE, joins a number, constant or variable with
+; the word after it (x @  5 +  tbl + ...), see words/phrase.asm
+TALI_OPTION_PHRASE :?= 1
+
 ; Fast numbers in small code: jsr lit_word .word n instead of the general
 ; push_inline_literal (words/phrase.asm)
 TALI_OPTION_FASTLIT :?= 1
@@ -800,6 +804,9 @@ _interpret:
                 ; xt directly, we have to fool around with the Return Stack
                 ; instead, which is actually slightly slower
                 jsr w_name_to_int      ; ( nt - xt )
+.if TALI_OPTION_PHRASE
+                jsr ph_forget          ; it may take HERE: forget the number
+.endif
                 jsr w_execute
 
                 ; That's quite enough for this word, let's get the next one

@@ -2928,6 +2928,9 @@ xt_literal:
 
 
 w_literal:
+.if TALI_OPTION_PHRASE
+                jsr ph_lit_start                ; where it starts (words/phrase.asm)
+.endif
                 lda 1,x                         ; is it a byte value?
                 bne literal_as_word
 
@@ -2997,6 +3000,9 @@ literal_compile_cmpl_byte:
                 lda 0,x
                 sta (cp),y                      ; poke LSB into `lda #<LSB>`
                 inc cp+1                        ; reset HERE
+.if TALI_OPTION_PHRASE
+                jsr ph_end_here                 ; it ends here (words/phrase.asm)
+.endif
 
                 inx                             ; drop the literal
                 inx
