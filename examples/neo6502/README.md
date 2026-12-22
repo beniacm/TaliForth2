@@ -1194,9 +1194,11 @@ of each version it has had in git. Then for each file:
 - none of the versions (changed on the Neo): left as it is,
   `kept, changed here`.
 
-Files that are not in the list (your own) are not looked at. When a
-`.fs` file is fetched its overlay goes (it is made again when used), and
-when a file of the words in `dev.img` is (`neo-min.fs`, `con80.fs`,
+Files that are not in the list (your own) are not looked at. The
+overlay of a `.fs` file that was fetched is made again when it is next
+used; if the new file has the same size as the old one, which the
+overlay would not notice, the `.ovl` is deleted and `need name` makes it
+again. When a file of the words in `dev.img` is (`neo-min.fs`, `con80.fs`,
 `layers.fs`, `game.fs`, `sound.fs`, `dev-make.fs`), `dev.img` goes and is
 made again at the next start. A start-up file (`neo-min.fs`, `wifi.fs`
 ...) counts from the next start: `name.old` is the way back. Summing the

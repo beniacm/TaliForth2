@@ -10,9 +10,11 @@
 \     (help.txt.old) and fetched
 \   - one that is here as no version (changed here) stays as it is:
 \     "kept, changed here"
-\ Files that are not in the list are not looked at.  A changed .fs takes
-\ its overlay (.ovl) with it, and a change to the words in dev.img takes
-\ dev.img (both are made again).  neo-min.fs and the other files of the
+\ Files that are not in the list are not looked at.  An overlay of a .fs
+\ that changed is made again when it is used next; when the size stayed
+\ the same (which the overlay would not see) the .ovl is deleted, and
+\ need name  makes it again.  A change to the words in dev.img takes
+\ dev.img (made again at the next start).  neo-min.fs and the other files of the
 \ start-up count from the next start: until then  name.old  is the way back.
 decimal
 s" get-as" find-name 0=  s" fload fetch.fs" rot and  evaluate
@@ -59,7 +61,8 @@ variable u-dev   variable u-new          \ dev.img goes; how many fetched
 : u-get ( -- f )                         \ fetch it; true: done
   u-name count type space
   u-name count server+  u-name count get-as
-  dup if 1 u-new +!  u-dev?  u-ovl then ;
+  dup if 1 u-new +!  u-dev? then ;
+: u-size ( c-addr u -- d )   file-stat 2drop ;
 : u-file ( c-addr u -- )                 \ one line: name and checksums
   u-word 46 min dup u-name c!  u-name 1+ swap move
   u-name c@ 0= if 2drop exit then
@@ -69,7 +72,8 @@ variable u-dev   variable u-new          \ dev.img goes; how many fetched
     u-word u-hex 2r@ u-d= if                     \ an older version
       2r> 2drop 2drop
       s" .old" u-cat 2dup file-delete drop  u-name count 2swap file-rename drop
-      u-get 0= if u-old count u-name count file-rename drop then  exit
+      u-get 0= if u-old count u-name count file-rename drop exit then
+      u-name count u-size  u-old count u-size u-d= if u-ovl then  exit
     then
   repeat 2drop 2r> 2drop  u-name count type ."  kept, changed here" cr ;
 : update ( -- )
