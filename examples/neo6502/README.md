@@ -887,6 +887,7 @@ moved. What you write can be run without leaving:
 | Esc R | saves, leaves, takes the old program out and loads the file: it types `run` for you |
 | Esc W | goes to where the file first has the word under the cursor (where it is made) |
 | Esc H | help for the word under the cursor (`help`, see Help below); a key comes back |
+| Esc L | where the word under the cursor is defined, in all the `.fs` files (`locate`, see Finding a word below); 1-9 opens the editor there |
 | Esc ? | the keys (`help edit`) |
 | Esc A | runs the file, saves it as an app and starts the app (`run`, `save-app`, `app`): it asks first; the app starts with the first word of the last line (`play` in files made by `new`) |
 | Esc S, X, Q | save; save and leave; leave |
@@ -1201,6 +1202,44 @@ captured over the remote console) with the index, both ways: on the
 board with the development start-up all 697 words but `image0` (made by
 the start-up file) and `watch-tools` (a marker) have an entry, and
 every entry of what the start-up loads is a word there.
+
+## Finding a word in the files
+
+```
+locate frame        the lines of the .fs files here that define  frame
+where shield        the lines that use  shield  (comments left out)
+```
+
+Both read every `.fs` file in the current directory of the storage and
+list the lines with file and line number:
+
+```
+1) game.fs 182: : frame ( -- )
+2) city.fs 101: : frame ( -- )
+1-2: open it in the editor, other key: no
+```
+
+A key `1`-`9` then opens the editor at that line (`edit` is put on the
+console line for you), any other key goes back. A definition is a line
+where the name follows `:`, `variable`, `constant`, `create`, `value`,
+`defer`, `2variable`, `2constant`, `2value`, `marker` or any defining
+word whose name ends in a colon (`opt:`, `inks:`, `api:`).
+Names are matched as they are written in the files (lower case; what
+you type is made lower case), as whole words, and not inside `\`
+comments. A long list waits when the screen is full: any key goes on,
+`q` stops. In the editor, Esc L does `locate` for the word under the
+cursor.
+
+`locate.fs` is an overlay, like `help`: `locate.ovl` and `where.ovl`
+(from `where.fs`, which loads `locate.fs`) are 3.4 KB each and are in
+memory only while they run; they need 1.5 KB more for their buffers
+above HERE (2 KB free in all, or they say so). They are made once with
+`need locate  need where` (the start-up's `overlays.fs` has these lines;
+on a stick with an older `overlays.fs`, type them once). The files are read
+1 KB at a time and scanned by a few bytes of 65C02 code (13 cycles a
+byte; SEARCH would take ten times as long): a name that is nowhere in
+the 56 files (340 KB) of the development set takes 1.5 s on the
+emulator.
 
 ## Keeping the files up to date
 

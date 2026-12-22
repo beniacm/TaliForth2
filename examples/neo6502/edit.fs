@@ -22,6 +22,7 @@
 \     lines up to empty ones)   C the console: Forth there, Esc is back
 \   S save  Q leave  F find  N next  W where the file first has the word
 \   P paint the picture   H help for the word   ? these keys
+\   L where the word under the cursor is defined (locate.fs; 1-9 opens it)
 \   A run it, save it as an app and start that (asks first; the app
 \     starts with the last line's first word, as  play  in new files)
 \ After R  edit  is back at the line, or at the line that failed; the
@@ -444,6 +445,10 @@ create cmd 100 allot   variable cmd#
   s"  cr .( Any key: back to the editor) key drop edit" c+  cmd-go ;
 : help-word ( -- )   token 32 min dup 0= if 2drop exit then
   tuck hw swap text>  hw swap helpx ;
+: loc-cmd ( -- )                         \ locate the word under the cursor
+  token 32 min dup 0= if 2drop exit then
+  tuck hw swap text>  safe 0= if drop exit then
+  0 cmd# !  s" locate " c+  hw swap c+  cmd-go ;
 : skip-bl ( off -- off' )   begin dup tc@ bl = while 1+ repeat ;
 : word-at ( off -- off u )   dup begin dup tc@ bl > while 1+ repeat over - ;
 : start-word ( -- off u )                \ the first word of the last line
@@ -489,7 +494,8 @@ create cmds
   char E c, 0 c, ' run-line ,   char B c, 0 c, ' run-block ,
   char C c, 0 c, ' c-cmd ,      char F c, 1 c, ' seek ,
   char N c, 1 c, ' find-next ,  char W c, 0 c, ' where ,
-  char H c, 0 c, ' help-word ,  char A c, 0 c, ' as-app ,   0 c,
+  char H c, 0 c, ' help-word ,  char A c, 0 c, ' as-app ,
+  char L c, 0 c, ' loc-cmd ,    char l c, 1 c, ' no-cmd ,   0 c,
 : cmd? ( c -- xt stay true | false )
   cmds begin dup c@ while
     2dup c@ = if nip dup 2 + @ swap 1+ c@ true exit then  4 +

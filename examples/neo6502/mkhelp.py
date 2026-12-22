@@ -58,6 +58,7 @@ TOPICS = [
     (21, 'hires', 'hires.fs', 'all', 'fload hires.fs'),
     (22, 'app-basic', 'app-basic.fs', ['app-basic'], 'an overlay, it comes in when used'),
     (23, 'update', 'update.fs', ['update'], 'an overlay, it comes in when used'),
+    (24, 'locate', 'locate.fs', ['locate', 'where'], 'an overlay, it comes in when used'),
 ]
 NAMELEN = 18
 MAXTEXT = 14            # comment lines taken for a word

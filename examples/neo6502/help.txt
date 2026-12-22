@@ -3011,6 +3011,7 @@ And the editor's own (lower case too, where vi has no such key):
     lines up to empty ones)   C the console: Forth there, Esc is back
   S save  Q leave  F find  N next  W where the file first has the word
   P paint the picture   H help for the word   ? these keys
+  L where the word under the cursor is defined (locate.fs; 1-9 opens it)
   A run it, save it as an app and start that (asks first; the app
     starts with the last line's first word, as  play  in new files)
 After R  edit  is back at the line, or at the line that failed; the last error is in the status line.
@@ -3635,4 +3636,22 @@ It is an overlay (  need update  once makes update.ovl, with the words of fetch.
     "kept, changed here"
 Files that are not in the list are not looked at.  An overlay of a .fs that changed is made again when it is used next; when the size stayed the same (which the overlay would not see) the .ovl is deleted, and need name  makes it again.  A change to the words in dev.img takes dev.img (made again at the next start).  neo-min.fs and the other files of the start-up count from the next start: until then  name.old  is the way back.
 From update.fs: an overlay, it comes in when used.
+
+locate  ( "name" -- )
+locate.fs - where a word is defined and where it is used, read from the .fs files on the storage (the current directory):
+    locate name     the lines that define it ( : name  variable name
+                    create name  constant name  value name  opt: name
+                    and any other defining word that ends in a colon)
+    where name      the lines that use it (comments left out)
+Each line is shown with its file and number; a key 1-9 then opens the editor at that line (typed at the console: the word  edit  is added to the line for you), any other key does not.  In the editor Esc L does locate  for the word under the cursor. An overlay (locate.ovl, and where.ovl from where.fs): in memory only while it runs.  It needs about 1.5 KB free memory above HERE for its buffers.  A name is matched as written in the files (lower case).
+From locate.fs: an overlay, it comes in when used.
+
+where  ( "name" -- )
+locate.fs - where a word is defined and where it is used, read from the .fs files on the storage (the current directory):
+    locate name     the lines that define it ( : name  variable name
+                    create name  constant name  value name  opt: name
+                    and any other defining word that ends in a colon)
+    where name      the lines that use it (comments left out)
+Each line is shown with its file and number; a key 1-9 then opens the editor at that line (typed at the console: the word  edit  is added to the line for you), any other key does not.  In the editor Esc L does locate  for the word under the cursor. An overlay (locate.ovl, and where.ovl from where.fs): in memory only while it runs.  It needs about 1.5 KB free memory above HERE for its buffers.  A name is matched as written in the files (lower case).
+From locate.fs: an overlay, it comes in when used.
 

@@ -14,3 +14,5 @@ need save-app      \ 15.5 KB: made here, while there is room for it
 need app           \ app name: starts name.neo from Forth
 need app-basic     \ app-basic name: name.neo ends in BASIC
 need help          \ help name: help.txt and help.idx, read from the storage
+need locate        \ locate name, where name: in the .fs files here
+need where
