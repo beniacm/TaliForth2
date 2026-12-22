@@ -1,0 +1,3623 @@
+Help for Tali Forth 2 on the Neo6502, made by mkhelp.py from the sources.  The words of Tali itself: from Tali's glossary (docs/ch_glossary.adoc); Tali Forth 2 is in the public domain.
+
+!  ( n addr -- )
+Store TOS in memory.  (ANS core, in the kernel)
+
+#  ( ud -- ud )
+Add character to pictured output string.  (ANS core, in the kernel)
+Add one char to the beginning of the pictured output string.
+
+#>  ( d -- addr u )
+Finish pictured number conversion.  (ANS core, in the kernel)
+Finish conversion of pictured number string, putting address and length on the Data Stack.
+
+#s  ( d -- addr u )
+Completely convert pictured output.  (ANS core, in the kernel)
+Completely convert number for pictured numerical output.
+
+'  ( "name" -- xt )
+Return a word's execution token (xt).  (ANS core, in the kernel)
+
+(  ( -- )
+Discard input up to close paren ( comment ).  (ANS core, in the kernel)
+
+*  
+Neo6502, in the kernel (System).
+Command.
+
+*/  ( n1 n2 n3 -- n4 )
+n1 * n2 / n3 -->  n.  (ANS core, in the kernel)
+Multiply n1 by n2 and divide by n3, returning the result without a remainder. This is */MOD without the mod.
+
+*/mod  ( n1 n2 n3 -- n4 n5 )
+n1 * n2 / n3 --> n-mod n.  (ANS core, in the kernel)
+Multiply n1 by n2 producing the intermediate double-cell result d. Divide d by n3 producing the single-cell remainder n4 and the single-cell quotient n5.
+
++  ( n n -- n )
+Add TOS and NOS.  (ANS core, in the kernel)
+
++!  ( n addr -- )
+Add number to value at given address.  (ANS core, in the kernel)
+
++loop  ( -- )
+Finish loop construct.  (ANS core, in the kernel)
+
+,  ( n -- )
+Allot and store one cell in memory.  (ANS core, in the kernel)
+Store TOS at current place in memory.
+
+-  ( n n -- n )
+Subtract TOS from NOS.  (ANS core, in the kernel)
+
+-leading  ( addr1 u1 -- addr2 u2 )
+Remove leading whitespace.  (Tali String, in the kernel)
+Remove leading whitespace. This is the reverse of -TRAILING except that it removes any whitespace, not just BL
+
+-rot  ( a b c -- c a b )
+Rotate upwards.  (Gforth, in the kernel)
+
+-trailing  ( addr u1 -- addr u2 )
+Remove trailing spaces.  (ANS string, in the kernel)
+Remove trailing spaces.  Note this ANSI word only removes ASCII $20 not other whitespace like -LEADING.
+
+.  ( u -- )
+Print TOS.  (ANS core, in the kernel)
+
+."  ( "string" -- )
+Print string from compiled word.  (ANS core ext, in the kernel)
+Compile string that is printed during run time. ANS Forth wants this to be compile-only, even though everybody and their friend uses it for everything. We follow the book here, and recommend
+
+.(
+In the kernel (no text in the glossary).
+
+.r  ( n u -- )
+Print NOS as unsigned number with TOS width.  (ANS core ext, in the kernel)
+
+.s  ( -- )
+Print content of Data Stack.  (ANS tools, in the kernel)
+Print content of Data Stack non-distructively. We follow the format of Gforth and print the number of elements first in brackets, followed by the Data Stack content (if any).
+
+/  ( n1 n2 -- n )
+Divide NOS by TOS.  (ANS core, in the kernel)
+
+/mod  ( n1 n2 -- n3 n4 )
+Divide NOS by TOS with a remainder.  (ANS core, in the kernel)
+
+/string  ( addr u n -- addr u )
+Shorten string by n.  (ANS string, in the kernel)
+
+0  ( -- 0 )
+Push 0 to Data Stack.  (Tali Forth, in the kernel)
+The disassembler assumes that this routine does not use Y. Note that CASE, FALSE, and FORTH-WORDLIST use the same routine to place a 0 on the data stack.
+
+0<  ( n -- f )
+Return a TRUE flag if TOS negative.  (ANS core, in the kernel)
+
+0<>  ( m -- f )
+Return TRUE flag if not zero.  (ANS core ext, in the kernel)
+
+0=  ( n -- f )
+Check if TOS is zero.  (ANS core, in the kernel)
+
+0>  ( n -- f )
+Return a TRUE flag if TOS is positive.  (ANS core ext, in the kernel)
+
+1  ( -- n )
+Push the number 1 to the Data Stack.  (Tali Forth, in the kernel)
+This is also the code for EDITOR-WORDLIST
+
+1+  ( u -- u+1 )
+Increase TOS by one.  (ANS core, in the kernel)
+
+1-  ( u -- u-1 )
+Decrease TOS by one.  (ANS core, in the kernel)
+
+2  ( -- u )
+Push the number 2 to stack.  (Tali Forth, in the kernel)
+
+2!  ( n1 n2 addr -- )
+Store two numbers at given address.  (ANS core, in the kernel)
+Stores so n2 goes to addr and n1 to the next consecutive cell. Is equivalent to  SWAP OVER ! CELL+ !
+
+2*  ( n -- n )
+Multiply TOS by two.  (ANS core, in the kernel)
+
+2/  ( n -- n )
+Divide TOS by two.  (ANS core, in the kernel)
+
+2>r  ( n1 n2 -- )
+(R: -- n1 n2 "Push top two entries to Return Stack.  (ANS core ext, in the kernel)
+Push top two entries to Return Stack.
+
+2@  ( addr -- n1 n2 )
+Fetch the cell pair n1 n2 stored at addr.  (ANS core, in the kernel)
+Note n2 stored at addr and n1 in the next cell -- in our case, the next two bytes. This is equvalent to  DUP CELL+ @ SWAP @
+
+2constant  (C: d "name" -- )
+( -- d) "Create a constant for a double word.  (ANS double, in the kernel)
+
+2drop  ( n n -- )
+Drop TOS and NOS.  (ANS core, in the kernel)
+
+2dup  ( a b -- a b a b )
+Duplicate first two stack elements.  (ANS core, in the kernel)
+
+2literal  (C: d -- )
+( -- d) "Compile a literal double word.  (ANS double, in the kernel)
+
+2over  ( d1 d2 -- d1 d2 d1 )
+Copy double word NOS to TOS.  (ANS core, in the kernel)
+
+2r>  ( -- n1 n2 )
+(R: n1 n2 -- ) "Pull two cells from Return Stack.  (ANS core ext, in the kernel)
+Pull top two entries from Return Stack.
+
+2r@  ( -- n n )
+Copy top two entries from Return Stack.  (ANS core ext, in the kernel)
+
+2swap  ( n1 n2 n3 n4 -- n3 n4 n1 n1 )
+Exchange two double words.  (ANS core, in the kernel)
+
+2variable  ( "name" -- )
+Create a variable for a double word.  (ANS double, in the kernel)
+
+:  ( "name" -- )
+Start compilation of a new word.  (ANS core, in the kernel)
+
+:noname  ( -- )
+Start compilation of a new word.  (ANS core, in the kernel)
+Compile a word with no nt.  ";" will put its xt on the stack.
+
+;  ( -- )
+or ( -- xt ) for :noname "End compilation of new word.  (ANS core, in the kernel)
+End the compilation of a new word into the Dictionary.
+
+<  ( n m -- f )
+Return true if NOS < TOS.  (ANS core, in the kernel)
+
+<#  ( -- )
+Start number conversion.  (ANS core, in the kernel)
+Start the process to create pictured numeric output.
+
+<>  ( n m -- f )
+Return a true flag if TOS != NOS.  (ANS core ext, in the kernel)
+
+=  ( n n -- f )
+See if TOS and NOS are equal.  (ANS core, in the kernel)
+
+>  ( n n -- f )
+See if NOS is greater than TOS.  (ANS core, in the kernel)
+
+>body  ( xt -- addr )
+Return a word's Code Field Area (CFA).  (ANS core, in the kernel)
+Given a word's execution token (xt), return the address of the start of that word's parameter field (PFA). This is defined as the address that HERE would return right after CREATE.
+
+>in  ( -- addr )
+Return address of the input pointer.  (ANS core, in the kernel)
+
+>number  ( ud addr u -- ud addr u )
+Convert a number.  (ANS core, in the kernel)
+Convert a string to a double number. Logic here is based on the routine by Phil Burk of the same name in pForth, see for the original Forth code. We arrive here from NUMBER which has made sure that we don't have to deal with a sign and we don't have to deal with a dot as a last character that signalizes double - this should be a pure number string.
+
+>order  ( wid -- )
+Add wordlist at beginning of search order.  (Gforth search, in the kernel)
+
+>r  ( n -- )
+(R: -- n) "Push TOS to the Return Stack.  (ANS core, in the kernel)
+This word is handled differently for native and for subroutine coding, see COMPILE,. This is a complile-only word.
+
+?  ( addr -- )
+Print content of a variable.  (ANS tools, in the kernel)
+
+?do  (C: -- )
+( limit start -- ) "Conditional loop start.  (ANS core ext, in the kernel)
+
+?dup  ( n -- 0 | n n )
+Duplicate TOS non-zero.  (ANS core, in the kernel)
+
+@  ( addr -- n )
+Push cell content from memory to stack.  (ANS core, in the kernel)
+
+[  ( -- )
+Enter interpretation state.  (ANS core, in the kernel)
+This is an immediate and compile-only word
+
+[']  ( -- )
+Store xt of following word during compilation.  (ANS core, in the kernel)
+
+[char]  ( "c" -- )
+Compile character.  (ANS core, in the kernel)
+Compile the ASCII value of a character as a literal. This is an immediate, compile-only word.
+
+\  ( -- )
+Ignore rest of line.  (ANS block ext, in the kernel)
+
+]  ( -- )
+Enter the compile state.  (ANS core, in the kernel)
+This is an immediate word.
+
+abort  ( -- )
+Reset the Data Stack and restart the CLI.  (ANS core, in the kernel)
+Clear Data Stack and continue into QUIT. We can jump here via subroutine if we want to because we are going to reset the 65c02's stack pointer (the Return Stack) anyway during QUIT. Note we don't actually delete the stuff on the Data Stack.
+
+abort"  ( "string" -- )
+If flag TOS is true, ABORT with message.  (ANS core, in the kernel)
+Abort and print a string.
+
+abs  ( n -- u )
+Return absolute value of a number.  (ANS core, in the kernel)
+Return the absolute value of a number.
+
+accept  ( addr n -- n )
+Receive a string of characters from the keyboard.  (ANS core, in the kernel)
+Receive a string of at most n1 characters, placing them at addr. Return the actual number of characters as n2. Characters are echoed as they are received. ACCEPT is called by REFILL in modern Forths.
+
+action-of  ( "name" -- xt )
+Get named deferred word's xt.  (ANS core ext, in the kernel)
+
+again  ( addr -- )
+Code backwards branch to address left by BEGIN.  (ANS core ext, in the kernel)
+
+align  ( -- )
+Make sure CP is aligned on word size.  (ANS core, in the kernel)
+On a 8-bit machine, this does nothing. ALIGNED uses this routine as well, and also does nothing
+
+aligned  ( addr -- addr )
+Return the first aligned address.  (ANS core, in the kernel)
+
+allot  ( n -- )
+Reserve or release memory.  (ANS core, in the kernel)
+Reserve a certain number of bytes (not cells) or release them. If n = 0, do nothing. If n is positive (the most common case), reserve n bytes, but not past the end of the Dictionary (cp_end). If n is negative, release n bytes, but not below cp0, to protect the user variables and block buffer.  If the request is out of range we leave CP unchanged and abort with an error.
+
+allow-native  ( -- )
+Flag last word to allow native compiling.  (Tali Forth, in the kernel)
+
+also  ( -- )
+Make room in the search order for another wordlist.  (ANS search ext, in the kernel)
+
+always-native  ( -- )
+Flag last word as always natively compiled.  (Tali Forth, in the kernel)
+
+and  ( n n -- n )
+Logically AND TOS and NOS.  (ANS core, in the kernel)
+
+api
+In the kernel (no text in the glossary).
+
+assembler-wordlist  ( -- u )
+WID for the Assembler wordlist.  (Tali Assembler, in the kernel)
+Commonly used like assembler-wordlist >order to add the assembler words to the search order so they can be used. See the tutorial on Wordlists and the Search Order for more information.
+
+at-xy  ( m n -- )
+Move cursor to position given.  (ANS facility, in the kernel)
+On an ANSI compatible terminal, place cursor at row n column m. ANSI code is ESC[<n+1>;<m+1>H
+
+base  ( -- addr )
+Push address of radix base to stack.  (ANS core, in the kernel)
+The ANS Forth standard sees the base up to 36, so we can cheat and ingore the MSB
+
+beep  ( -- )
+Neo6502, in the kernel (Sound; API group 8 function 3).
+
+begin  ( -- addr )
+Mark entry point for loop.  (ANS core, in the kernel)
+
+bell  ( -- )
+Emit ASCII BELL.  (Tali Forth, in the kernel)
+
+bl  ( -- c )
+Push ASCII value of SPACE to stack.  (ANS core, in the kernel)
+
+blank  ( addr u -- )
+Fill memory region with spaces.  (ANS string, in the kernel)
+
+bounds  ( addr u -- addr+u addr )
+Prepare address for looping.  (Gforth, in the kernel)
+Given a string, return the correct Data Stack parameters for a DO/LOOP loop over its characters. This is realized as OVER + SWAP in Forth, but we do it a lot faster in assembler
+
+buffer:  ( u "<name>" -- ; -- addr )
+Create an uninitialized buffer.  (ANS core ext, in the kernel)
+Create a buffer of size u that puts its address on the stack when its name is used.
+
+bye  ( -- )
+Break.  (ANS tools ext, in the kernel)
+
+c!  ( c addr -- )
+Store character at address given.  (ANS core, in the kernel)
+
+c,  ( c -- )
+Store one byte/char in the Dictionary.  (ANS core, in the kernel)
+
+c@  ( addr -- c )
+Get a character/byte from given address.  (ANS core, in the kernel)
+
+case  (C: -- 0)
+( -- ) "Conditional flow control.  (ANS core ext, in the kernel)
+
+cd  ( c-addr u -- ior )
+Neo6502, in the kernel (Files; API group 3 function 15).
+
+cell+  ( u -- u )
+Add cell size in bytes.  (ANS core, in the kernel)
+Add the number of bytes ("address units") that one cell needs. Since this is an 8 bit machine with 16 bit cells, we add two bytes.
+
+cells  ( u -- u )
+Convert cells to size in bytes.  (ANS core, in the kernel)
+
+char  ( "c" -- u )
+Convert character to ASCII value.  (ANS core, in the kernel)
+
+char+  ( addr -- addr+1 )
+Add the size of a character unit to address.  (ANS core, in the kernel)
+
+chars  ( n -- n )
+Number of bytes that n chars need.  (ANS core, in the kernel)
+Return how many address units n chars are. Since this is an 8 bit machine, this does absolutely nothing and is included for compatibility with other Forth versions
+
+clear-region  ( x1 y1 x2 y2 -- )
+Neo6502, in the kernel (Console; API group 2 function 14).
+
+cleave  ( addr u -- addr2 u2 addr1 u1 )
+Split off word from string.  (Tali Forth, in the kernel)
+
+cmove  ( addr1 addr2 u -- )
+Copy bytes going from low to high.  (ANS string, in the kernel)
+Copy u bytes from addr1 to addr2, going low to high (addr2 is larger than addr1). Based on code in Leventhal, Lance A. 6502 Assembly Language Routines", p. 201, where it is called move left".
+
+cmove>  ( addr1 addr2 u -- )
+Copy bytes from high to low.  (ANS string, in the kernel)
+Based on code in Leventhal, Lance A. "6502 Assembly Language Routines", p. 201, where it is called "move right".
+
+cold  ( -- )
+Reset the Forth system.  (Tali Forth, in the kernel)
+Reset the Forth system. Does not restart the kernel, use the 65c02 reset for that. Flows into ABORT.
+
+colour  ( c -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 64).
+
+colours  ( ink paper -- )
+Neo6502, in the kernel (Console; API group 2 function 15).
+
+colours@  ( -- ink paper )
+Neo6502, in the kernel (Console; API group 2 function 18).
+
+compare  ( addr1 u1 addr2 u2 -- -1 | 0 | 1)
+Compare two strings.  (ANS string, in the kernel)
+Compare string1 (denoted by addr1 u1) to string2 (denoted by addr2 u2).  Return -1 if string1 < string2, 0 if string1 = string2 and 1 if string1 > string2 (ASCIIbetical comparison).  A string that entirely matches the beginning of the other string, but is shorter, is considered less than the longer string.
+
+compile,  ( xt -- )
+Compile xt.  (ANS core ext, in the kernel)
+Compile the given xt in the current word definition. It is an error if we are not in the compile state. Because we are using subroutine threading, we can't use , (COMMA) to compile new words the traditional way. By default, native compiled is allowed, unless there is a NN (Never Native) flag associated. If not, we use the value NC_LIMIT (from definitions.asm) to decide if the code is too large to be natively coded: If the size is larger than NC_LIMIT, we silently use subroutine coding. If the AN (Always Native) flag is set, the word is always natively compiled.
+
+compile-only  ( -- )
+Mark most recent word as COMPILE-ONLY.  (Tali Forth, in the kernel)
+Set the Compile Only flag (CO) of the most recently defined word.
+
+constant  ( n "name" -- )
+Define a constant.  (ANS core, in the kernel)
+
+count  ( c-addr -- addr u )
+Convert character string to normal format.  (ANS core, in the kernel)
+Convert old-style character string to address-length pair. Note that the length of the string c-addr is stored in character length (8 bit), not cell length (16 bit). This is rarely used these days, though COUNT can also be used to step through a string character by character.
+
+cr  ( -- )
+Print a line feed.  (ANS core, in the kernel)
+
+create  ( "name" -- )
+Create Dictionary entry for 'name'.  (ANS core, in the kernel)
+
+cursor!  ( x y -- )
+Neo6502, in the kernel (Console; API group 2 function 7).
+Fast AT-XY.
+
+cursor@  ( -- x y )
+Neo6502, in the kernel (Console; API group 2 function 13).
+
+d+  ( d d -- d )
+Add two double-celled numbers.  (ANS double, in the kernel)
+
+d-  ( d d -- d )
+Subtract two double-celled numbers.  (ANS double, in the kernel)
+
+d.  ( d -- )
+Print double.  (ANS double, in the kernel)
+
+d.r  ( d u -- )
+Print double right-justified u wide.  (ANS double, in the kernel)
+Based on the Forth code : D.R >R TUCK DABS <# #S ROT SIGN #> R> OVER - SPACES TYPE
+
+d>s  ( d -- n )
+Convert a double number to single.  (ANS double, in the kernel)
+Though this is basically just DROP, we keep it separate so we can test for underflow
+
+dabs  ( d -- d )
+Return the absolute value of a double.  (ANS double, in the kernel)
+
+decimal  ( -- )
+Change radix base to decimal.  (ANS core, in the kernel)
+
+defchar  ( row0 .. row6 char -- )
+Neo6502, in the kernel (Console; API group 2 function 5).
+(char 192-255, leftmost pixel in bit 7).
+
+defer  ( "name" -- )
+Create a placeholder for words by name.  (ANS core ext, in the kernel)
+Reserve an name that can be linked to various xt by IS.
+
+defer!  ( xt2 x1 -- )
+Set xt1 to execute xt2.  (ANS core ext, in the kernel)
+
+defer@  ( xt1 -- xt2 )
+Get the current XT for a deferred word.  (ANS core ext, in the kernel)
+
+definitions  ( -- )
+Make first wordlist in search order the current wordlist.  (ANS search, in the kernel)
+
+depth  ( -- u )
+Get number of cells (not bytes) used by stack.  (ANS core, in the kernel)
+
+digit?  ( char -- u f | char f )
+Convert ASCII char to number.  (Tali Forth, in the kernel)
+Inspired by the pForth instruction DIGIT, see Rewritten from DIGIT>NUMBER in Tali Forth. Note in contrast to pForth, we get the base (radix) ourselves instead of having the user provide it. There is no standard name for this routine, which itself is not ANS; we use DIGIT? following pForth and Gforth.
+
+dir  ( -- )
+Neo6502, in the kernel (Files; API group 3 function 1).
+
+dnegate  ( d -- d )
+Negate double cell number.  (ANS double, in the kernel)
+
+do  (C: -- )
+( limit start -- )  "Start a loop.  (ANS core, in the kernel)
+
+does>  ( -- )
+Add payload when defining new words.  (ANS core, in the kernel)
+Create the payload for defining new defining words. See the Developer Guide in the manual for a discussion of DOES>'s internal workings. This uses tmp1 and tmp2.
+
+draw-flip  ( bits -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 67).
+
+draw-line  ( x1 y1 x2 y2 -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 2).
+
+draw-size  ( n -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 66).
+
+draw-text  ( x y c-addr u -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 6).
+
+drop  ( u -- )
+Pop top entry on Data Stack.  (ANS core, in the kernel)
+
+dump  ( addr u -- )
+Display a memory region.  (ANS tools, in the kernel)
+
+dup  ( u -- u u )
+Duplicate TOS.  (ANS core, in the kernel)
+
+ellipse  ( x1 y1 x2 y2 -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 4).
+
+else  (C: orig -- orig' )
+( -- ) "Conditional flow control.  (ANS core, in the kernel)
+
+emit  ( char -- )
+Print character to current output.  (ANS core, in the kernel)
+Run-time default for EMIT. The user can revector this by changing the value of the OUTPUT variable. We ignore the MSB completely, and do not check to see if we have been given a valid ASCII character. Don't make this native compile.
+
+endcase  (C: case-sys -- )
+( x -- ) "Conditional flow control.  (ANS core ext, in the kernel)
+
+endof  (C: case-sys1 of-sys1-- case-sys2)
+( -- ) "Conditional flow control.  (ANS core ext, in the kernel)
+This is a dummy entry, the code is shared with ELSE
+
+environment?  ( addr u -- 0 | i*x true )
+Return system information.  (ANS core, in the kernel)
+
+erase  ( addr u -- )
+Fill memory region with zeros.  (ANS core ext, in the kernel)
+Note that ERASE works with "address" units (bytes), not cells.
+
+evaluate  ( addr u -- )
+Execute a string.  (ANS core, in the kernel)
+Set SOURCE-ID to -1, make addr u the input source, set >IN to zero. After processing the line, revert to old input source. We use this to compile high-level Forth words and user-defined words during start up and cold boot. In contrast to ACCEPT, we need to, uh, accept more than 255 characters here, even though it's a pain in the 8-bit.  Also see EVALUATE* for multi-line commment handling.
+
+evaluate*  ( addr u -- )
+Separately EVALUATE each line of a multi-line string.  (ANS  file, in the kernel)
+EVALUATE* is handy for running multi-line code containing comments. The normal EVALUATE treats line breaks as whitespace which can cause problems with backslash comments, see https://github.com/SamCoVT/TaliForth2/issues/35
+
+execute  ( xt -- )
+Jump to word based on execution token.  (ANS core, in the kernel)
+This word is never natively compiled so that the return from the xt will always return to the caller of EXECUTE
+
+execute-parsing  ( addr u xt -- )
+Pass a string to a parsing word.  (Gforth, in the kernel)
+Execute the parsing word defined by the execution token (xt) on the string as if it were passed on the command line. See the file tests/tali.fs for examples.
+
+exit  ( -- )
+Return control to the calling word immediately.  (ANS core, in the kernel)
+If we're in a loop, user should UNLOOP first to clean up any loop control. This should be natively compiled.
+
+false  ( -- f )
+Push flag FALSE to Data Stack.  (ANS core ext, in the kernel)
+
+file-delete  ( c-addr u -- ior )
+Neo6502, in the kernel (Files; API group 3 function 13).
+
+file-load  ( c-addr u addr -- ior )
+Neo6502, in the kernel (Files; API group 3 function 2).
+
+file-rename  ( c-addr1 u1 c-addr2 u2 -- ior )
+Neo6502, in the kernel (Files; API group 3 function 12).
+
+file-save  ( addr len c-addr u -- ior )
+Neo6502, in the kernel (Files; API group 3 function 3).
+
+fill  ( addr u char -- )
+Fill a memory region with a character.  (ANS core, in the kernel)
+Fill u bytes of memory with char starting at addr. Note that this works on bytes, not on cells. On an 8-bit machine such as the 65c02, this is a serious pain in the rear. It is not defined what happens when we reach the end of the address space
+
+find  ( caddr -- addr 0 | xt 1 | xt -1 )
+Find word in Dictionary.  (ANS core, in the kernel)
+Included for backwards compatibility only, because it still can be found in so may examples. It should, however, be replaced by FIND-NAME. Counted string either returns address with a FALSE flag if not found in the Dictionary, or the xt with a flag to indicate if this is immediate or not. FIND is a wrapper around FIND-NAME, we get this all over with as quickly as possible. See
+
+find-name  ( addr u -- nt|0 )
+Get the name token of input word.  (Gforth, in the kernel)
+
+fload
+In the kernel (no text in the glossary).
+
+fm/mod  ( d n1  -- rem n2 )
+Floored signed division.  (ANS core, in the kernel)
+Note that by default, Tali Forth uses SM/REM for most things.
+
+forth  ( -- )
+Replace first WID in search order with Forth-Wordlist.  (ANS search ext, in the kernel)
+
+forth-wordlist  ( -- u )
+WID for the Forth Wordlist.  (ANS search, in the kernel)
+This is a dummy entry, the actual code is shared with ZERO.
+
+frames  ( -- d )
+Neo6502, in the kernel (System; API group 5 function 37).
+Frame count.
+
+get-current  ( -- wid )
+Get the id of the compilation wordlist.  (ANS search, in the kernel)
+
+get-order  ( -- wid_n .. wid_1 n)
+Get the current search order.  (ANS search, in the kernel)
+
+havekey  ( -- addr )
+Return address of key? vector.  (Tali Forth, in the kernel)
+
+here  ( -- addr )
+Put Compiler Pointer on Data Stack.  (ANS core, in the kernel)
+This code is also used by the assembler directive ARROW ("->") though as immediate and by HERE as an immediate compile word
+
+hex  ( -- )
+Change base radix to hexadecimal.  (ANS core ext, in the kernel)
+
+hexstore  ( addr1 u1 addr2 -- u2 )
+Store a list of numbers.  (Tali, in the kernel)
+Given a string addr1 u1 with numbers in the current base seperated by spaces, store the numbers at the address addr2, returning the number of elements. Non-number elements are skipped, an zero-length string produces a zero output.
+
+hold  ( char -- )
+Insert character at current output.  (ANS core, in the kernel)
+Insert a character at the current position of a pictured numeric output string on
+
+i  ( -- n )
+Copy loop counter to stack.  (ANS core, in the kernel)
+See definitions.asm and the Control Flow section of the manual.
+
+if  (C: -- orig)
+(flag -- ) "Conditional flow control.  (ANS core, in the kernel)
+
+image  ( x y id -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 7).
+
+immediate  ( -- )
+Mark most recent word as IMMEDIATE.  (ANS core, in the kernel)
+Make sure the most recently defined word is immediate. Will only affect the last word in the dictionary. Note that if the word is defined in ROM, this will have no affect, but will not produce an error message.
+
+inkey  ( -- char | 0 )
+Neo6502, in the kernel (Console; API group 2 function 1).
+
+input  ( -- addr )
+Return address of input vector.  (Tali Forth, in the kernel)
+
+input>r  ( -- )
+( R: -- n n n n ) "Save input state to the Return Stack.  (Tali Forth, in the kernel)
+Save the current input state as defined by insrc, cib, ciblen, and toin to the Return Stack. Used by EVALUATE.
+
+int>name  ( xt -- nt | 0 )
+Get name token from execution token.  (Tali Forth, in the kernel)
+www.complang.tuwien.ac.at/forth/gforth/Docs-html/Name-token.html This is called >NAME in Gforth, but we change it to INT>NAME to match NAME>INT
+
+invert  ( n -- n )
+Complement of TOS.  (ANS core, in the kernel)
+
+is  ( xt "name" -- )
+or (C: "name" ) "Set named word to execute xt.  (ANS core ext, in the kernel)
+
+j  ( -- n )
+Copy second loop counter to stack.  (ANS core, in the kernel)
+Copy second loop counter from Return Stack to stack. Note we use a fudge factor for loop control; see the Control Flow section of the manual for more details.
+
+joy  ( -- bits )
+Neo6502, in the kernel (Input; API group 7 function 1).
+(keyboard or pad: Y X B A down up right left).
+
+joy-count  ( -- n )
+Neo6502, in the kernel (Input; API group 7 function 2).
+
+joy@  ( n -- bits )
+Neo6502, in the kernel (Input; API group 7 function 3).
+
+key  ( -- char )
+Get one character from the input.  (ANS core, in the kernel)
+
+key-down?  ( keycode -- f )
+Neo6502, in the kernel (System; API group 1 function 2).
+
+key?  ( -- char )
+Return true if a character is available.  (ANS core, in the kernel)
+
+latestnt  ( -- nt )
+Push most recent nt to the stack.  (Tali Forth, in the kernel)
+www.complang.tuwien.ac.at/forth/gforth/Docs-html/Name-token.html The Gforth version of this word is called LATEST
+
+latestxt  ( -- xt )
+Push most recent xt to the stack.  (Gforth, in the kernel)
+
+leave  ( -- )
+Leave DO/LOOP construct.  (ANS core, in the kernel)
+Note that this does not work with anything but a DO/LOOP in contrast to other versions such as discussed at
+
+literal  ( n -- )
+Arrange for TOS to be pushed on stack at runtime.  (ANS core, in the kernel)
+Compile-only word to store TOS so that it is pushed on stack during runtime. This is a immediate, compile-only word. At runtime, it works by calling JSR push_inline_literal, or using an inline equivalent.
+
+loop  ( -- )
+Finish loop construct.  (ANS core, in the kernel)
+Compile-time part of LOOP. This is specialized to increment by one.
+
+lshift  ( x u -- u )
+Shift TOS left.  (ANS core, in the kernel)
+
+m*  ( n n -- d )
+16 * 16 --> 32.  (ANS core, in the kernel)
+Multiply two 16 bit numbers, producing a 32 bit result. All values are signed. Adapted from FIG Forth for Tali Forth.
+
+m*/  ( d1 n1 n2 -- d2 )
+Multiply d1 by n1 and divide the triple result by n2.  All values are signed.  (ANS double, in the kernel)
+From All About FORTH, MVP-Forth, public domain, from this forth code which is modified slightly for Tali2: DDUP XOR SWAP ABS >R SWAP ABS >R OVER XOR ROT ROT DABS SWAP R@ UM* ROT R> UM* ROT 0 D+ R@ UM/MOD ROT ROT R> UM/MOD SWAP DROP SWAP ROT 0< if dnegate then
+
+marker  ( "name" -- )
+Create a deletion boundary.  (ANS core ext, in the kernel)
+This word replaces FORGET in earlier Forths. Old entries are not actually deleted, but merely overwritten by restoring CP and DP. Run the named word at a later time to restore all of the wordlists to their state when the word was created with marker.  Any words created after the marker (including the marker) will be forgotten.
+
+max  ( n n -- n )
+Keep larger of two numbers.  (ANS core, in the kernel)
+Compare TOS and NOS and keep which one is larger. Adapted from Lance A. Leventhal "6502 Assembly Language Subroutines". Negative Flag indicates which number is larger. See also
+
+min  ( n n -- n )
+Keep smaller of two numbers.  (ANS core, in the kernel)
+Adapted from Lance A. Leventhal "6502 Assembly Language Subroutines." Negative Flag indicates which number is larger. See
+
+mkdir  ( c-addr u -- ior )
+Neo6502, in the kernel (Files; API group 3 function 14).
+
+mod  ( n1 n2 -- n )
+Divide NOS by TOS and return the remainder.  (ANS core, in the kernel)
+
+mos  ( c-addr u -- ior )
+Neo6502, in the kernel (Neo6502; API group 1 function 8).
+
+mouse  ( -- x y buttons wheel )
+Neo6502, in the kernel (Input; API group 11 function 3).
+
+mouse-move  ( x y -- )
+Neo6502, in the kernel (Input; API group 11 function 1).
+
+mouse-show  ( f -- )
+Neo6502, in the kernel (Input; API group 11 function 2).
+
+mouse?  ( -- f )
+Neo6502, in the kernel (Input; API group 11 function 4).
+
+move  ( addr1 addr2 u -- )
+Copy bytes.  (ANS core, in the kernel)
+Copy u "address units" from addr1 to addr2. Since our address units are bytes, this is just a front-end for CMOVE and CMOVE>. This is actually the only one of these three words that is in the CORE set.
+
+ms  ( u -- )
+Neo6502, in the kernel (System).
+
+name>int  ( nt -- xt )
+Convert Name Token to Execute Token.  (Gforth, in the kernel)
+See
+
+name>string  ( nt -- addr u )
+Given a name token, return string of word.  (Gforth, in the kernel)
+
+nc-limit  ( -- addr )
+Return address where NC-LIMIT value is kept.  (Tali Forth, in the kernel)
+
+negate  ( n -- n )
+Two's complement.  (ANS core, in the kernel)
+
+never-native  ( -- )
+Flag last word as never natively compiled.  (Tali Forth, in the kernel)
+
+nip  ( b a -- a )
+Delete NOS.  (ANS core ext, in the kernel)
+
+number  ( addr u -- u | d )
+Convert a number string.  (Tali Forth, in the kernel)
+Convert a number string to a double or single cell number. This is a wrapper for >NUMBER and follows the convention set out in the Forth Programmer's Handbook" (Conklin & Rather) 3rd edition p. 87. Based in part on the "Starting Forth" code Gforth uses S>NUMBER? and S>UNUMBER? which return numbers and a flag Another difference to Gforth is that we follow ANS Forth that the dot to signal a double cell number is required to be the last character of the string.
+
+of  (C: -- of-sys)
+(x1 x2 -- |x1) "Conditional flow control.  (ANS core ext, in the kernel)
+
+only  ( -- )
+Set earch order to minimum wordlist.  (ANS search ext, in the kernel)
+
+or  ( m n -- n )
+Logically OR TOS and NOS.  (ANS core, in the kernel)
+
+order  ( -- )
+Print current word order list and current WID.  (ANS core, in the kernel)
+Note the search order is displayed from first search to last searched and is therefore exactly the reverse of the order in which Forth stacks are displayed.
+
+output  ( -- addr )
+Return the address of the EMIT vector address.  (Tali Forth, in the kernel)
+
+over  ( b a -- b a b )
+Copy NOS to TOS.  (ANS core, in the kernel)
+
+pad  ( -- addr )
+Return address of user scratchpad.  (ANS core ext, in the kernel)
+Return address to a temporary area in free memory for user. Must be at least 84 bytes in size (says ANS). It is located relative to the compile area pointer (CP) and therefore varies in position. This area is reserved for the user and not used by the system
+
+page  ( -- )
+Clear the screen.  (ANS facility, in the kernel)
+Clears a page if supported by ANS terminal codes. This is Clear Screen ("ESC[2J") plus moving the cursor to the top left of the screen
+
+palette!  ( r g b c -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 32).
+
+palette-reset  ( -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 34).
+
+palette@  ( c -- r g b )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 38).
+
+parse  ( "name" c -- addr u )
+Parse input with delimiter character.  (ANS core ext, in the kernel)
+Find word in input string delimited by character given. Do not skip leading delimiters -- this is the main difference to PARSE-NAME. PARSE and PARSE-NAME replace WORD in modern systems. ANS discussion
+
+parse-name  ( "name" -- addr u )
+Parse the input.  (ANS core ext, in the kernel)
+Find next word in input string, skipping leading whitespace. This is a special form of PARSE and drops through to that word. See PARSE for more detail. We use this word internally for the interpreter because it is a lot easier to use. Reference implementations at Roughly, the word is comparable to BL WORD COUNT. -- Note that though the ANS standard talks about skipping "spaces", whitespace is actually perfectly legal (see for example Otherwise, PARSE-NAME chokes on tabs.
+
+pick  ( n n u -- n n n )
+Move element u of the stack to TOS.  (ANS core ext, in the kernel)
+Take the u-th element out of the stack and put it on TOS, overwriting the original TOS. 0 PICK is equivalent to DUP, 1 PICK to OVER. Note that using PICK is considered poor coding form. Also note that FIG Forth has a different behavior for PICK than ANS Forth.
+
+pixel!  ( c x y -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 39).
+
+pixel@  ( x y -- c )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 33).
+
+plot  ( x y -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 5).
+
+postpone  ( -- )
+Change IMMEDIATE status (it's complicated).  (ANS core, in the kernel)
+Add the compilation behavior of a word to a new word at compile time. If the word that follows it is immediate, include it so that it will be compiled when the word being defined is itself used for a new word. Tricky, but very useful.
+
+previous  ( -- )
+Remove the first wordlist in the search order.  (ANS search ext, in the kernel)
+
+quit  ( -- )
+Reset the input and get new input.  (ANS core, in the kernel)
+Rest the input and start command loop
+
+r>  ( -- n )
+(R: n --) "Move top of Return Stack to TOS.  (ANS core, in the kernel)
+Move Top of Return Stack to Top of Data Stack.
+
+r>input  ( -- )
+( R: n n n n -- ) "Restore input state from Return Stack.  (Tali Forth, in the kernel)
+Restore the current input state as defined by insrc, cib, ciblen, and toin from the Return Stack.
+
+r@  ( -- n )
+Get copy of top of Return Stack.  (ANS core, in the kernel)
+This word is Compile Only in Tali Forth, though Gforth has it work normally as well
+
+rect  ( x1 y1 x2 y2 -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 3).
+
+recurse  ( -- )
+Copy recursive call to word being defined.  (ANS core, in the kernel)
+
+refill  ( -- f )
+Refill the input buffer.  (ANS core ext, in the kernel)
+Attempt to fill the input buffer from the input source, returning a true flag if successful. When the input source is the user input device, attempt to receive input into the terminal input buffer. If successful, make the result the input buffer, set >IN to zero, and return true. Receipt of a line containing no characters is considered successful. If there is no input available from the current input source, return false. When the input source is a string from EVALUATE, return false and perform no other action." See and Conklin & Rather p. 156. Note we don't have to care about blocks because REFILL is never used on blocks - Tali is able to evaluate the entire block as a 1024 byte string.
+
+repeat  (C: orig dest -- )
+( -- ) "Loop flow control.  (ANS core, in the kernel)
+
+root-wordlist  ( -- u )
+WID for the Root (minimal) wordlist.  (Tali Editor, in the kernel)
+
+rot  ( a b c -- b c a )
+Rotate first three stack entries downwards.  (ANS core, in the kernel)
+Remember "R for 'Revolution'" - the bottom entry comes out on top!
+
+rshift  ( x u -- x )
+Shift TOS to the right.  (ANS core, in the kernel)
+
+s"  ( "string" -- )
+( -- addr u ) "Store string in memory.  (ANS core, in the kernel)
+Store address and length of string given, returning ( addr u ). ANS core claims this is compile-only, but the file set expands it to be interpreted, so it is a state-sensitive word, which in theory are evil. We follow general usage.
+
+s>d  ( u -- d )
+Convert single cell number to double cell.  (ANS core, in the kernel)
+
+s\"  ( "string" -- )
+( -- addr u ) "Store string in memory.  (ANS core, in the kernel)
+Store address and length of string given, returning ( addr u ). ANS core claims this is compile-only, but the file set expands it to be interpreted, so it is a state-sensitive word, which in theory are evil. We follow general usage. This is just like S" except that it allows for some special escaped characters.
+
+screen-size  ( -- w h )
+Neo6502, in the kernel (Console; API group 2 function 9).
+
+search  ( addr1 u1 addr2 u2 -- addr3 u3 flag)
+Search for a substring.  (ANS string, in the kernel)
+Search for string2 (denoted by addr2 u2) in string1 (denoted by addr1 u1). If a match is found the flag will be true and addr3 will have the address of the start of the match and u3 will have the number of characters remaining from the match point to the end of the original string1. If a match is not found, the flag will be false and addr3 and u3 will be the original string1's addr1 and u1.
+
+search-wordlist  ( caddr u wid -- 0 | xt 1 | xt -1)
+Search for a word in a wordlist.  (ANS search, in the kernel)
+
+set-current  ( wid -- )
+Set the compilation wordlist.  (ANS search, in the kernel)
+
+set-order  ( wid_n .. wid_1 n -- )
+Set the current search order.  (ANS search, in the kernel)
+
+sfx  ( effect channel -- )
+Neo6502, in the kernel (Sound; API group 8 function 5).
+
+sign  ( n -- )
+Add minus to pictured output.  (ANS core, in the kernel)
+
+sliteral  (C: addr u -- )
+( -- addr u ) "Compile a string for runtime.  (ANS string, in the kernel)
+Add the runtime for an existing string.
+
+sm/rem  ( d n1 -- n2 n3 )
+Symmetric signed division.  (ANS core, in the kernel)
+Symmetric signed division. Compare FM/MOD. Based on F-PC 3.6 by Ulrich Hoffmann. See http://www.xlerb.de/uho/ansi.seq
+
+solid  ( f -- )
+Neo6502, in the kernel (Graphics (320x240); API group 5 function 65).
+
+sound  ( Hz time slide type volume channel -- )
+Neo6502, in the kernel (Sound; API group 8 function 7).
+(type 0 square, 1 noise; volume 0-100).
+
+sound-reset  ( -- )
+Neo6502, in the kernel (Sound; API group 8 function 1).
+
+sound?  ( channel -- notes )
+Neo6502, in the kernel (Sound; API group 8 function 6).
+
+source  ( -- addr u )
+Return location and size of input buffer.  (ANS core, in the kernel)
+
+source-id  ( -- n )
+Return source identifier.  (ANS core ext, in the kernel)
+input source unless it is a block (s. Conklin & Rather p. 156). This will give the input source: 0 is keyboard, -1 ($FFFF) is character string, and a text file gives the fileid.
+
+space  ( -- )
+Print a single space.  (ANS core, in the kernel)
+
+spaces  ( u -- )
+Print a number of spaces.  (ANS core, in the kernel)
+
+split  ( addr u c -- addr2 u2 addr u1 )
+Split string at c.  (Gforth, in the kernel)
+
+sprite  ( x y image n -- )
+Neo6502, in the kernel (Sprites; API group 6 function 2).
+
+sprite-hide  ( n -- )
+Neo6502, in the kernel (Sprites; API group 6 function 3).
+
+sprite-hit?  ( n1 n2 distance -- f )
+Neo6502, in the kernel (Sprites; API group 6 function 4).
+
+sprite-set  ( x y image flip anchor n -- )
+Neo6502, in the kernel (Sprites; API group 6 function 2).
+
+sprite@  ( n -- x y )
+Neo6502, in the kernel (Sprites; API group 6 function 5).
+
+sprites-reset  ( -- )
+Neo6502, in the kernel (Sprites; API group 6 function 1).
+
+state  ( -- addr )
+Return the address of compilation state flag.  (ANS core, in the kernel)
+STATE is true when in compilation state, false otherwise. Note we do not return the state itself, but only the address where it lives. The state should not be changed directly by the user; see
+
+strip-underflow  ( -- addr )
+Return address where underflow flag is kept.  (Tali Forth, in the kernel)
+
+swap
+In the kernel (no text in the glossary).
+
+then  (C: orig -- )
+( -- ) "Conditional flow control.  (ANS core, in the kernel)
+This is a dummy entry, the code is shared with xt_else
+
+ticks  ( -- d )
+Neo6502, in the kernel (System; API group 1 function 1).
+1/100 s since power-on.
+
+to  ( n "name" -- )
+or ( "name" ) "Change a value.  (ANS core ext, in the kernel)
+Gives a new value to a, uh, VALUE.
+
+tone  ( Hz time channel -- )
+Neo6502, in the kernel (Sound; API group 8 function 4).
+(time in 1/100 s).
+
+true  ( -- f )
+Push TRUE flag to Data Stack.  (ANS core ext, in the kernel)
+
+tuck  ( b a -- a b a )
+Copy TOS below NOS.  (ANS core ext, in the kernel)
+
+type  ( addr u -- )
+Print string.  (ANS core, in the kernel)
+Works through EMIT to allow OUTPUT revectoring.
+
+u.  ( u -- )
+Print TOS as unsigned number.  (ANS core, in the kernel)
+
+u.r  ( u u -- )
+Print NOS as unsigned number right-justified with TOS width.  (ANS core ext, in the kernel)
+
+u<  ( n m -- f )
+Return true if NOS < TOS (unsigned).  (ANS core, in the kernel)
+
+u>  ( n m -- f )
+Return true if NOS > TOS (unsigned).  (ANS core ext, in the kernel)
+
+ud.  ( d -- )
+Print double as unsigned.  (Tali double, in the kernel)
+
+ud.r  ( d u -- )
+Print unsigned double right-justified u wide.  (Tali double, in the kernel)
+
+um*  ( u u -- ud )
+Multiply 16 x 16 -> 32.  (ANS core, in the kernel)
+Multiply two unsigned 16 bit numbers, producing a 32 bit result. Old Forth versions such as FIG Forth call this U*
+
+um/mod  ( ud u -- ur u )
+32/16 -> 16 division.  (ANS core, in the kernel)
+Divide double cell number by single cell number, returning the quotient as TOS and any remainder as NOS. All numbers are unsigned. This is the basic division operation all others use. Based on FIG Forth code, modified by Garth Wilson, see
+
+unloop  ( -- )
+Drop current loop control block.  (ANS core, in the kernel)
+
+until  (C: dest -- )
+( -- ) "Loop flow control.  (ANS core, in the kernel)
+
+unused  ( -- u )
+Return size of space available to Dictionary.  (ANS core ext, in the kernel)
+UNUSED does not include the ACCEPT history buffers. Total RAM should be HERE + UNUSED + <history buffer size>, the last of which defaults to $400
+
+usb-baud  ( ud -- ior )
+Neo6502, in the kernel (USB serial; API group 14 function 2).
+8N1.
+
+usb-clear  ( -- )
+Neo6502, in the kernel (USB serial; API group 14 function 9).
+(needs the firmware from the releases).
+
+usb-emit  ( c -- )
+Neo6502, in the kernel (USB serial; API group 14 function 3).
+
+usb-id  ( -- vid pid )
+Neo6502, in the kernel (USB serial; API group 14 function 1).
+
+usb-key  ( -- c )
+Neo6502, in the kernel (USB serial; API group 14 function 4).
+0: none.
+
+usb-key?  ( -- u )
+Neo6502, in the kernel (USB serial; API group 14 function 5).
+Bytes waiting.
+
+usb-lines  ( bits -- ior )
+Neo6502, in the kernel (USB serial; API group 14 function 8).
+(1 DTR, 2 RTS).
+
+usb-read  ( addr u -- u' )
+Neo6502, in the kernel (USB serial; API group 14 function 6).
+Without waiting.
+
+usb-serial?  ( -- f )
+Neo6502, in the kernel (USB serial; API group 14 function 1).
+Adapter plugged in.
+
+usb-type  ( c-addr u -- ior )
+Neo6502, in the kernel (USB serial; API group 14 function 7).
+
+useraddr  ( -- addr )
+Push address of base address of user variables.  (Tali Forth, in the kernel)
+
+value  ( n "name" -- )
+Define a value.  (ANS core, in the kernel)
+
+variable  ( "name" -- )
+Define a variable.  (ANS core, in the kernel)
+There are various Forth definitions for this word, such as
+
+while
+In the kernel (no text in the glossary).
+
+within  ( n1 n2 n3 -- f )
+Test n1 within range [n2, n3) or outwith [n3, n2).  (ANS core ext, in the kernel)
+
+word  ( char "name " -- caddr )
+Parse input stream.  (ANS core, in the kernel)
+Obsolete parsing word included for backwards compatibility only. Do not use this, use PARSE or PARSE-NAME. Skips leading delimiters and copies word to storage area for a maximum size of 255 bytes. Returns the result as a counted string (requires COUNT to convert to modern format), and inserts a space after the string. See "Forth Programmer's Handbook" 3rd edition p. 159 and for discussions of why you shouldn't be using WORD anymore.
+
+wordlist  ( -- wid )
+Create new wordlist (from pool of 8).  (ANS search, in the kernel)
+See the tutorial on Wordlists and the Search Order for more information.
+
+words  ( -- )
+Print known words from Dictionary.  (ANS tools, in the kernel)
+This is pretty much only used at the command line so we can be slow and try to save space.
+
+wordsize  ( nt -- u )
+Get size of word in bytes.  (Tali Forth, in the kernel)
+Given an word's name token (nt), return the size of the word's payload size in bytes (CFA plus PFA) in bytes. Does not count the final RTS.
+
+xor  ( n n -- n )
+Logically XOR TOS and NOS.  (ANS core, in the kernel)
+
+more-nc
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+api:  ( group fn "name" -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+swap
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+b,  ( n -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+w,  ( n -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+d,  ( n -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+s,  ( n -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+f,  ( n -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+k,  ( v n -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+ior,  ( -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+;in  ( -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+;api  ( -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+api-error  ( -- n )
+error code of the last call
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+file-stat  ( c-addr u -- d attr ior )
+A file's size and attributes (group 3); ior 0: it is there
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+blit-busy?  ( -- f )
+(Blitter (group 12))
+Addresses are a page and a 16 bit address: page 0 is 6502 RAM, $80 and $81 the screen (offset y*320+x, past 65535 in page $81), $90 the 32 KB graphics RAM.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+blit  ( src srcpage dst dstpage u -- ior )
+(Blitter (group 12))
+Addresses are a page and a 16 bit address: page 0 is 6502 RAM, $80 and $81 the screen (offset y*320+x, past 65535 in page $81), $90 the 32 KB graphics RAM.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+blit-rect  ( action src-desc dst-desc -- ior )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+blit-image  ( action desc x y format -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+flash!  ( src srcpage dst dstpage -- ior )
+The flash store: flash the firmware does not use, pages $A0 up, kept without power.  Read it with blit.  flash! writes 4096 bytes to a multiple of 4096; everything stops meanwhile, and a block wears out after about 100000 writes: for installing things, not for scores.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+flash-pages  ( -- n )
+64 KB each, 0 none
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+>gfx  ( addr offset u -- ior )
+RAM to gfx
+Graphics RAM (32 KB, offsets 0-32767) as a store: for your own sprite and tile images, or for data when no sprites, tiles or images use it.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+gfx>  ( offset addr u -- ior )
+gfx to RAM
+Graphics RAM (32 KB, offsets 0-32767) as a store: for your own sprite and tile images, or for data when no sprites, tiles or images use it.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+hdmi-sound  ( f -- f' )
+(Where the sound goes (group 8))
+Sound over HDMI is off at the start: a monitor that knows only DVI may lose the picture while it is on.  The buzzer is the board's own sound (and the audio socket).  1 on, 0 off; both give back what is set.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+buzzer  ( f -- f' )
+(Where the sound goes (group 8))
+Sound over HDMI is off at the start: a monitor that knows only DVI may lose the picture while it is on.  The buzzer is the board's own sound (and the audio socket).  1 on, 0 off; both give back what is set.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+sound>hdmi  ( -- )
+the monitor only
+(Where the sound goes (group 8))
+Sound over HDMI is off at the start: a monitor that knows only DVI may lose the picture while it is on.  The buzzer is the board's own sound (and the audio socket).  1 on, 0 off; both give back what is set.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+sound>buzzer  ( -- )
+as at the start
+(Where the sound goes (group 8))
+Sound over HDMI is off at the start: a monitor that knows only DVI may lose the picture while it is on.  The buzzer is the board's own sound (and the audio socket).  1 on, 0 off; both give back what is set.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+lores?
+(The screen)
+A program that draws on the Neo's own 320x240 screen sets this while it does: con80.fs (the 80 x 60 console) then leaves all text to the Neo.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+away
+(The screen)
+A program that draws on the Neo's own 320x240 screen sets this while it does: con80.fs (the 80 x 60 console) then leaves all text to the Neo. A program that takes the whole screen in another mode (layers.fs) sets this; when Forth then writes something (an error, the prompt) the console takes the screen back first.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+tool0
+where they start; 0: none
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+tool-top
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+tool-h
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+tooling
+they are being compiled
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+stay
+where tools start that are in use:
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+mem-end
+the end of all memory for words
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list. their names go, their memory is kept until this is 0 (the editor)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+newest
+here Tali has the newest word
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list. their names go, their memory is kept until this is 0 (the editor)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+here!  ( addr -- )
+ALLOT moves it by
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list. their names go, their memory is kept until this is 0 (the editor)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+room  ( -- u )
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list. their names go, their memory is kept until this is 0 (the editor) less than 32768 only
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+tools  ( n -- )
+(Tools: words that are needed only while files load)
+1200 tools  ...definitions...  tools-end name compiles what is between to the top of the free memory, where 1200 bytes are kept for it ( name  is a word that marks the place).  -tools takes all such words out of the dictionary and gives the memory back; what was made with them stays.  room  is the free memory below them: use it instead of  unused .  All of it is for the Forth word list. their names go, their memory is kept until this is 0 (the editor) less than 32768 only
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+tools-end  ( "name" -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+;
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+tool?  ( nt -- f )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+before  ( nt -- nt' )
+the word before it in its list
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+-tools  ( -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+marker  ( "name" -- )
+What MARKER keeps of the word list must not have tools in it: they go.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+kernel-id  ( -- u )
+(Overlays: a tool set that was compiled once)
+A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 12 letters.  With too little memory left for an overlay it says so and the word stays unknown.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+o-name
+(Overlays: a tool set that was compiled once)
+A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 12 letters.  With too little memory left for an overlay it says so and the word stays unknown.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+o-src
+(Overlays: a tool set that was compiled once)
+A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 12 letters.  With too little memory left for an overlay it says so and the word stays unknown.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
++ext  ( c-addr1 u1 c-addr2 u2 -- pad u3 )
+one after the other, at PAD
+(Overlays: a tool set that was compiled once)
+A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 12 letters.  With too little memory left for an overlay
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+o-name!  ( c-addr u -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+=
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+o-src!  ( -- )
+what an overlay must fit
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+(ovl)  ( -- n )
+name.ovl in: -1 done, 0 no such file, 1 no fit, 2 no
+The file: a mark ( o-src and where the file goes), the first and last word of the tools, the word that was the last one below them, then the tools.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+make  ( n -- )
+the files use this line's buffer: kept in mid memory
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+overlay  ( "name" -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+need  ( "name" -- )
+makes name.ovl if there is none
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+opt?  ( c-addr u -- f )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+missing  ( c-addr u -- c-addr u false | true )
+Tali asks this
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+true
+no optimizer now: as  :  then
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+work
+(The file in work: for  run  and the editor (edit.fs))
+run stars.fs     loads the file, after its old program went out of the memory: the word -stars is run, if the file made it with  marker  the last time run              the last file again
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+work-line
+the editor's line in it
+(The file in work: for  run  and the editor (edit.fs))
+run stars.fs     loads the file, after its old program went out of the memory: the word -stars is run, if the file made it with  marker  the last time run              the last file again
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+work$  ( -- c-addr u )
+its name
+(The file in work: for  run  and the editor (edit.fs))
+run stars.fs     loads the file, after its old program went out of the memory: the word -stars is run, if the file made it with  marker  the last time run              the last file again
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+work!  ( c-addr u -- )
+(The file in work: for  run  and the editor (edit.fs))
+run stars.fs     loads the file, after its old program went out of the memory: the word -stars is run, if the file made it with  marker  the last time run              the last file again
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+stem  ( c-addr u -- c-addr u' )
+without what follows a .
+(The file in work: for  run  and the editor (edit.fs))
+run stars.fs     loads the file, after its old program went out of the memory: the word -stars is run, if the file made it with  marker  the last time run              the last file again
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+run  ( "name" -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+frame-irq  ( f -- )
+(Stopping what runs, and a full memory)
+Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs does, so every game can be stopped.  And  :  looks at the memory first: with less than 1 KB left it says so instead of compiling over the end (Tali itself looks only when ALLOT is used). The watch does both for everything, a loop like  begin again  too: true watch          false watch  switches it off again The firmware then interrupts the 6502 at every frame, 60 times a second. The handler asks for the keys Ctrl and C and compares HERE with the end of the memory, or with the tools above it.  When Ctrl+C is down, or when HERE has gone up and less than 1 KB is left, what was running is given up and Forth says why (for a full memory once, until there is room again: remove something then).  It costs a hundredth of the time. A program with an interrupt handler of its own (hrsplit.fs) gives the
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+why
+(Stopping what runs, and a full memory)
+Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs does, so every game can be stopped.  And  :  looks at the memory first: with less than 1 KB left it says so instead of compiling over the end (Tali itself looks only when ALLOT is used). The watch does both for everything, a loop like  begin again  too: true watch          false watch  switches it off again The firmware then interrupts the 6502 at every frame, 60 times a second. The handler asks for the keys Ctrl and C and compares HERE with the end of the memory, or with the tools above it.  When Ctrl+C is down, or when HERE has gone up and less than 1 KB is left, what was running is given up and Forth says why (for a full memory once, until there is room again: remove something then).  It costs a hundredth of the time. A program with an interrupt handler of its own (hrsplit.fs) gives the
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+old-irq
+(Stopping what runs, and a full memory)
+Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs does, so every game can be stopped.  And  :  looks at the memory first: with less than 1 KB left it says so instead of compiling over the end (Tali itself looks only when ALLOT is used). The watch does both for everything, a loop like  begin again  too: true watch          false watch  switches it off again The firmware then interrupts the 6502 at every frame, 60 times a second. The handler asks for the keys Ctrl and C and compares HERE with the end of the memory, or with the tools above it.  When Ctrl+C is down, or when HERE has gone up and less than 1 KB is left, what was running is given up and Forth says why (for a full memory once, until there is room again: remove something then).  It costs a hundredth of the time. A program with an interrupt handler of its own (hrsplit.fs) gives the
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+w-held
+(Stopping what runs, and a full memory)
+Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs does, so every game can be stopped.  And  :  looks at the memory first: with less than 1 KB left it says so instead of compiling over the end (Tali itself looks only when ALLOT is used). The watch does both for everything, a loop like  begin again  too: true watch          false watch  switches it off again The firmware then interrupts the 6502 at every frame, 60 times a second. The handler asks for the keys Ctrl and C and compares HERE with the end of the memory, or with the tools above it.  When Ctrl+C is down, or when HERE has gone up and less than 1 KB is left, what was running is given up and Forth says why (for a full memory once, until there is room again: remove something then).  It costs a hundredth of the time. A program with an interrupt handler of its own (hrsplit.fs) gives the
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+w-told
+(Stopping what runs, and a full memory)
+Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs does, so every game can be stopped.  And  :  looks at the memory first: with less than 1 KB left it says so instead of compiling over the end (Tali itself looks only when ALLOT is used). The watch does both for everything, a loop like  begin again  too: true watch          false watch  switches it off again The firmware then interrupts the 6502 at every frame, 60 times a second. The handler asks for the keys Ctrl and C and compares HERE with the end of the memory, or with the tools above it.  When Ctrl+C is down, or when HERE has gone up and less than 1 KB is left, what was running is given up and Forth says why (for a full memory once, until there is room again: remove something then).  It costs a hundredth of the time. A program with an interrupt handler of its own (hrsplit.fs) gives the
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+w-key
+(Stopping what runs, and a full memory)
+Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs does, so every game can be stopped.  And  :  looks at the memory first: with less than 1 KB left it says so instead of compiling over the end (Tali itself looks only when ALLOT is used). The watch does both for everything, a loop like  begin again  too: true watch          false watch  switches it off again The firmware then interrupts the 6502 at every frame, 60 times a second. The handler asks for the keys Ctrl and C and compares HERE with the end of the memory, or with the tools above it.  When Ctrl+C is down, or when HERE has gone up and less than 1 KB is left, what was running is given up and Forth says why (for a full memory once, until there is room again: remove something then).  It costs a hundredth of the time. A program with an interrupt handler of its own (hrsplit.fs) gives the
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+w-here
+(Stopping what runs, and a full memory)
+Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs does, so every game can be stopped.  And  :  looks at the memory first: with less than 1 KB left it says so instead of compiling over the end (Tali itself looks only when ALLOT is used). The watch does both for everything, a loop like  begin again  too: true watch          false watch  switches it off again The firmware then interrupts the 6502 at every frame, 60 times a second. The handler asks for the keys Ctrl and C and compares HERE with the end of the memory, or with the tools above it.  When Ctrl+C is down, or when HERE has gone up and less than 1 KB is left, what was running is given up and Forth says why (for a full memory once, until there is room again: remove something then).  It costs a hundredth of the time. A program with an interrupt handler of its own (hrsplit.fs) gives the
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+stopped  ( -- )
+the handler jumps here
+(Stopping what runs, and a full memory)
+Ctrl+C stops a program that calls  ?break  in its loop:  frame  of game.fs does, so every game can be stopped.  And  :  looks at the memory first: with less than 1 KB left it says so instead of compiling over the end (Tali itself looks only when ALLOT is used). The watch does both for everything, a loop like  begin again  too: true watch          false watch  switches it off again The firmware then interrupts the 6502 at every frame, 60 times a second. The handler asks for the keys Ctrl and C and compares HERE with the end of the memory, or with the tools above it.  When Ctrl+C is down, or when HERE has gone up and less than 1 KB is left, what was running is given up and Forth says why (for a full memory once, until there is room again: remove something then).  It costs a hundredth of the time.
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+key-state  ( keycode -- state modifiers )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+break?  ( -- f )
+Ctrl+C is down
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+?break  ( -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+:  ( "name" -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+x@  ( -- x )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+watch-irq
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+watch  ( f -- )
+on or off
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+-neo-min  ( -- )
+(no comment in neo-min.fs)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+con-nc
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-set  ( regs -- ior )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-regs
+the mode's registers: one
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-obj
+text layer, and object 0,
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-row
+a row, or a character
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-x
+the cursor; its row's offset
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-y
+the cursor; its row's offset
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-o
+the cursor; its row's offset
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-ink
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-out0
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-pass  ( c -- )
+to the Neo's own
+From con80.fs: fload con80.fs (in the start-up file).
+
+c>scr  ( addr offset u -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-rows  ( c offset n -- )
+n rows of c from this offset
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-at  ( x y -- )
+the cursor there
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-on  ( -- )
+an empty screen in the mode
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-nl  ( -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-emit  ( c -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-emit-a
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+con80  ( -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+con53  ( -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+page  ( -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+cursor!  ( x y -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+at-xy  ( x y -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+screen-size  ( -- w h )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+-con80  ( -- )
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+layers-nc
+small code
+From layers.fs: fload layers.fs (in dev.img).
+
+hr-set  ( regs -- ior )
+0: off
+From layers.fs: fload layers.fs (in dev.img).
+
+hr
+the register block
+From layers.fs: fload layers.fs (in dev.img).
+
+#objs
+objects the table has room for: 16 bytes each.  The mode takes up to 128: for more, change the number here
+From layers.fs: fload layers.fs (in dev.img).
+
+objs
+each.  The mode takes up to 128: for more, change the number here
+From layers.fs: fload layers.fs (in dev.img).
+
+far!  ( addr bank a -- )
+Far addresses: an address and a bank, 0 6502 memory, 1 graphics RAM, 2 video RAM (3: its last 11 KB).  A set (tiles, glyphs) is given by its far address / 2048: $20-$2F graphics RAM, $40-$64 video RAM, $FF the firmware's font.
+From layers.fs: fload layers.fs (in dev.img).
+
+>vram  ( addr offset u -- ior )
+first 64 KB
+Far addresses: an address and a bank, 0 6502 memory, 1 graphics RAM, 2 video RAM (3: its last 11 KB).  A set (tiles, glyphs) is given by its far address / 2048: $20-$2F graphics RAM, $40-$64 video RAM, $FF the firmware's font.
+From layers.fs: fload layers.fs (in dev.img).
+
+layer  ( n -- a )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+obj  ( n -- a )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+hr-flip  ( -- )
+show all changes
+The frame
+From layers.fs: fload layers.fs (in dev.img).
+
+hr-wait  ( -- )
+until it has been done
+The frame
+From layers.fs: fload layers.fs (in dev.img).
+
+objects  ( n -- )
+how many are used
+Objects; flags: 0 1 colour, 1 16 colours, 2 256 colours, +4 flip x, +8 flip y, +32 * the layer (0-3) it is in front of.  Object 0 is in front of the others.
+From layers.fs: fload layers.fs (in dev.img).
+
+obj-xy!  ( x y n -- )
+Objects; flags: 0 1 colour, 1 16 colours, 2 256 colours, +4 flip x, +8 flip y, +32 * the layer (0-3) it is in front of.  Object 0 is in front of the others.
+From layers.fs: fload layers.fs (in dev.img).
+
+obj-shape!  ( map bank w h n -- )
+w x h cells of 8x8
+Objects; flags: 0 1 colour, 1 16 colours, 2 256 colours, +4 flip x, +8 flip y, +32 * the layer (0-3) it is in front of.  Object 0 is in front of the others.
+From layers.fs: fload layers.fs (in dev.img).
+
+obj-look!  ( flags colour set n -- )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+obj-hide  ( n -- )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+obj-show  ( n -- )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+tiles  ( map bank size set flags n -- )
+Layers.  size: $hw, map height and width as powers of 2 ($56: 64 x 32; at least 512 pixels wide); flags: 1 transparent (tile 0 and colour 0 are holes), 2 16x16 tiles, 4 256 colours, 8 a scroll table.  A map cell is 2 bytes: the tile, + 1024 * a colour bank (16 colour tiles).  Maps and scroll tables are at even addresses.
+From layers.fs: fload layers.fs (in dev.img).
+
+text  ( map bank colours bank n -- )
+mode 8
+From layers.fs: fload layers.fs (in dev.img).
+
+layer-off  ( n -- )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+scroll!  ( x y n -- )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+base!  ( colour n -- )
+16 colour tiles: their first colour, 0 16 32..
+From layers.fs: fload layers.fs (in dev.img).
+
+opaque-from  ( tile n -- )
+these have no holes
+first colour, 0 16 32..
+From layers.fs: fload layers.fs (in dev.img).
+
+back!  ( colour -- )
+first colour, 0 16 32..
+From layers.fs: fload layers.fs (in dev.img).
+
+split!  ( line -- )
+mode 8: layer 1 from here
+first colour, 0 16 32..
+From layers.fs: fload layers.fs (in dev.img).
+
+copper!  ( list -- )
+0: none
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+cu-wait  ( line -- )
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+cu-skip  ( lines -- )
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+cu-bank  ( colour -- )
+set and grad: from here
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+cu-rgb  ( r g b -- )
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+cu-set  ( r g b n -- )
+colour bank + n (0-15)
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+cu-grad  ( r g b lines n -- )
+to r g b
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+cu-reg  ( value register -- )
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+cu-end  ( -- )
+The copper list: colours and registers changed at a line
+From layers.fs: fload layers.fs (in dev.img).
+
+dropped  ( -- lines )
+lines too full last frame
+From layers.fs: fload layers.fs (in dev.img).
+
+status  ( -- c )
+of the last frame: 1 objects left
+From layers.fs: fload layers.fs (in dev.img).
+
+layers-on  ( mode -- )
+out, 2 too many objects in all, 8 a layer left out, 16 a tile number or an address led outside the memory
+From layers.fs: fload layers.fs (in dev.img).
+
+lores9  ( -- )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+hires8  ( -- )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+layers-off  ( -- )
+(no comment in layers.fs)
+From layers.fs: fload layers.fs (in dev.img).
+
+game-nc
+Calls instead of inline copies (NC-LIMIT 0): half the size.  A game's rules can do the same; what has to be fast is made with  opt:  here.
+From game.fs: fload game.fs (in dev.img).
+
+seed
+never 0; rnd16, rnd: below
+(Random numbers)
+From game.fs: fload game.fs (in dev.img).
+
+p-left
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-right
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-up
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-down
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-a
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-b
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-x
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-y
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-select
+(controllers only)
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-start
+(controllers only)
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+p-fire
+any of A B X Y
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+pad-now
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+pad-new
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+pad-extra
+one more pad: a word ( -- bits ), as the remote console's (remote.fs)
+(The pad: keyboard or a USB controller)
+From game.fs: fload game.fs (in dev.img).
+
+pads  ( -- bits )
+keyboard and all controllers; above
+(The pad: keyboard or a USB controller)
+as the remote console's (remote.fs)
+From game.fs: fload game.fs (in dev.img).
+
+pad-source
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+pad-read  ( -- )
+Another word may play: see stars.fs
+From game.fs: fload game.fs (in dev.img).
+
+held?  ( bits -- f )
+down now
+Another word may play: see stars.fs
+From game.fs: fload game.fs (in dev.img).
+
+pressed?  ( bits -- f )
+down since this frame
+Another word may play: see stars.fs
+From game.fs: fload game.fs (in dev.img).
+
+#actors
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+obj0
+actor n is object n + 4
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+actors
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-kind  ( n -- a )
+0: free
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-xf  ( n -- a )
+x and y: the part
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-yf  ( n -- a )
+of a pixel
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-w  ( n -- a )
+the box, in pixels: at
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-h  ( n -- a )
+x y, this wide and high
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-ox  ( n -- a )
+the picture starts this
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-oy  ( n -- a )
+far left of and above it
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-time  ( n -- a )
+frames to its time, 0: none
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-flags  ( n -- a )
+1: ends off the screen,
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most).
+From game.fs: fload game.fs (in dev.img).
+
+a-v1  ( n -- a )
+the game's own
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most). 2: ends when its time has come
+From game.fs: fload game.fs (in dev.img).
+
+a-v2  ( n -- a )
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most). 2: ends when its time has come
+From game.fs: fload game.fs (in dev.img).
+
+a-x  ( 2n -- a )
+the cell rows
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most). 2: ends when its time has come
+From game.fs: fload game.fs (in dev.img).
+
+a-y  ( 2n -- a )
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most). 2: ends when its time has come
+From game.fs: fload game.fs (in dev.img).
+
+a-vx  ( 2n -- a )
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most). 2: ends when its time has come
+From game.fs: fload game.fs (in dev.img).
+
+a-vy  ( 2n -- a )
+(Actors)
+19 bytes each, kept as rows: 11 rows of 64 bytes, then 4 rows of 64 cells.  A row is reached with the actor's number (a byte row) or twice that (a cell row) as an index, which is what the 65C02 is good at. Positions are whole pixels with a fraction of 1/256 beside them, speeds are 8.8 numbers: a speed of 256 is one pixel a frame (127 at most). 2: ends when its time has come
+From game.fs: fload game.fs (in dev.img).
+
+camx
+the world's point at the top left
+From game.fs: fload game.fs (in dev.img).
+
+camy
+the world's point at the top left
+From game.fs: fload game.fs (in dev.img).
+
+due
+those whose time has come
+From game.fs: fload game.fs (in dev.img).
+
+#due
+those whose time has come
+From game.fs: fload game.fs (in dev.img).
+
+aobj  ( n -- object )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+aobjs
+the objects of the actors
+From game.fs: fload game.fs (in dev.img).
+
+rnd16  ( -- u )
+xorshift 7 9 8
+From game.fs: fload game.fs (in dev.img).
+
+rnd  ( n -- 0..n-1 )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+zo
+the object of the actor at work
+From game.fs: fload game.fs (in dev.img).
+
+ia
+its number, and twice that
+From game.fs: fload game.fs (in dev.img).
+
+ia2
+its number, and twice that
+From game.fs: fload game.fs (in dev.img).
+
+ib
+another actor
+From game.fs: fload game.fs (in dev.img).
+
+ib2
+another actor
+From game.fs: fload game.fs (in dev.img).
+
+zw
+for the moment
+From game.fs: fload game.fs (in dev.img).
+
+zv
+for the moment
+From game.fs: fload game.fs (in dev.img).
+
+ex0
+a box: left, right, top
+From game.fs: fload game.fs (in dev.img).
+
+ex1
+a box: left, right, top
+From game.fs: fload game.fs (in dev.img).
+
+ey0
+a box: left, right, top
+From game.fs: fload game.fs (in dev.img).
+
+at@  ( n -- x y )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+at!  ( x y n -- )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+speed!  ( vx vy n -- )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+alive?  ( n -- f )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+(kill)  ( -- )
+actor ia with its object zo
+From game.fs: fload game.fs (in dev.img).
+
+(actor)  ( -- )
+a frame of actor ia
+From game.fs: fload game.fs (in dev.img).
+
+actors-step  ( -- )
+move all, and where they show
+From game.fs: fload game.fs (in dev.img).
+
+hit  ( n lo hi -- m true | false )
+the first of lo..hi-1 whose box
+From game.fs: fload game.fs (in dev.img).
+
+(free)  ( lo hi -- n | 255 )
+the first free one of lo..hi-1
+From game.fs: fload game.fs (in dev.img).
+
+box!  ( w h ox oy n -- )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+shape!  ( map bank w h n -- )
+as obj-shape!
+From game.fs: fload game.fs (in dev.img).
+
+look!  ( flags colour set n -- )
+as obj-look!
+From game.fs: fload game.fs (in dev.img).
+
+kill  ( n -- )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+spawn  ( kind lo hi -- n true | false )
+the first free one of lo..hi-1
+From game.fs: fload game.fs (in dev.img).
+
+kinds
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+on-time  ( xt kind -- )
+kinds 1-15: xt ( n -- )
+From game.fs: fload game.fs (in dev.img).
+
+events  ( -- )
+for the actors whose time has come
+From game.fs: fload game.fs (in dev.img).
+
+actors-off  ( -- )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+t
+frames since game-on
+(The frame)
+From game.fs: fload game.fs (in dev.img).
+
+slow
+frames the game was too slow for
+(The frame)
+From game.fs: fload game.fs (in dev.img).
+
+spare
+time left in the last frame: the
+(The frame)
+From game.fs: fload game.fs (in dev.img).
+
+frame#
+turns of the loop that waits
+(The frame)
+From game.fs: fload game.fs (in dev.img).
+
+frame  ( -- )
+(The frame)
+From game.fs: fload game.fs (in dev.img).
+
+still  ( -- )
+a frame in which nothing moves:
+From game.fs: fload game.fs (in dev.img).
+
+game-on  ( -- )
+mode 9, nothing on the screen
+From game.fs: fload game.fs (in dev.img).
+
+game-off  ( -- )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+quiet
+(Sound effects that can be turned off:  quiet on)
+From game.fs: fload game.fs (in dev.img).
+
+fx  ( effect channel -- )
+(Sound effects that can be turned off:  quiet on)
+From game.fs: fload game.fs (in dev.img).
+
+on  ( a -- )
+(Sound effects that can be turned off:  quiet on)
+From game.fs: fload game.fs (in dev.img).
+
+off  ( a -- )
+(Sound effects that can be turned off:  quiet on)
+From game.fs: fload game.fs (in dev.img).
+
+label  ( c-addr u x y n -- )
+(Text and numbers: objects 0-3, in front of all)
+The text is shown from where it is, so it has to stay: a string in a colon definition or a buffer, not one typed at the keyboard.
+From game.fs: fload game.fs (in dev.img).
+
+digits  ( u addr n -- )
+u as n digits at addr
+From game.fs: fload game.fs (in dev.img).
+
+set#
+(Memory for tiles and glyphs)
+A set is 2048 bytes of the graphics RAM ($20-$2F) or the video RAM ($40-$64); glyphs and tiles are numbered from the start of their set.
+From game.fs: fload game.fs (in dev.img).
+
+glyph#
+(Memory for tiles and glyphs)
+A set is 2048 bytes of the graphics RAM ($20-$2F) or the video RAM ($40-$64); glyphs and tiles are numbered from the start of their set.
+From game.fs: fload game.fs (in dev.img).
+
+>far  ( addr u offset bank -- ior )
+bank 1 graphics RAM, 2 3 video
+(Memory for tiles and glyphs)
+A set is 2048 bytes of the graphics RAM ($20-$2F) or the video RAM ($40-$64); glyphs and tiles are numbered from the start of their set.
+From game.fs: fload game.fs (in dev.img).
+
+set-far  ( n size -- offset bank )
+item n of this size in the set
+From game.fs: fload game.fs (in dev.img).
+
+glyphs  ( set first -- )
+where pictures go
+From game.fs: fload game.fs (in dev.img).
+
+(inks)  ( -- )
+the colours of an  inks:  word
+(What colours and pictures do when they are used: they are made by)
+inks:  and  picture:  of art.fs, which need not stay in memory ----------
+From game.fs: fload game.fs (in dev.img).
+
+(picture)  ( -- map 0 w h )
+(no comment in game.fs)
+From game.fs: fload game.fs (in dev.img).
+
+snd-nc
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+voice-play  ( inst pan loudness pitch voice -- voice' )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+voice-off  ( voice -- )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+voice!  ( value what voice -- )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+song-do  ( addr cmd -- marker ticks state )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+sound-volume  ( n -- n' )
+128 at the start; 255 asks
+From sound.fs: fload sound.fs (in dev.img).
+
+note  ( inst note -- )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+play-song  ( addr -- )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+stop-song  ( -- )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+pause-song  ( -- )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+resume-song  ( -- )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+song-marker  ( -- n )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+song?  ( -- f )
+(no comment in sound.fs)
+From sound.fs: fload sound.fs (in dev.img).
+
+artw-nc
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+inks^
+(Colours in the source)
+64 inks: ship-colours     for pictures that are shown with colour 64 ink 20 24 48              a picture's 1 (colour 65): red green blue ink 60 80 140             its 2 .. ship-colours  then sets them.  The editor's picture editor (pixels.fs) shows a picture in the colours that are above it in the file.
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+inks:  ( colour "name" -- )
+(Colours in the source)
+64 inks: ship-colours     for pictures that are shown with colour 64 ink 20 24 48              a picture's 1 (colour 65): red green blue ink 60 80 140             its 2 .. ship-colours  then sets them.  The editor's picture editor (pixels.fs) shows a picture in the colours that are above it in the file.
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+here
+(Colours in the source)
+64 inks: ship-colours     for pictures that are shown with colour 64 ink 20 24 48              a picture's 1 (colour 65): red green blue ink 60 80 140             its 2 .. ship-colours  then sets them.  The editor's picture editor (pixels.fs) shows a picture in the colours that are above it in the file.
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+ink  ( "r g b" -- )
+(Colours in the source)
+64 inks: ship-colours     for pictures that are shown with colour 64 ink 20 24 48              a picture's 1 (colour 65): red green blue ink 60 80 140             its 2 .. ship-colours  then sets them.  The editor's picture editor (pixels.fs) shows a picture in the colours that are above it in the file.
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic^
+up to 32 x 32 pixels, in the free
+(Pictures in the source)
+16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole, after a | each.    $28 0 glyphs 2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape! | ....3333........           16 rows of 16 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow They are sent to their set as the file loads: to the graphics RAM, as the video RAM is the screen until game-on.  A program may draw instead: 2 2 picture: ball  ( n x row ) pix! ..  pic-end
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic  ( -- a )
+memory: 512 bytes while one is made
+(Pictures in the source)
+16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole, after a | each.    $28 0 glyphs 2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape! | ....3333........           16 rows of 16 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow They are sent to their set as the file loads: to the graphics RAM, as the video RAM is the screen until game-on.  A program may draw instead: 2 2 picture: ball  ( n x row ) pix! ..  pic-end
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-w
+(Pictures in the source)
+16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole, after a | each.    $28 0 glyphs 2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape! | ....3333........           16 rows of 16 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow They are sent to their set as the file loads: to the graphics RAM, as the video RAM is the screen until game-on.  A program may draw instead: 2 2 picture: ball  ( n x row ) pix! ..  pic-end
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-h
+(Pictures in the source)
+16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole, after a | each.    $28 0 glyphs 2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape! | ....3333........           16 rows of 16 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow They are sent to their set as the file loads: to the graphics RAM, as the video RAM is the screen until game-on.  A program may draw instead: 2 2 picture: ball  ( n x row ) pix! ..  pic-end
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-row
+(Pictures in the source)
+16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole, after a | each.    $28 0 glyphs 2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape! | ....3333........           16 rows of 16 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow They are sent to their set as the file loads: to the graphics RAM, as the video RAM is the screen until game-on.  A program may draw instead: 2 2 picture: ball  ( n x row ) pix! ..  pic-end
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-do
+(Pictures in the source)
+16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole, after a | each.    $28 0 glyphs 2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape! | ....3333........           16 rows of 16 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow They are sent to their set as the file loads: to the graphics RAM, as the video RAM is the screen until game-on.  A program may draw instead: 2 2 picture: ball  ( n x row ) pix! ..  pic-end
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-n
+(Pictures in the source)
+16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole, after a | each.    $28 0 glyphs 2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape! | ....3333........           16 rows of 16 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow They are sent to their set as the file loads: to the graphics RAM, as the video RAM is the screen until game-on.  A program may draw instead: 2 2 picture: ball  ( n x row ) pix! ..  pic-end
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-start  ( w h xt -- )
+(Pictures in the source)
+16 colours: a row is a word of the digits 0-9 a-f, . or 0 for a hole, after a | each.    $28 0 glyphs 2 2 picture: ball            a word  ball ( -- map 0 w h )  for shape! | ....3333........           16 rows of 16 16 tile: 5  or  8 tile: 5      tile 5 of the set, 16 or 8 rows follow They are sent to their set as the file loads: to the graphics RAM, as the video RAM is the screen until game-on.  A program may draw instead: 2 2 picture: ball  ( n x row ) pix! ..  pic-end
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+nibble  ( char -- n )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pix!  ( n x row -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-end  ( -- )
+after drawing with pix!
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+|  ( "row" -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+gbuf
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+glyph>  ( cx cy -- )
+a cell of the picture to the set
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-glyphs  ( -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+picture:  ( w h "name" -- )
+w x h cells of 8 x 8
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+2dup
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pic-tile  ( -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+tile:  ( size "n" -- )
+size 8 or 16
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+an-ins
+the instrument being written
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+i!  ( n offset -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+instrument:  ( "name" -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pulse  ( -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+noise  ( -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+triangle  ( -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+saw  ( -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+adsr  ( a d s r -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+width  ( n -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+swing  ( depth rate -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+vibrato  ( depth rate delay -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+arp  ( n1 n2 ms -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+sweep  ( n -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+pan  ( n -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+loud  ( n -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+samples  ( offset bank u loop rate -- )
+(Instruments)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+sg
+the song being written
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+sg-open
+a part is being written
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+mp
+the text
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+me
+the text
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+oct
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+len
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+len-now
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+lp
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+semi
+a b c d e f g
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+song:  ( "name" -- )
+(Songs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+tempo  ( n -- )
+quarter notes a minute
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+instr  ( inst -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+part-end  ( -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+part  ( voice -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+;song  ( -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+mc  ( -- c )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+m+  ( -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+m#  ( -- n )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+mlen  ( -- n )
+a length, or the one set by l
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+len,  ( n -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+note,  ( semitone -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+mml  ( addr u -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+m"  ( "text" -- )
+(no comment in art.fs)
+From art.fs: fload art.fs (a tool, while a file with pictures loads).
+
+wifi-nc
+Compile calls instead of copying small words inline (NC-LIMIT 0): this file then takes about 7 KB instead of 11 KB.  Restored at the end.
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+cmd
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+cmd#
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+cmd0  ( -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
++c  ( c -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
++cmd  ( c-addr u -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
++d  ( d -- )
+also in HEX
+From wifi.fs: fload wifi.fs (in the start-up file).
+
++n  ( u -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
++q  ( c-addr u -- )
+a quoted string, with \ before " , \
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+send-cmd  ( -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+deadline
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+timeout!  ( cs -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+timeout?  ( -- f )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+rxbuf
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+rx#
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+rxp
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+rx-clear  ( -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+rx?  ( -- f )
+a received byte waiting? (reads a block)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+rx@  ( -- c )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+getc  ( -- c true | false )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+out-char  ( c -- )
+print received text on the console
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+data-sink
+( c -- ) for data bytes
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+data-block
+( addr u -- ) the same, faster; or 0
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+line
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+line#
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+line$  ( -- c-addr u )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+is?  ( c-addr u -- f )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+starts?  ( c-addr u -- f )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+number@  ( c-addr u -- u )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+raw  ( n -- )
+n data bytes to the data sink
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+net-sink
+( c -- ) for the bytes of a connection
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+net-raw  ( n -- )
+(+IPD) alone, when it is not 0: remote.fs
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+header?  ( c -- f )
+a data header complete? then read the data
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+=
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+take  ( c -- f )
+add a character; true: line$ complete
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+get-line  ( -- f )
+the next line in line$; false: timeout
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+poll-line  ( -- f )
+the same without waiting; call again
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+print-line  ( -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+quiet  ( -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+'show
+what to do with other lines
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+result?  ( -- n )
+1 done, -1 failed, 0 neither
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+at-wait  ( cs -- f )
+wait up to cs/100 s for OK or ERROR
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+wait-prompt  ( cs -- f )
+wait for the > of CIPSEND
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+at  ( c-addr u -- f )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+wifi-init  ( -- f )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+wifi-join  ( c-addr1 u1 c-addr2 u2 -- f )
+ssid password, remembered
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+wstate
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+state-line  ( -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+wifi-state  ( -- n )
+0 idle  1 no IP yet  2 connected  3 connecting  4 lost
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+wifi-wait  ( seconds -- f )
+wait until connected
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+wifi-ip  ( -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+tcp-send  ( c-addr u -- f )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+wifi-start  ( -- )
+(no comment in wifi.fs)
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+rem-nc
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+out0
+Forth's own
+From remote.fs: fload remote.fs (in the start-up file).
+
+in0
+Forth's own
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-on
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+ring
+(From the PC: a ring of characters)
+From remote.fs: fload remote.fs (in the start-up file).
+
+r-in
+(From the PC: a ring of characters)
+From remote.fs: fload remote.fs (in the start-up file).
+
+r-out
+(From the PC: a ring of characters)
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-pad
+the PC's controller, as joy@ gives
+(From the PC: a ring of characters)
+From remote.fs: fload remote.fs (in the start-up file).
+
+pst
+the bytes 30, low, high set it
+(From the PC: a ring of characters)
+From remote.fs: fload remote.fs (in the start-up file).
+
+>ring  ( c -- )
+(From the PC: a ring of characters)
+From remote.fs: fload remote.fs (in the start-up file).
+
+ring?  ( -- f )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+ring@  ( -- c )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+pc$
+(The link: UDP, opened again by itself when the ESP32 has restarted)
+or was off the network (it says WIFI GOT IP then), or would not send ----
+From remote.fs: fload remote.fs (in the start-up file).
+
+pc#
+(The link: UDP, opened again by itself when the ESP32 has restarted)
+or was off the network (it says WIFI GOT IP then), or would not send ----
+From remote.fs: fload remote.fs (in the start-up file).
+
+relink
+(The link: UDP, opened again by itself when the ESP32 has restarted)
+or was off the network (it says WIFI GOT IP then), or would not send ----
+From remote.fs: fload remote.fs (in the start-up file).
+
+tries
+(The link: UDP, opened again by itself when the ESP32 has restarted)
+or was off the network (it says WIFI GOT IP then), or would not send ----
+From remote.fs: fload remote.fs (in the start-up file).
+
+relinks
+(The link: UDP, opened again by itself when the ESP32 has restarted)
+or was off the network (it says WIFI GOT IP then), or would not send ----
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-stop  ( -- )
+(The link: UDP, opened again by itself when the ESP32 has restarted)
+or was off the network (it says WIFI GOT IP then), or would not send ----
+From remote.fs: fload remote.fs (in the start-up file).
+
+link-up  ( -- f )
+nothing is printed meanwhile
+From remote.fs: fload remote.fs (in the start-up file).
+
+again-on  ( -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-poll  ( -- )
+take in what the ESP32 has sent
+From remote.fs: fload remote.fs (in the start-up file).
+
+o-size
+(To the PC: what was written, sent when Forth waits for a key)
+From remote.fs: fload remote.fs (in the start-up file).
+
+obuf
+(To the PC: what was written, sent when Forth waits for a key)
+From remote.fs: fload remote.fs (in the start-up file).
+
+o#
+(To the PC: what was written, sent when Forth waits for a key)
+From remote.fs: fload remote.fs (in the start-up file).
+
+o-seen
+(To the PC: what was written, sent when Forth waits for a key)
+From remote.fs: fload remote.fs (in the start-up file).
+
+o-since
+(To the PC: what was written, sent when Forth waits for a key)
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-emit  ( c -- )
+(To the PC: what was written, sent when Forth waits for a key)
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-send  ( c-addr u -- f )
+a packet; nothing is printed meanwhile
+From remote.fs: fload remote.fs (in the start-up file).
+
+beat
+when something was last sent
+From remote.fs: fload remote.fs (in the start-up file).
+
+sent  ( f -- )
+not sent: the link is opened again
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-flush  ( -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+heart  ( -- )
+after 15 s of silence a byte that the PC
+From remote.fs: fload remote.fs (in the start-up file).
+
+idle-flush  ( -- )
+when nothing more was written for 30 ms
+From remote.fs: fload remote.fs (in the start-up file).
+
+inkey  ( -- c | 0 )
+the keyboard's, or the PC's
+(KEY and EMIT)
+From remote.fs: fload remote.fs (in the start-up file).
+
+joy  ( -- bits )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+joy-count  ( -- n )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+joy@  ( n -- bits )
+the PC is the controller after the real ones
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-key  ( -- c )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+emit-a
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+key-a
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+remote-off  ( -- )
+(On and off)
+From remote.fs: fload remote.fs (in the start-up file).
+
+remote-on  ( -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+remote:  ( "address" -- )
+name the PC, remember it, switch on
+From remote.fs: fload remote.fs (in the start-up file).
+
+remote-forget  ( -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+load-pc  ( -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-bits  ( -- bits )
+Removing these words while they are in use would stop Forth: the markers before this file switch the remote console off first. Game words that were loaded before this file (game.fs) get the PC's controller through their  pad-extra .
+From remote.fs: fload remote.fs (in the start-up file).
+
+extra  ( -- a | 0 )
+Removing these words while they are in use would stop Forth: the markers before this file switch the remote console off first. Game words that were loaded before this file (game.fs) get the PC's controller through their  pad-extra .
+From remote.fs: fload remote.fs (in the start-up file).
+
+extra!  ( x -- )
+Removing these words while they are in use would stop Forth: the markers before this file switch the remote console off first. Game words that were loaded before this file (game.fs) get the PC's controller through their  pad-extra .
+From remote.fs: fload remote.fs (in the start-up file).
+
+rem-out  ( -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+-remote  ( -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+w#
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
++w  ( c-addr u -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+wrap  ( c-addr u -- )
+: -x rem-out -x ;
+From remote.fs: fload remote.fs (in the start-up file).
+
+older  ( nt -- nt' )
+the word before it in the list
+From remote.fs: fload remote.fs (in the start-up file).
+
+wrap-all  ( nt -- )
+the markers from this word down
+From remote.fs: fload remote.fs (in the start-up file).
+
+start  ( -- )
+(no comment in remote.fs)
+From remote.fs: fload remote.fs (in the start-up file).
+
+get-as  ( c-addr1 u1 c-addr2 u2 -- f )
+fetch.fs - downloads for wifi.fs: files from a web server to the storage.
+    fetch name.fs           from the file server, saved under that name
+    files                   what the server has
+    server: http://192.168.1.20:8000/      the file server, remembered
+    get http://host/dir/name               any URL, saved as name
+    s" url" s" name" get-as .              the same, as a word
+wifi.fs loads this file itself when there are no overlays (neo-more.fs). With neo-min.fs it is an overlay instead (  overlay fetch  once makes fetch.ovl ): then  fetch name  brings it in and takes it out again, and 3 KB stay free.  For the other words:  overlay fetch  first. A file that is loaded as an overlay has no marker and no tools of its own.
+From fetch.fs: an overlay, it comes in when used.
+
+get  ( "url" -- )
+fetch.fs - downloads for wifi.fs: files from a web server to the storage.
+    fetch name.fs           from the file server, saved under that name
+    files                   what the server has
+    server: http://192.168.1.20:8000/      the file server, remembered
+    get http://host/dir/name               any URL, saved as name
+    s" url" s" name" get-as .              the same, as a word
+wifi.fs loads this file itself when there are no overlays (neo-more.fs). With neo-min.fs it is an overlay instead (  overlay fetch  once makes fetch.ovl ): then  fetch name  brings it in and takes it out again, and 3 KB stay free.  For the other words:  overlay fetch  first. A file that is loaded as an overlay has no marker and no tools of its own.
+From fetch.fs: an overlay, it comes in when used.
+
+server:  ( "url" -- )
+fetch.fs - downloads for wifi.fs: files from a web server to the storage.
+    fetch name.fs           from the file server, saved under that name
+    files                   what the server has
+    server: http://192.168.1.20:8000/      the file server, remembered
+    get http://host/dir/name               any URL, saved as name
+    s" url" s" name" get-as .              the same, as a word
+wifi.fs loads this file itself when there are no overlays (neo-more.fs). With neo-min.fs it is an overlay instead (  overlay fetch  once makes fetch.ovl ): then  fetch name  brings it in and takes it out again, and 3 KB stay free.  For the other words:  overlay fetch  first. A file that is loaded as an overlay has no marker and no tools of its own.
+From fetch.fs: an overlay, it comes in when used.
+
+server?  ( -- )
+fetch.fs - downloads for wifi.fs: files from a web server to the storage.
+    fetch name.fs           from the file server, saved under that name
+    files                   what the server has
+    server: http://192.168.1.20:8000/      the file server, remembered
+    get http://host/dir/name               any URL, saved as name
+    s" url" s" name" get-as .              the same, as a word
+wifi.fs loads this file itself when there are no overlays (neo-more.fs). With neo-min.fs it is an overlay instead (  overlay fetch  once makes fetch.ovl ): then  fetch name  brings it in and takes it out again, and 3 KB stay free.  For the other words:  overlay fetch  first. A file that is loaded as an overlay has no marker and no tools of its own.
+From fetch.fs: an overlay, it comes in when used.
+
+files  ( -- )
+fetch.fs - downloads for wifi.fs: files from a web server to the storage.
+    fetch name.fs           from the file server, saved under that name
+    files                   what the server has
+    server: http://192.168.1.20:8000/      the file server, remembered
+    get http://host/dir/name               any URL, saved as name
+    s" url" s" name" get-as .              the same, as a word
+wifi.fs loads this file itself when there are no overlays (neo-more.fs). With neo-min.fs it is an overlay instead (  overlay fetch  once makes fetch.ovl ): then  fetch name  brings it in and takes it out again, and 3 KB stay free.  For the other words:  overlay fetch  first. A file that is loaded as an overlay has no marker and no tools of its own.
+From fetch.fs: an overlay, it comes in when used.
+
+fetch  ( "name" -- )
+fetch.fs - downloads for wifi.fs: files from a web server to the storage.
+    fetch name.fs           from the file server, saved under that name
+    files                   what the server has
+    server: http://192.168.1.20:8000/      the file server, remembered
+    get http://host/dir/name               any URL, saved as name
+    s" url" s" name" get-as .              the same, as a word
+wifi.fs loads this file itself when there are no overlays (neo-more.fs). With neo-min.fs it is an overlay instead (  overlay fetch  once makes fetch.ovl ): then  fetch name  brings it in and takes it out again, and 3 KB stay free.  For the other words:  overlay fetch  first. A file that is loaded as an overlay has no marker and no tools of its own.
+From fetch.fs: an overlay, it comes in when used.
+
+edit  ( "name" -- )
+edit.fs - a small IDE for Tali Forth 2 on the Neo6502 (beniacm firmware, screen mode 8): a full screen editor for a source file, 80 columns, with the Forth console under it.  What you write can be run at once, line by line or a block at a time, while the program stays loaded.
+  edit stars.fs          edit   goes back to the last file and line
+It is an overlay (see neo-min.fs): made once with  need edit , it comes into the top of the memory when  edit  is typed (15 KB, with the colours of syntax.fs and the picture editor of pixels.fs) and leaves it when the editor is left.  So Esc R builds and runs a program with all the memory, and  edit  afterwards is back at the line.  While the editor is on, no other overlay can come in:  opt:  then compiles as  :  does. Keys: the arrows, Home, End, Page Up, Page Down, Backspace, Delete, Enter (keeps the indent), Tab (2 spaces), Ctrl+K removes a line, Ctrl+E runs the line the cursor is in and goes to the next, and Esc, then a letter:
+  S save      X save and leave    Q leave
+  E run the line                  B run the block: the lines around the
+                                  cursor up to the empty lines
+  C the console: type Forth there, Esc comes back
+  R save, leave, take the old program out and load the file: it types
+    run name.fs  (neo-min.fs)
+  G go to a line    F find    N find the next
+  W the word under the cursor: where the file first has it (in Forth
+    that is where it is made)
+  P edit the picture at the cursor (pixels.fs)
+What is run is typed into the console for you, so it does what typing it would do.  A program that takes the screen (a game) can be started from the console: it gets the keys it asks for, and the editor is back when it ends.  When a line fails the rest of a block is not run and the cursor is put on that line.  The row between text and console shows
+From edit.fs: an overlay, it comes in when used.
+
+see  ( "name" -- )
+see.fs - SEE with a disassembler, for the lean Tali, which has no SEE of its own to save memory.
+    overlay see             \ once, on a line of its own: makes see.ovl
+    see name                \ the word as 65C02 instructions
+After that  see name  needs nothing loaded: see.ovl comes in for it and goes again (see Overlays in neo-min.fs).  While it is loaded to stay (by  overlay see , until  -tools ) there is also
+    addr u dis              \ any memory
+A line is: address, operand, instruction in the assembler's notation (which is the kernel's assembler word list, so this needs it), then for a JSR the word that is called and what it takes from the code after it (a number, a text, where a branch goes), and for a branch its target. All in hex.  Needs neo-min.fs.
+From see.fs: an overlay, it comes in when used.
+
+opt:  ( "name" -- )
+opt.fs - an optimizing compiler for Tali Forth 2 on the Neo6502.
+
+Write and try a word with  :  as usual.  When it works and has to be fast, change  :  to  opt:  and load it again: the same text becomes 65C02 code that works on the variables and constants themselves instead of pushing everything on the stack first.
+
+  variable n   create seen 256 allot
+  opt: count ( c -- )   seen + dup c@ 1+ swap c!  1 n +! ;
+
+What it does: numbers, constants and the addresses of variables are kept back until they are used, so  x @ 5 + y !  is seven instructions with no stack at all,  1 x +!  is INC, a comparison before IF WHILE UNTIL is a compare and a branch, and bytes ( c@ c! ) are worked on as bytes.  Words it knows:
+  + - and or xor invert negate 1+ 1- 2* 2/ cells cell+ char+
+  = <> < > u< u> 0= 0<> 0<   @ c@ ! c! +!   dup drop swap over
+  if else then begin while repeat until again   true false [char]
+Every other word is called (or copied inline) as Tali does it, after what was kept back has been put on the stack, so all of Forth can be used inside  opt:  - it is only not faster there.
+
+Tables and records.  A byte in memory can be the index into a table:
+  i c@ table + c@     is   LDY i  LDA table,Y     ( @ ! c! +! as well)
+so a loop over records keeps its counter in a byte and the fields in rows of their own (see game.fs: the actors).  A word that is nothing but a number and + , like   : a-time ( n -- a ) [ actors 448 + ] literal + ; counts as that number and + , so the rows can have names.  A cell in the zero page can be a pointer:   p @ c@   is  LDA (p) , and p @ 9 + c@   LDY #9  LDA (p),Y .  literal  after  [ ... ]  is a number.
+From opt.fs: an overlay, it comes in when used.
+
+save-image  ( "name" -- )
+save-image.fs - writes an image (see load-image.fs):
+    save-image dev          \ writes dev.img
+The image is the memory from  image0  to HERE, then what MARKER keeps of Tali's variables (the word lists and the search order, 36 bytes), then "IM", image0, HERE and the kernel's mark.  Tools are taken out first: they are not in an image.
+From save-image.fs: an overlay, it comes in when used.
+
+load-image  ( "name" -- )
+load-image.fs - an image: what has been loaded, saved as it is in memory and back in a second or two instead of minutes of compiling.
+    fload edit.fs  fload layers.fs  fload game.fs  ...
+    save-image dev          \ writes dev.img
+and after the next start:
+    load-image dev
+Images start at the word  image0 : make it where the words end that are always loaded, with   create image0   as the last line of autoexec.fs. An image fits only where it was made: the same Tali, the same words before image0, and nothing loaded after it yet.  It is refused otherwise. What a file sent to the graphics RAM when it was loaded (the pictures of a game) is not in the image: load such files after it. Both words are overlays (see neo-min.fs): this file and save-image.fs are compiled once (  overlay load-image  and  overlay save-image  ), and take no memory until they are used.
+From load-image.fs: an overlay, it comes in when used.
+
+new  ( "name" -- )
+new.fs - starts a game:   new ball   writes ball.fs, a small game to change (skel.fs with  marker -ball  as its first line), and makes it the file in work:  edit  opens it, Esc R there (or  run ) builds and runs it.  An overlay (see neo-min.fs): it takes no memory until used.
+From new.fs: an overlay, it comes in when used.
+
+save-app  ( "name" "start-word" "more" -- )
+save-app.fs - makes a standalone app: one .neo file that the Neo6502 starts by itself, with only the machine code and the data that the program uses.  No names, no word lists, no text interpreter, no compiler, no console, no Ctrl+C: what the program reaches from its start word, the parts of the Tali kernel among it, and a small start.
+    save-app ball play        \ writes ball.neo, which starts  play
+An overlay (see neo-min.fs): it is in memory only while it works. After the start word more words may follow on the line:
+    +name      keep this word too (a word that the program reaches in
+               a way that cannot be seen, see below)
+    -name      leave this word out: in the app it does nothing
+    no-art     do not take the graphics RAM along
+    hdmi       the app sends its sound to the monitor (HDMI), not to
+               the buzzer (the firmware starts with HDMI sound off)
+    reboot     (the default) when the start word ends, or at an error,
+               abort or quit, the Neo is reset: it starts what
+               autoexec.neo is (the Forth system again, if the app was
+               started with  app ; the app itself, if it is autoexec.neo)
+    restart    the program starts again instead
+    (to end in NeoBASIC instead:  app-basic name  afterwards,
+    app-basic.fs)
+    ?          list the words that are kept
+How it works.  Tali compiles to 65C02 code, so a program is code that calls code.  The builder follows it from the start word: every JSR, JMP and branch, the data behind the kernel's calls that take some (a number, a text, a branch target, an API descriptor), and the memory that instructions name.  A number that is the address of a word keeps that word (an xt in a table, ['] word, a deferred word's new value), and so does a cell in the program's data that holds one.  Words that belong to the text interpreter are not followed:
+From save-app.fs: an overlay, it comes in when used.
+
+app  ( "name" -- )
+app.fs - starts a standalone app (a .neo file made by save-app) from the Forth prompt:
+    app stars          \ loads stars.neo and starts it
+The Forth system is gone then: a reset (or the power) brings it back, as autoexec.neo stays the Tali kernel.  An overlay: typed, app.ovl comes in (made from this file the first time). Why not  file-load : the firmware loads a .neo's blocks to their own addresses, over the kernel and the dictionary, and file-load would then return into them.  Here 88 bytes of 65C02 code in the middle of the 6502 stack page ($0126-$0197: no app loads there, DO loops and the return stack do not reach it) ask the firmware for the load and jump to the app's start; only when nothing was loaded (no such file) do they come back. A file that is not a .neo is loaded into the graphics RAM (load address $FFFF) and not started: "Not an app".  The screen mode (con80, a game's) is switched off just before the app starts.
+From app.fs: an overlay, it comes in when used.
+
+help  ( "name" | "topic name" | "apropos text" | -- )
+help.fs - help for the words, read from the storage: no PC, no network.
+    help                  this text and the topics
+    help dup              the entry of a word: stack effect, what it
+                          does, where it comes from (all entries of
+                          that name: a word can be in more than one file)
+    help topic game       the words of a topic (a file, or kernel, neo)
+    help apropos sound    the words whose names have that text in them
+The entries are in help.txt, found through help.idx (24 bytes a word, sorted): mkhelp.py makes both on the PC from Tali's glossary and the comments of the .fs files.  New ones:  fetch help.txt  fetch help.idx An overlay: it is in memory only while it prints.  Any key goes on when the screen is full, q stops.  Not while the editor is open.
+From help.fs: an overlay, it comes in when used.
+
+topic
+help.fs - help for the words, read from the storage: no PC, no network.
+    help                  this text and the topics
+    help dup              the entry of a word: stack effect, what it
+                          does, where it comes from (all entries of
+                          that name: a word can be in more than one file)
+    help topic game       the words of a topic (a file, or kernel, neo)
+    help apropos sound    the words whose names have that text in them
+The entries are in help.txt, found through help.idx (24 bytes a word, sorted): mkhelp.py makes both on the PC from Tali's glossary and the comments of the .fs files.  New ones:  fetch help.txt  fetch help.idx An overlay: it is in memory only while it prints.  Any key goes on when the screen is full, q stops.  Not while the editor is open.
+From help.fs: an overlay, it comes in when used.
+
+apropos
+help.fs - help for the words, read from the storage: no PC, no network.
+    help                  this text and the topics
+    help dup              the entry of a word: stack effect, what it
+                          does, where it comes from (all entries of
+                          that name: a word can be in more than one file)
+    help topic game       the words of a topic (a file, or kernel, neo)
+    help apropos sound    the words whose names have that text in them
+The entries are in help.txt, found through help.idx (24 bytes a word, sorted): mkhelp.py makes both on the PC from Tali's glossary and the comments of the .fs files.  New ones:  fetch help.txt  fetch help.idx An overlay: it is in memory only while it prints.  Any key goes on when the screen is full, q stops.  Not while the editor is open.
+From help.fs: an overlay, it comes in when used.
+
+more-nc
+Compile calls instead of inline copies (NC-LIMIT 0): smaller.  Restored at the end.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+api:  ( group fn "name" -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+swap
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+b,  ( n -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+w,  ( n -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+d,  ( n -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+s,  ( n -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+f,  ( n -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+k,  ( v n -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+ior,  ( -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+;in  ( -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+;api  ( -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+api-error  ( -- n )
+error code of the last call
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+basic  ( -- )
+leave for BASIC
+(System (group 1))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+credits  ( -- )
+(System (group 1))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+locale  ( c1 c2 -- )
+e.g. char D char E
+(System (group 1))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+reboot  ( -- )
+resets the machine
+(System (group 1))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+debug-emit  ( c -- )
+to the debug UART
+(System (group 1))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+neo-version  ( -- major minor patch )
+(System (group 1))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+hotkey  ( c-addr u n -- ior )
+F1..F10
+(Console (group 2))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+hotkeys  ( -- )
+list the F-key texts
+(Console (group 2))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+cursor-show  ( flag -- )
+(Console (group 2))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-open  ( c-addr u mode ch -- ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-close  ( ch -- ior )
+255: all
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-seek  ( d ch -- ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-tell  ( ch -- d ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-read  ( addr u ch -- u' ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-write  ( addr u ch -- u' ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-size  ( ch -- d ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-size!  ( d ch -- ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-stat  ( c-addr u -- d attr ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-copy  ( c-addr1 u1 c-addr2 u2 -- ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-attr!  ( c-addr u attr -- ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+file-eof?  ( ch -- f ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+(cwd)  ( addr max -- ior )
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+cwd  ( -- c-addr u )
+current directory
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+dir*  ( c-addr u -- )
+s" *.fs" dir*
+(Files (group 3))
+Channels 0..7; FLOAD uses 1, the block words 2.  Modes for file-open: 0 read, 1 write, 2 read+write, 3 create (truncate).
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+gfx-defaults  ( and or solid size flip -- )
+(Graphics (group 5))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+draw-tilemap  ( x1 y1 x2 y2 -- ior )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+tilemap  ( addr x y -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+sprite-pixel@  ( x y -- c )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+channel-reset  ( ch -- )
+(Sound (group 8))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+channels  ( -- n )
+(Sound (group 8))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+turtle  ( sprite -- )
+start, using a sprite
+(Turtle graphics (group 9))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+turn  ( degrees -- )
+right; negative: left
+(Turtle graphics (group 9))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+forward  ( n colour pen -- )
+pen 0: up
+(Turtle graphics (group 9))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+turtle-hide  ( -- )
+(Turtle graphics (group 9))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+turtle-home  ( -- )
+(Turtle graphics (group 9))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+turtle-show  ( -- )
+(Turtle graphics (group 9))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+uext-init  ( -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+gpio!  ( level pin -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+gpio@  ( pin -- level )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+gpio-mode  ( mode pin -- )
+1 in 2 out 3 analogue
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+i2c!  ( value reg device -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+i2c@  ( reg device -- value )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+analog@  ( pin -- 0..4095 )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+i2c?  ( device -- f )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+i2c-read  ( addr u device -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+i2c-write  ( addr u device -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+spi-read  ( addr u -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+spi-write  ( addr u -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+uart-read  ( addr u -- ior )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+uart-write  ( addr u -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+uart-baud  ( d -- )
+8N1
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+uart-emit  ( c -- )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+uart-key  ( -- c )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+uart-key?  ( -- f )
+(UEXT connector (group 10))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+mouse-cursor  ( n -- ior )
+(Mouse (group 11))
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+blit-busy?  ( -- f )
+(Blitter (group 12))
+Addresses are a page and a 16 bit address: page 0 is 6502 RAM, $80 and $81 the screen (offset y*320+x, past 65535 in page $81), $90 the 32 KB graphics RAM.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+blit  ( src srcpage dst dstpage u -- ior )
+(Blitter (group 12))
+Addresses are a page and a 16 bit address: page 0 is 6502 RAM, $80 and $81 the screen (offset y*320+x, past 65535 in page $81), $90 the 32 KB graphics RAM.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+blit-rect  ( action src-desc dst-desc -- ior )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+blit-image  ( action desc x y format -- )
+(no comment in neo-more.fs)
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+flash!  ( src srcpage dst dstpage -- ior )
+The flash store: flash the firmware does not use, pages $A0 up, kept without power.  Read it with blit.  flash! writes 4096 bytes to a multiple of 4096; everything stops meanwhile, and a block wears out after about 100000 writes: for installing things, not for scores.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+flash-pages  ( -- n )
+64 KB each, 0 none
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+>gfx  ( addr offset u -- ior )
+RAM to gfx
+Graphics RAM (32 KB, offsets 0-32767) as a store: for your own sprite and tile images, or for data when no sprites, tiles or images use it.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+gfx>  ( offset addr u -- ior )
+gfx to RAM
+Graphics RAM (32 KB, offsets 0-32767) as a store: for your own sprite and tile images, or for data when no sprites, tiles or images use it.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+gfx-header  ( tiles sprites16 sprites32 -- ior )
+Graphics RAM (32 KB, offsets 0-32767) as a store: for your own sprite and tile images, or for data when no sprites, tiles or images use it. Images of your own: a header, then from offset 256 the 16x16 tiles, the 16x16 sprites and the 32x32 sprites, 4 bits a pixel (left pixel in the high nibble, colour 0 transparent): 128 bytes each, 512 for 32x32.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+hdmi-sound  ( f -- f' )
+(Where the sound goes (group 8; firmware with HDMI sound))
+1 on, 0 off; both give back what is set.  HDMI sound is off at the start.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+buzzer  ( f -- f' )
+and the audio socket
+(Where the sound goes (group 8; firmware with HDMI sound))
+1 on, 0 off; both give back what is set.  HDMI sound is off at the start.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+sound>hdmi  ( -- )
+(Where the sound goes (group 8; firmware with HDMI sound))
+1 on, 0 off; both give back what is set.  HDMI sound is off at the start.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+sound>buzzer  ( -- )
+(Where the sound goes (group 8; firmware with HDMI sound))
+1 on, 0 off; both give back what is set.  HDMI sound is off at the start.
+From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
+
+wm-nc
+small code
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+at:  ( "command" -- )
+e.g.  at: AT+CWLAP
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+wifi-forget  ( -- )
+no reconnecting at power-on
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+wifi-quit  ( -- )
+(no comment in wifi-more.fs)
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+wifi-scan  ( -- )
+(no comment in wifi-more.fs)
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+ping  ( c-addr u -- )
+(no comment in wifi-more.fs)
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+esp-reset  ( -- )
+RTS resets the ESP32; wait for ready
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+wl-ptr
+wload: download a Forth source file and compile it, without saving it. The text is moved to the top of free memory, and compiled line by line while the dictionary grows towards it.
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+wl-left
+wload: download a Forth source file and compile it, without saving it. The text is moved to the top of free memory, and compiled line by line while the dictionary grows towards it.
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+wloading
+wload: download a Forth source file and compile it, without saving it. The text is moved to the top of free memory, and compiled line by line while the dictionary grows towards it.
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+line-len  ( addr u -- n )
+the characters before the first LF
+wload: download a Forth source file and compile it, without saving it. The text is moved to the top of free memory, and compiled line by line while the dictionary grows towards it.
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+wl-line  ( -- addr n )
+the next line, without CR LF
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+evaluate-lines  ( addr u -- )
+(no comment in wifi-more.fs)
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+wload  ( "name" -- )
+a file on the server, or a URL
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+tcp-open  ( c-addr u port -- f )
+(no comment in wifi-more.fs)
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+tcp-poll  ( cs -- )
+take in what arrives for cs/100 s
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+tcp-close  ( -- )
+(no comment in wifi-more.fs)
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+key>tcp  ( c -- )
+send a key; Enter as CR LF
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+closed
+(no comment in wifi-more.fs)
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+watch-line  ( -- )
+(no comment in wifi-more.fs)
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+telnet  ( c-addr u port -- )
+a terminal on a TCP connection
+From wifi-more.fs: fload wifi-more.fs (after wifi.fs).
+
+hr-set  ( regs -- ior )
+0: stop
+From hires.fs: fload hires.fs.
+
+hr-regs
+(no comment in hires.fs)
+From hires.fs: fload hires.fs.
+
+hr-text
+80x60 character codes
+From hires.fs: fload hires.fs.
+
+hr-attr
+80x60 colour bytes
+From hires.fs: fload hires.fs.
+
+hr-chars!  ( addr -- )
+256x8 font, 0: built in
+From hires.fs: fload hires.fs.
+
+hr-colour  ( attr -- )
+the console's colours
+From hires.fs: fload hires.fs.
+
+hr-fine  ( n -- )
+0-7 lines up
+From hires.fs: fload hires.fs.
+
+hr-stride  ( n -- )
+row to row, 0: 80
+From hires.fs: fload hires.fs.
+
+hr-line  ( n -- )
+interrupt line, -1 none
+From hires.fs: fload hires.fs.
+
+hires  ( -- )
+(no comment in hires.fs)
+From hires.fs: fload hires.fs.
+
+lores  ( -- )
+(no comment in hires.fs)
+From hires.fs: fload hires.fs.
+
+hr-demo  ( -- )
+Every character in every colour pair.
+From hires.fs: fload hires.fs.
+
+app-basic  ( "name" -- )
+app-basic.fs - makes an app end in NeoBASIC: an app made by save-app ends with a reset (reboot, the default) or starts again (restart);
+    app-basic ball     \ ball.neo now goes to the BASIC prompt instead
+when its start word ends, or at an error, abort or quit.  An overlay: typed, app-basic.ovl comes in (made at the start by overlays.fs). BASIC calls the Neo's own 1 KB kernel at $FC00, where the Tali kernel is, so the app gets a copy of it: neo-kernel.bin must be in the storage (the Neo6502 firmware's own kernel, MIT licence: neokernel.py makes it on the PC from the firmware's sources).  The copy and 83 bytes of code go into a gap of the Forth kernel that the app does not use, as one more load block; two small blocks after it make the end of the app jump there (the blocks load in order, so they go over what is there): 1130 bytes more. At the end the code switches the screen mode off (the 80 column console, a game's mode), resets the sprites, the sound and the palette, has the firmware load BASIC (API 1 3), copies the kernel back to $FC00 and jumps through $0000, as the firmware does.  Sound over HDMI stays as the app had it.  The file is written as app-basic.tmp and then takes the app's name; on any error the app stays as it was.
+From app-basic.fs: an overlay, it comes in when used.
+

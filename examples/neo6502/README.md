@@ -48,6 +48,10 @@ USB port. The examples:
 | `padtest.fs` | shows what the Neo6502 sees of USB game controllers         |
 | `ESP32-WIFI.md` | setting up an ESP32 board as the WiFi adapter          |
 | `autoexec.fs` | an example start-up file: loads `wifi.fs`, `remote.fs` and `neo-more.fs` |
+| `save-app.fs`, `app.fs`, `app-basic.fs` | a program as a standalone `.neo` app; start one from Forth; make one end in BASIC (see "Making a standalone app") |
+| `help.fs`, `help.txt`, `help.idx` | `help name`: the words' help, read from the storage (see "Help on the Neo6502") |
+| `mkhelp.py`, `helpcheck.py` | make `help.txt` and `help.idx` on the PC; check them against the words on a Neo |
+| `neokernel.py` | makes `neo-kernel.bin` for `app-basic` from the firmware's sources |
 | `autoexec-dev.fs` | a start-up file for making a game: `neo-min.fs`, `con80.fs`, the overlays, the game words, `wifi.fs`, `remote.fs` |
 
 ## What you need
@@ -924,10 +928,67 @@ it on (`sound>hdmi` in the Forth system).
 save-app stars stars hdmi    \ the shooter, its music over HDMI
 ```
 
-To start an app, copy it to the storage as `autoexec.neo` and reset the
-Neo; copy the Tali kernel back as `autoexec.neo` for Forth again. (Do
-not `file-load` a `.neo` file from Forth: the firmware loads its blocks
-over the running kernel.)
+**How an app ends.** When the start word ends (Esc in the ball), or at
+an error, `abort` or `quit`, the app ends in one of three ways:
+
+| how | what happens | started with `app name` | as `autoexec.neo` |
+|---|---|---|---|
+| `reboot` (the default) | the Neo is reset, as by the reset button (API 1 7) | the Forth system comes back, with WiFi and the remote | the app starts again |
+| `restart` (a word after the start word) | the start word runs again, with empty stacks | the app starts again | the app starts again |
+| `app-basic name` afterwards | NeoBASIC, as after other `.neo` programs | BASIC | BASIC |
+
+```
+save-app ball play           \ ball.neo: Esc resets the Neo
+app-basic ball               \ now Esc in ball.neo goes to BASIC
+```
+
+`app-basic` (an overlay, `app-basic.fs`, 2.9 KB, in memory only while
+it works) rewrites `name.neo`: BASIC calls the Neo's own 1 KB kernel at
+$FC00, where Tali is, so the app gets a copy of it and 83 bytes of code
+in a gap of the Forth kernel that the app does not use (one more load
+block), and two small blocks after it make the end of the app jump
+there: 1130 bytes more. At the end that code switches the screen mode
+off (the 80 column console, a game's mode), resets the sprites, the
+sound and the palette, has the firmware load BASIC (API 1 3), copies
+the kernel back to $FC00 and jumps through $0000, as the firmware does.
+Sound over HDMI stays as the app had it. The copy comes from
+`neo-kernel.bin` in the storage: it cannot be read from the running
+Neo, because Tali's kernel is at $FC00-$FFFF then. `neokernel.py` makes
+it on the PC from the Neo6502 firmware's sources (MIT licence, Paul
+Robson and others; the C array the firmware is built with, so the same
+1024 bytes as in the flash), and it is not kept in this repository:
+
+```
+python3 neokernel.py path/to/neo6502-firmware    \ writes neo-kernel.bin
+```
+
+Then copy it to the stick, or serve it with `serve.py` and `fetch
+neo-kernel.bin` with `server:` set to your PC. The new
+file is written as `app-basic.tmp` and then takes the app's name; on an
+error ("Not a .neo", "Not an app made by save-app for this kernel", "It
+ends in BASIC already") the app stays as it was.
+
+To start an app from the Forth prompt:
+
+```
+app stars                    \ loads stars.neo and starts it
+```
+
+The Forth system is gone then; when the app ends (`reboot`) or the
+reset button is pressed it comes back, since `autoexec.neo` stays the
+Tali kernel. `app` is an
+overlay (`app.fs`, made at the start by `overlays.fs`). It does not use
+`file-load`, which must never be given a `.neo` file: the firmware
+loads the blocks over the kernel and the dictionary, and `file-load`
+returns into them. `app` puts 88 bytes of 65C02 code in the middle of
+the 6502 stack page ($0126-$0197, where no app loads and the stacks do
+not reach), and that code asks the firmware for the load and jumps to
+the app's start; only when nothing was loaded does it come back ("No
+file", "Not an app": a file that is not a `.neo` goes into the graphics
+RAM and is not started). Just before the app starts the screen mode
+(the 80 column console, a game's mode) is switched off. An app can also
+be the start-up program: copy it to the storage as `autoexec.neo` (then
+only a PC or another stick gets Forth back).
 
 **How it works.** Tali compiles to 65C02 code, so save-app follows the
 code from the start word: every JSR, JMP and branch, the data behind a
@@ -939,8 +1000,9 @@ where it is now, so nothing is moved. What is changed:
 
 - the stack checks do nothing (as in `opt:` words), and `?break` does
   nothing;
-- an error, `abort`, `abort"` and `quit` start the program again, with
-  empty stacks; so does the start word when it ends;
+- an error, `abort`, `abort"` and `quit` end the app as the start word
+  does when it ends: a reset, or the start again with `restart`, or
+  BASIC after `app-basic` (above);
 - the 80 column console's `page`, `at-xy` ... and the remote console's
   `inkey`, `joy` ... are the ones below them again (the kernel's, or
   game.fs's); `pad-extra`, `tool0` and `stay` are 0.
@@ -963,7 +1025,7 @@ graphics RAM itself. Not saved: the palette, the video RAM and the
 sound settings - a game sets them when it starts (`inks:` words,
 `game-on`, `set-up`).
 
-**Memory.** save-app is an overlay of 15 KB (`overlays.fs` makes
+**Memory.** save-app is an overlay of 15.5 KB (`overlays.fs` makes
 `save-app.ovl` at the start, while there is room). Its tables need some
 KB more, above HERE and in the 1 KB of the console's line history,
 which is empty afterwards. On the board without WiFi (the start-up file
@@ -1013,6 +1075,65 @@ calls: a small loop over a table, the same words written three ways,
 made a file of 2275 bytes with `:` (12 kernel words, 904 bytes of
 them), 1986 with `opt:` (9 words, 828 bytes) and 1879 with the inner
 loop in 65C02 code (measured in the emulator).
+
+## Help on the Neo6502
+
+`help` shows the help of a word on the Neo itself, from two files in
+the storage: no PC and no network are needed once they are there.
+
+```
+help                  what help does, and the topics
+help dup              dup  ( u -- u u )  Duplicate TOS.  (ANS core, in the kernel)
+help sprite-set       every entry of that name, with the file it is in
+help topic game       the words of a topic: kernel, neo, a file's name
+help apropos sound    the words with "sound" in their names
+```
+
+An entry has the word's stack effect, what it does, an example where
+the source has one, and where the word comes from: the kernel (and its
+glossary section), the Neo6502 API (group and function), or the file
+and how it is loaded (`fload game.fs (in dev.img)`, `an overlay, it
+comes in when used`). A word of a file that is not loaded now still has
+its entry, and says "(Not in memory now.)". Long text is wrapped at the
+screen's width (53 or 80 columns); when the screen is full it waits:
+any key goes on, `q` stops. Not while the editor is open.
+
+To get the files onto the stick with WiFi (`fetch.fs`'s server is this
+repository on GitHub, so this works anywhere with the internet):
+
+```
+fetch help.txt  fetch help.idx  fetch help.fs
+```
+
+`help.fs` is an overlay (3.5 KB, in memory only while it prints, so it
+costs no memory when it is not used): `overlays.fs` makes `help.ovl` at
+the start. `help.idx` has 24 bytes per entry (the name, its topic, where
+the text is in `help.txt`, how long), sorted by name: `help` finds a
+word by a binary search with seeks, and reads only that entry's text,
+never the whole file. A lookup takes about 1 second on the board (the
+overlay coming in, a dozen reads of the index, the entry's text).
+
+The files are made on the PC by `mkhelp.py` (`python3 mkhelp.py`, in
+this directory; they are committed, so `fetch` gets them): 879 entries,
+help.txt 155 KB, help.idx 21 KB. Its sources:
+
+- the kernel words: Tali's glossary, `docs/ch_glossary.adoc`, in its
+  own words (Tali Forth 2 is in the public domain, see `COPYING.txt`),
+  only for the words that are in the lean kernel (`help-kernel.txt`,
+  the list, comes from the kernel binary: `python3 mkhelp.py --kernel
+  ../../taliforth-neo6502-lean.bin --labels
+  ../../platform/neo6502/neo6502-lean-labelmap.txt`);
+- the Neo6502 API words: the table in this README and the comments of
+  `platform/neo6502/platform_neoapi.asm`;
+- the words of the `.fs` files: their stack comments, the comment
+  beside the definition and the comments above it, the head of the file
+  for overlays.
+
+`helpcheck.py words.txt` compares the words of a running Neo (WORDS,
+captured over the remote console) with the index, both ways: on the
+board with the development start-up all 697 words but `image0` (made by
+the start-up file) and `watch-tools` (a marker) have an entry, and
+every entry of what the start-up loads is a word there.
 
 ## Notes
 

@@ -10,3 +10,4 @@ c65/c65.exe
 **/*-labelmap.txt
 **/*.bin
 **/*.neo
+examples/neo6502/neo-kernel.bin

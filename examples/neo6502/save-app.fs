@@ -12,6 +12,13 @@
 \     no-art     do not take the graphics RAM along
 \     hdmi       the app sends its sound to the monitor (HDMI), not to
 \                the buzzer (the firmware starts with HDMI sound off)
+\     reboot     (the default) when the start word ends, or at an error,
+\                abort or quit, the Neo is reset: it starts what
+\                autoexec.neo is (the Forth system again, if the app was
+\                started with  app ; the app itself, if it is autoexec.neo)
+\     restart    the program starts again instead
+\     (to end in NeoBASIC instead:  app-basic name  afterwards,
+\     app-basic.fs)
 \     ?          list the words that are kept
 \ How it works.  Tali compiles to 65C02 code, so a program is code that
 \ calls code.  The builder follows it from the start word: every JSR,
@@ -22,12 +29,12 @@
 \ and so does a cell in the program's data that holds one.  Words that
 \ belong to the text interpreter are not followed:
 \     ?break , the stack checks       do nothing in the app
-\     abort  quit  abort" , errors    start the program again
+\     abort  quit  abort" , errors    end the app (reboot or restart)
 \ and if the program needs EVALUATE, FIND-NAME, : and the like, it is
 \ said, with the word that needs it, and no file is written.  The
 \ console and the remote console of the development set stand in for
 \ some kernel words (page, at-xy, inkey, joy ...): the app gets the
-\ kernel's own.  When the start word ends, it is started again.
+\ kernel's own.  When the start word ends, the app ends the same way.
 \ The file: the kept memory as load blocks at their own addresses (gaps
 \ of up to 4 bytes joined: a header is longer), the user page, the
 \ pages of the graphics RAM that are not 0 (pictures, tiles), and the
@@ -47,7 +54,7 @@
 \ data, and only the program's words in it are followed (it is said).
 \ Run the program once before saving: the app starts with the variables
 \ as they are now.
-\ Memory: the overlay is 15 KB, and its tables need 3 KB or more above
+\ Memory: the overlay is 15.5 KB, and its tables need 3 KB or more above
 \ HERE (for a big game more) and the 1 KB of the console's line history,
 \ which is empty afterwards.  With WiFi and the shooter loaded that is
 \ not there:  -wifi  first gives 8.9 KB back.
@@ -147,7 +154,8 @@ variable %rs  variable %re  variable %ri  variable %rq
   then then
   begin  %ri @ %rq @ @ < if %rq @ %ri @ %ent @ %re @ u> 0= else false then
   while  %rq @ %ri @ %ent 2 + @ %re @ %umax %re !  %del  repeat
-  %rq @ dup @ swap 2 + @ < 0= if ." Too many pieces" cr %fail then
+  %rq @ dup @ swap 2 + @ < 0= if
+    ." Too many pieces for the free memory: -wifi first (8.9 KB)" cr %fail then
   %rq @ %ri @ %ent dup 4 +  %rq @ @ %ri @ - 4 * move
   %rs @ %rq @ %ri @ %ent !  %re @ %rq @ %ri @ %ent 2 + !  1 %rq @ +! ;
 
@@ -220,8 +228,8 @@ variable %kt  variable %kn               \ kernel words: xt
 
 \ ---- What is cut, and what the app has in its place -----------------------
 \ 6 bytes each: the address, where to go (kind 4), the kind, reached.
-\ Kinds: 0 RTS (does nothing)  1 JMP to the start again  2 abort" (the
-\ start again when the flag is true)  3 the start again: abort, quit
+\ Kinds: 0 RTS (does nothing)  1 JMP to the end (abort)  2 abort" (the
+\ end when the flag is true)  3 the end: abort, quit
 \ 4 JMP to another word (the kernel's own of a word that the console
 \ or the remote console stand in for)
 create %cuts 240 allot   variable %cn
@@ -402,10 +410,17 @@ variable %sxt                            \ the start word
 variable %pa
 : %p, ( c -- )   %pa @ %p  1 %pa +! ;
 : %p2, ( x -- )   dup 255 and %p,  8 rshift %p, ;
-: %restart ( -- )                        \ at abort, over quit (17 bytes)
-  %abort %pa !
-  $A2 %p, %dsp0 %p,  $A2 %p, $FF %p,  $9A %p,  $D8 %p,  $A9 %p, $FC %p,
-  $85 %p, %lctl %p,  $A2 %p, %dsp0 %p,  $20 %p, %sxt @ %p2,  $80 %p, $F1 %p, ;
+variable %ending                         \ 0 reboot, 1 restart
+create %rbt  $AD c, $00 c, $FF c,  $D0 c, $FB c,     \ the API free, then
+  $A9 c, 7 c,  $8D c, $01 c, $FF c,  $A9 c, 1 c,  $8D c, $00 c, $FF c,
+  $80 c, $FE c,                                     \ System Reset (1 7)
+: %restart ( -- )                        \ at abort, over quit (17 bytes,
+  %abort %pa !                           \ 32 for reboot)
+  %ending @ if $A2 %p, %dsp0 %p, else $80 %p, 13 %p, then
+  $A2 %p, $FF %p,  $9A %p,  $D8 %p,  $A9 %p, $FC %p,
+  $85 %p, %lctl %p,  $A2 %p, %dsp0 %p,  $20 %p, %sxt @ %p2,
+  %ending @ if $80 %p, $F1 %p, exit then
+  17 0 do  %rbt i + c@ %p,  loop ;
 : %stub ( i -- )                         \ what a reached cut word becomes
   dup %ce @ %pa !  dup %ce 4 + c@
   dup 0= if 2drop $60 %p, exit then
@@ -414,7 +429,7 @@ variable %pa
     $8A %p,  $18 %p,  $69 %p, 6 %p,  $AA %p,  $60 %p, exit then
   4 = if $4C %p, %ce 2 + @ %p2, else drop then ;
 : %patches ( -- )
-  17  %cn @ 0 ?do i %ce 5 + c@ if 14 + then loop  %on @ 2* +   \ at most
+  32  %cn @ 0 ?do i %ce 5 + c@ if 14 + then loop  %on @ 2* +   \ at most
   dup %pmax !  4 * %alloc %pt !
   0 %pn !  %restart
   %cn @ 0 ?do i %ce 5 + c@ if i %stub then loop
@@ -493,9 +508,9 @@ variable %list   variable %l3   variable %go2
     loop then
   $4C %b, %abort 2 + %b2, ;
 
-\ ---- The file ---------------------------------------------------------------
 3 4 api: %open ( c-addr u mode ch -- ior )   0 b, 3 b, 1 s, ;in ior, ;api
 3 5 api: %close ( ch -- ior )   0 b, ;in ior, ;api
+\ ---- The file ---------------------------------------------------------------
 3 9 api: %write ( addr u ch -- u' ior )   0 b, 3 w, 1 w, ;in 3 w, ior, ;api
 variable %ferr   variable %fsize   create %b1 4 allot
 create %fname 16 allot
@@ -573,6 +588,8 @@ create %roots 16 allot   variable %rn
   2dup s" no-art" compare 0= if 2drop false %art ! exit then
   2dup s" ?" compare 0= if 2drop true %list ! exit then
   2dup s" hdmi" compare 0= if 2drop true %hdmi ! exit then
+  2dup s" reboot" compare 0= if 2drop 0 %ending ! exit then
+  2dup s" restart" compare 0= if 2drop 1 %ending ! exit then
   over c@ [char] + = if 1 /string %word ?dup if
     %rn @ 8 < if %roots %rn @ cells + !  1 %rn +! else drop then then exit then
   over c@ [char] - = if 1 /string %word ?dup if 0 swap 0 %cut then exit then
@@ -590,7 +607,7 @@ create %roots 16 allot   variable %rn
   parse-name dup 0= over 12 > or if 2drop ." save-app name start-word" cr exit then
   dup %fname c!  %fname 1+ swap move
   parse-name %word ?dup 0= if exit then  %sxt !
-  0 %cn !  0 %on !  0 %rn !  false %list !  true %art !  false %hdmi !
+  0 %cn !  0 %on !  0 %rn !  false %list !  true %art !  false %hdmi !  0 %ending !
   0 %errs !  0 %warns !
   %abort %error 1 %cut   0 %abort 3 %cut   0 %abort 2 + 3 %cut   0 %aq 2 %cut
   4 0 do  0 %uf1 i 5 * + 0 %cut  loop
