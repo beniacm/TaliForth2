@@ -416,6 +416,10 @@ _payload_handlers:
     #disasm_handler push_inline_literal, str_disasm_lit, 2
     #disasm_handler push_inline_sliteral, str_disasm_lit, 3, 'S'
     #disasm_handler push_inline_2literal, str_disasm_lit, 4, '2'    ; payload 4 wraps to index zero
+.if TALI_OPTION_FASTLIT
+    #disasm_handler lit_byte, str_disasm_lit, 1, 'B'
+    #disasm_handler lit_word, str_disasm_lit, 2
+.endif
 _end_handlers:
 
 _pictured_literals:

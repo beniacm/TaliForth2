@@ -65,7 +65,7 @@ variable %anc   nc-limit @ %anc !   0 nc-limit !
 : %s1 1000 ;   : %s2 7 ;   : %s3 100000. ;   : %s4 s" a" ;   : %s5 if then ;
 : %s6 do loop ;   : %s7 ?do 1 +loop ;   : %s8 case 1 of endof endcase ;
 : %s9 abort" a" ;   : %s11 create does> ;   create %s10
-' %s1 1+ @ constant %plit                 \ JSR push_inline_literal, a cell
+' %s3 1+ @ 8 - constant %plit             \ push_inline_literal (2literal - 8)
 ' cold constant %cold
 : %chk ( f -- )   if ." save-app does not know this Tali" cr abort then ;
 : %c? ( addr c -- )   swap c@ <> %chk ;
@@ -100,9 +100,10 @@ create %rts
 %plit ,  0 c,   %plit 20 + , 1 c,   %plit 8 + , 2 c,   %plit 12 + , 3 c,
 %plit 16 + , 4 c,   %plit 4 + , 5 c,   ' %s5 1+ @ , 6 c,   ' %s6 4 + @ , 6 c,
 ' %s7 1+ @ , 6 c,   ' %s7 13 + @ , 6 c,   ' %s8 5 + @ , 6 c,   %api , 7 c,
-%plit 12 - , 8 c,   %plit 6 - , 8 c,   ' %s11 4 + @ , 8 c,   0 ,
+%plit 12 - , 8 c,   %plit 6 - , 8 c,   ' %s11 4 + @ , 8 c,
+' %s1 1+ @ , 0 c,   ' %s2 1+ @ , 1 c,   0 ,   \ the kernel's fast literals
 ' %s10 1+ @ constant %pfa                 \ CREATE's run time: data follows
-%plit 4 + ' %s4 1+ @ <> %chk   %plit 20 + ' %s2 1+ @ <> %chk
+%plit 4 + ' %s4 1+ @ <> %chk
 : %rt ( addr -- kind | -1 )
   %rts begin dup @ while  2dup @ = if nip 2 + c@ exit then  3 + repeat
   2drop -1 ;
@@ -313,7 +314,7 @@ variable %pc   variable %lim   variable %v1   variable %age   variable %codeok
   dup %u0 here within if
     dup %uxt? if true %guess ! %go false %guess ! else %data then exit then
   dup %kxt? if true %guess ! %go false %guess ! exit then  drop ;
-: %imm ( b -- )                          \ LDA LDX LDY #: two make a cell
+: %imm ( b -- )                          \ LDA LDX LDY ADC CMP .. #: two make a cell
   %age @ 4 < if  dup 8 lshift %v1 @ or %lit  %v1 @ 8 lshift over or %lit  then
   %v1 !  0 %age ! ;
 : %desc ( -- )                           \ behind JSR neo_call: a descriptor
@@ -351,7 +352,7 @@ variable %pc   variable %lim   variable %v1   variable %age   variable %codeok
   dup 0= if drop 2 %pc +!  true exit then
   dup $1F and $10 = if drop %pc @ 1+ c@ %sx %pc @ 2 + + %go  2 %pc +!  false exit then
   dup $0F and $0F = if drop %pc @ 2 + c@ %sx %pc @ 3 + + %go  3 %pc +!  false exit then
-  dup $A9 =  over $A2 = or  over $A0 = or if drop %pc @ 1+ c@ %imm  2 %pc +!  false exit then
+  dup $1F and 9 =  over $A2 = or  over $A0 = or if drop %pc @ 1+ c@ %imm  2 %pc +!  false exit then
   %len  dup 3 = if %pc @ 1+ @  true %codeok !  %data then  %pc +!  false ;
 : %run ( t -- )                          \ follow the code from t
   dup %pc !  dup %cr @ %pos  dup %cr @ @ < if %cr @ swap %ent @ else drop $FFFF then %lim !

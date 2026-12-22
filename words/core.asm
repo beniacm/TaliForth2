@@ -2939,7 +2939,11 @@ w_literal:
                 jsr push_inline_3literal
                 .word template_push_byte_tos_size       ; TOS
                 .word template_push_byte_tos            ; NOS, if we're inlining
+.if TALI_OPTION_FASTLIT
+                .word lit_byte                          ; 3OS (words/phrase.asm)
+.else
                 .word push_inline_bliteral              ; 3OS
+.endif
 
                 bra literal_compile_cmpl_byte
 
@@ -2947,7 +2951,11 @@ literal_as_word:
                 jsr push_inline_3literal
                 .word template_push_word_tos_size       ; TOS
                 .word template_push_word_tos            ; NOS, if we're inlining
+.if TALI_OPTION_FASTLIT
+                .word lit_word                          ; 3OS (words/phrase.asm)
+.else
                 .word push_inline_literal               ; 30S
+.endif
 
                 jsr cmpl_by_limit2
                 bcc +                           ; C=0 if inlined

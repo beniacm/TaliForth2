@@ -37,6 +37,10 @@ TALI_OPTION_HISTORY_NEXT :?= 0          ; like ctrl-n
 TALI_OPTION_HISTORY_BS :?= 0
 TALI_OPTION_ACCEPT_NO_CTRL :?= 0
 
+; Fast numbers in small code: jsr lit_word .word n instead of the general
+; push_inline_literal (words/phrase.asm)
+TALI_OPTION_FASTLIT :?= 1
+
 ; Optional hardware/simulator architecture name for customization
 TALI_ARCH :?= ""
 

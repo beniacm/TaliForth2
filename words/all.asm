@@ -283,6 +283,7 @@ underflow_4:
 .include "core.asm"
 .include "literals.asm"
 .include "compile.asm"
+.include "phrase.asm"
 .include "tools.asm"
 .include "tali.asm"
 .include "double.asm"
