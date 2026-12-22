@@ -143,11 +143,11 @@ create o-name 14 allot   variable o-src
       r> 8 + tool0 !  -1 exit
     then
   then  r> drop 1 ;
-: make ( n -- )     \ the files use this line's buffer: kept in mid memory
-  dup 3 = if drop exit then
-  2 = if ." No room for " o-name count type cr exit then
-  source here unused 1 rshift + swap move  s" fload ovlmake.fs" evaluate
-  here unused 1 rshift + source move ;
+: make ( n -- )     \ the files use this line's buffer: kept in a file
+  dup 3 = if drop exit then              \ (the memory is all for the
+  2 = if ." No room for " o-name count type cr exit then     \ overlay)
+  source s" ovl.tmp" file-save drop  s" fload ovlmake.fs" evaluate
+  s" ovl.tmp" source drop file-load drop ;
 : overlay ( "name" -- )
   parse-name o-name!  (ovl) dup 0< if drop else make then ;
 : need ( "name" -- )                     \ makes name.ovl if there is none

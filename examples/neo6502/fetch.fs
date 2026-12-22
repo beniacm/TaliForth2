@@ -1,7 +1,7 @@
 \ fetch.fs - downloads for wifi.fs: files from a web server to the storage.
 \     fetch name.fs           from the file server, saved under that name
 \     files                   what the server has
-\     server: http://192.168.1.20:8000/      the file server, remembered
+\     server: http://pc:8000/      the file server (pc: its name or address)
 \     get http://host/dir/name               any URL, saved as name
 \     s" url" s" name" get-as .              the same, as a word
 \ wifi.fs loads this file itself when there are no overlays (neo-more.fs).

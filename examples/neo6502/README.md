@@ -52,6 +52,7 @@ USB port. The examples:
 | `help.fs`, `help.txt`, `help.idx` | `help name`: the words' help, read from the storage (see "Help on the Neo6502") |
 | `mkhelp.py`, `helpcheck.py` | make `help.txt` and `help.idx` on the PC; check them against the words on a Neo |
 | `neokernel.py` | makes `neo-kernel.bin` for `app-basic` from the firmware's sources |
+| `update.fs`, `files.txt`, `mkfiles.py` | `update`: fetches the files that have a newer version (see "Keeping the files up to date"); `files.txt` lists the checksums of every version, `mkfiles.py` makes it |
 | `autoexec-dev.fs` | a start-up file for making a game: `neo-min.fs`, `con80.fs`, the overlays, the game words, `wifi.fs`, `remote.fs` |
 
 ## What you need
@@ -843,9 +844,10 @@ is in the video RAM) and Forth's console in the 10 rows below. `edit`
 alone goes back to the last file and line. It is an overlay: it comes
 into the top of the memory when `edit` is typed (half a second) and
 leaves it when the editor is left. The arrows, Home, End, Page
-Up and Down, Backspace, Delete, Enter (keeps the indent), Tab and Ctrl+K
-(removes a line) do what they say. What you write can be run without
-leaving:
+Up and Down, Backspace, Delete, Enter (keeps the indent) and Tab do what
+they say; Ctrl+K takes a line out (more Ctrl+K add the next lines to it)
+and Ctrl+U puts them back before the cursor's line, so lines can be
+moved. What you write can be run without leaving:
 
 | Key | |
 |---|---|
@@ -854,22 +856,56 @@ leaving:
 | Esc C | the console: type Forth there; Esc comes back to the text |
 | Esc R | saves, leaves, takes the old program out and loads the file: it types `run` for you |
 | Esc W | goes to where the file first has the word under the cursor (where it is made) |
+| Esc H | help for the word under the cursor (`help`, see Help below); a key comes back |
+| Esc ? | the keys (`help edit`) |
+| Esc A | runs the file, saves it as an app and starts the app (`run`, `save-app`, `app`): it asks first; the app starts with the first word of the last line (`play` in files made by `new`) |
 | Esc S, X, Q | save; save and leave; leave |
 | Esc G, F, N | go to a line; find; find the next |
 | Esc P | the picture editor |
+
+After Esc the editor stays at its command level until `i` or an arrow
+key goes back to typing (the last row lists the commands), and the
+commands are vi's where vi has them, with a count before them if wanted:
+
+| vi command | |
+|---|---|
+| `dd`, `3dd` | takes the line (3 lines) out, as Ctrl+K |
+| `yy`, `5yy` | copies the line (5 lines) |
+| `p` | puts them after the cursor's line (Ctrl+U: before it) |
+| `x`, `4x` | deletes the character (4 characters) under the cursor |
+| `u` | undoes the last change to a line, or the last `dd` or `p` (one step) |
+| `/text`, `n` | finds text; finds it again |
+| `G`, `12G`, `:12` | goes to a line (`G` alone asks; Enter there: the end) |
+| `:w`, `:q`, `:q!`, `:wq`, `:x` | save; leave (asks if not saved); leave without saving; save and leave |
+| `:e name` | edits another file (asks to save this one first) |
+| `:ls` or `:e` | lists the `.fs` files in the console |
+| `:s/old/new/`, `:%s/old/new/` | replaces in the line; in the whole file (it says how many) |
+
+Where vi has another meaning for a letter the editor already used, the
+editor's stays: P is the picture editor, X saves and leaves, S saves, R
+runs, C is the console, A makes the app; lower case letters vi does not
+use here are the same as capitals (so `e`, `b`, `w` run the line, run the
+block and find the word, not vi's word moves). Visual mode, registers,
+marks and word moves are not there.
 
 The lines that are run are typed into the console for you, so they do
 what typing them would do, with the program in the memory: change a
 word, run its definition again, try it in the console. When a line
 fails, the rest of a block is not run and the cursor is put on that
-line. The row between text and console shows the top of the stack. A
+line. After Esc R the editor comes back at the line that failed, if a
+line failed (`edit` after the run: "Stopped here: an error in this
+line"), and the status row shows the last error until a run goes well.
+The row between text and console shows the top of the stack. A
 program that takes the screen (a game) can be started from the console:
 it gets the keys it asks for, and the editor is back when it ends.
 
 The text is not in Tali's memory: it is in the video RAM, after the
 screen, read through a window of 512 bytes and moved by the blitter. A
 file can be up to 64000 bytes, whatever is loaded, and the editor itself
-takes 14.3 KB while it is on. A program that takes the
+takes 19.5 KB while it is on (14.3 KB before Esc H, A, ?, the error line,
+the kill buffer and the vi commands; with the shooter of `stars.fs`
+loaded, 1.7 KB stay free beside it without WiFi; with WiFi the shooter
+and the editor do not fit at once, and `edit` says so). A program that takes the
 screen takes the video RAM, and the text with it. So the file is saved
 by itself, if it has changed, before anything is run from it (a line, a
 block, the console, the picture editor), and is read again when the
@@ -1096,7 +1132,8 @@ and how it is loaded (`fload game.fs (in dev.img)`, `an overlay, it
 comes in when used`). A word of a file that is not loaded now still has
 its entry, and says "(Not in memory now.)". Long text is wrapped at the
 screen's width (53 or 80 columns); when the screen is full it waits:
-any key goes on, `q` stops. Not while the editor is open.
+any key goes on, `q` stops. In the editor, Esc H shows the help of the
+word under the cursor and a key goes back to the text.
 
 To get the files onto the stick with WiFi (`fetch.fs`'s server is this
 repository on GitHub, so this works anywhere with the internet):
@@ -1134,6 +1171,39 @@ captured over the remote console) with the index, both ways: on the
 board with the development start-up all 697 words but `image0` (made by
 the start-up file) and `watch-tools` (a marker) have an entry, and
 every entry of what the start-up loads is a word there.
+
+## Keeping the files up to date
+
+`update` (in `update.fs`, an overlay that has the words of `fetch.fs` in
+it) brings the files on the stick up to the versions of the file server
+(this repository on GitHub, or `serve.py` on a PC):
+
+```
+fetch update.fs  need update      \ once
+update
+```
+
+It fetches `files.txt`: each file of this folder that the Neo uses (the
+`.fs` files, `help.txt`, `help.idx`; not `autoexec.fs`) with a checksum
+of each version it has had in git. Then for each file:
+
+- not on the stick: it is fetched (`new: life.fs 10288 bytes saved`);
+- the newest version: left alone;
+- an older version: kept as `name.old` (`edit.fs.old`) and fetched; when
+  the download fails the old file takes its name again;
+- none of the versions (changed on the Neo): left as it is,
+  `kept, changed here`.
+
+Files that are not in the list (your own) are not looked at. When a
+`.fs` file is fetched its overlay goes (it is made again when used), and
+when a file of the words in `dev.img` is (`neo-min.fs`, `con80.fs`,
+`layers.fs`, `game.fs`, `sound.fs`, `dev-make.fs`), `dev.img` goes and is
+made again at the next start. A start-up file (`neo-min.fs`, `wifi.fs`
+...) counts from the next start: `name.old` is the way back. Summing the
+files takes most of the time (help.txt is 155 KB).
+
+`files.txt` is made on the PC with `python3 mkfiles.py` (in this folder),
+before a commit, so that the newest checksums are those of the commit.
 
 ## Notes
 

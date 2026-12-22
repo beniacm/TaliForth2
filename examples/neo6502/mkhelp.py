@@ -57,6 +57,7 @@ TOPICS = [
     (20, 'wifi-more', 'wifi-more.fs', 'all', 'fload wifi-more.fs (after wifi.fs)'),
     (21, 'hires', 'hires.fs', 'all', 'fload hires.fs'),
     (22, 'app-basic', 'app-basic.fs', ['app-basic'], 'an overlay, it comes in when used'),
+    (23, 'update', 'update.fs', ['update'], 'an overlay, it comes in when used'),
 ]
 NAMELEN = 18
 MAXTEXT = 14            # comment lines taken for a word
