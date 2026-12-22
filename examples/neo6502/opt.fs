@@ -16,6 +16,7 @@
 \   + - and or xor invert negate 1+ 1- 2* 2/ cells cell+ char+
 \   = <> < > u< u> 0= 0<> 0<   @ c@ ! c! +!   dup drop swap over
 \   if else then begin while repeat until again   true false [char]
+\   n for ... next  with  i  a byte, 0 up to n-1 (see below)
 \ Every other word is called (or copied inline) as Tali does it, after
 \ what was kept back has been put on the stack, so all of Forth can be
 \ used inside  opt:  - it is only not faster there.
@@ -32,7 +33,7 @@
 \ index of, and that what is stored through a table or a pointer is not
 \ an index byte that is still in use.
 \
-\ It is a tool (neo-min.fs): it sits at the top of the memory, 10.4 KB of
+\ It is a tool (neo-min.fs): it sits at the top of the memory, 11.4 KB of
 \ it, and  -tools  takes it out again; what it has compiled stays and
 \ needs nothing of it.  As an overlay it is there in a second:
 \   overlay opt    ...the words with opt:...   -tools
@@ -45,7 +46,7 @@
 \ and neo-min.fs.
 
 decimal
-10400 tools
+11500 tools
 variable %nc   nc-limit @ %nc !   0 nc-limit !
 
 \ All names here begin with % so that none hides a word of yours.
@@ -418,7 +419,46 @@ $23 constant %w                       \ Tali's tmp1: a pointer for a moment
 : %gagain ( dest -- )   %flush 0 %back ;
 : %gwhile ( dest -- orig dest )   %gif swap ;
 : %grepeat ( orig dest -- )   %flush 0 %back  here swap !  0 %yv ! ;
+\ ---- for ... next ---------------------------------------------------------
+\ n for ... next  runs n times (n a number 0-256, or worked out: 0-255),
+\ and  i  in it is 0, 1, ... n-1: a byte, so  i table + c@  is  LDY  LDA ,Y.
+\ The counter and the limit are two bytes in the code, after a BRA; NEXT
+\ is  INC LDA CMP BNE  (15 cycles).  0 times: the loop is jumped over.
+: for ( -- )   true abort" for ... next: in opt: words only" ; immediate
+: next ( -- )   true abort" for ... next: in opt: words only" ; immediate
+create %fs 4 4 * cells allot   variable %fn
+: %f ( i -- a )   4 * cells %fs + ;   \ the counter, the loop's start,
+                                      \ the limit (-1: in the code), the jump
+: %gfor ( -- )                        \ over it for 0 times (or 0)
+  %fn @ 4 = abort" for: 4 loops in each other at most"
+  %fn @ %f  1 %fn +!                                 ( fr )
+  $80 c, 2 c,  here over !  0 c, 0 c,  true %abs? !
+  %vn @ if %top c@ %k = else false then if
+    %pop 2 + @  dup 256 u> abort" for: 0 to 256 times"
+    dup 0= if %flush %jmp, else 0 then  2 pick 3 cells + !
+    255 and over 2 cells + !
+  else
+    %vn @ if %top %e? 0=  %top c@ %r? 0= and else false then if
+      %pop %val 8 move  %flush  %val c@ %val 2 + @ 0 %lda
+    else %flush  $E8 c, $E8 c,  $B5 c, $FE c, then   \ inx inx  lda -2,x
+    dup @ 1+ $8D c, ,                                \ sta limit
+    $D0 c, 3 c,  %jmp, over 3 cells + !              \ 0: jump over the loop
+    -1 over 2 cells + !
+  then
+  %flush  dup @ $9C c, ,                             \ stz counter
+  0 %yv !  here swap cell+ ! ;
+: %gnext ( -- )
+  %fn @ 0= abort" next without for"
+  %flush  -1 %fn +!  %fn @ %f                         ( fr )
+  dup @ $EE c, dup ,  $AD c, ,                        \ inc counter  lda counter
+  dup 2 cells + @ dup 0< if drop dup @ 1+ $CD c, , else $C9 c, c, then
+  dup cell+ @ $D0 %back
+  3 cells + @ ?dup if here swap ! then  0 %yv ! ;
+: %gi ( -- )                          \ in a for: its counter, 0 up
+  %fn @ if %b %fn @ 1- %f @ %simple exit then  %flush ['] i %c, ;
+
 : %g; ( -- )                          \ with a JMP in it the word must not be
+  %fn @ abort" for without next"
   %flush  0 %hk !                     \ moved or copied: Tali's "allow native"
   %abs? @ if state 2 + dup c@ $EF and swap c! then   \ bit in STATUS off
   [ ' ; ] literal execute ;
@@ -439,6 +479,7 @@ create %table
   ' cells , ' %g2* ,       ' cell+ , ' %gcell+ ,    ' char+ , ' %g1+ ,
   ' invert , ' %ginvert ,  ' negate , ' %gnegate ,  ' true , ' %gtrue ,
   ' false , ' %gfalse ,    ' [char] , ' %g[char] ,  ' literal , ' %glit ,
+  ' for , ' %gfor ,        ' next , ' %gnext ,      ' i , ' %gi ,
   0 ,
 
 \ ---- Constants and variables: found by the code they are made of ----------
@@ -476,7 +517,8 @@ create %table
   1 = if %word exit then
   %flush  [ ' 2literal ] literal execute ;
 : opt: ( "name" -- )
-  0 %vn !  0 %bias !  false %abs? !  0 %nix !  0 %yv !  ['] %hook %hk !  : ;
+  0 %vn !  0 %bias !  false %abs? !  0 %nix !  0 %yv !  0 %fn !
+  ['] %hook %hk !  : ;
 
 tools-end opt-words
 %nc @ nc-limit !

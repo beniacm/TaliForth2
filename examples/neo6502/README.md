@@ -573,7 +573,7 @@ optimizing compiler come from their files in the same way (see
 "Overlays").
 
 **Words that are needed only while a file loads do not stay.** The
-compiler that the fast words of `game.fs` are made with (10.4 KB) and
+compiler that the fast words of `game.fs` are made with (11.4 KB) and
 the words that pictures, colours, instruments and songs are written
 with (`art.fs`, 3 KB) are
 *tools*: they are compiled at the top of the free memory and taken out
@@ -647,7 +647,7 @@ load it again. The same text is then compiled by an optimizing compiler
 that is itself written in Forth:
 
 ```
-overlay opt                  \ a tool: 10.4 KB at the top of the memory
+overlay opt                  \ a tool: 11.4 KB at the top of the memory
 variable n   create seen 256 allot
 opt: count ( c -- )   seen + dup c@ 1+ swap c!  1 n +! ;
 -tools                       \ the compiler is gone, count stays
@@ -672,8 +672,8 @@ the board, 20000 times round a loop, in hundredths of a second
 
 It knows `+ - and or xor invert negate 1+ 1- 2* 2/ cells cell+ char+`,
 `= <> < > u< u> 0= 0<> 0<`, `@ c@ ! c! +!`, `dup drop swap over`,
-`if else then begin while repeat until again`, numbers, constants,
-variables and `create`d names. Every other word (`do`, `loop`, `*`, your
+`if else then begin while repeat until again`, `for next i` (below),
+numbers, constants, variables and `create`d names. Every other word (`do`, `loop`, `*`, your
 own words, strings) is compiled as Tali does it, copied inline up to
 `opt-limit` bytes (24) and without stack checks, so all of Forth can be
 used inside `opt:` and only that part is not faster. A word compiled by
@@ -694,10 +694,33 @@ all move, and 8 shots tested against 40 others, takes 8 ms of the 16.7
 there are (`game-bench.fs`), as it did in assembler. And `fits?` of `quarry.fs`, the word that asks whether a
 stone has room, is five times as fast as it was with `:`.
 
+**Counted loops with a byte index**: `n for ... next` runs n times, and
+`i` in it counts 0, 1, ... n-1. The counter is a byte, so `i` can be an
+index: `i table + c@` is `LDY counter` `LDA table,Y`, as with a byte
+variable above. n is a number from 0 to 256, or worked out while the
+word runs (then 0 to 255: its low byte); 0 runs the loop no times. The
+loop needs no stack and no return stack (`exit` inside it is fine) and
+`next` costs 15 cycles (`INC LDA CMP BNE`). Loops nest, 4 deep; `i` is
+always the innermost one's (don't mix with `do` ... `loop` in one word).
+`for` and `next` work only inside `opt:` words (with `:` they stop with
+a message); a word of your own named `next`, made after `opt.fs` was
+loaded, hides this one. On the c65 simulator, the same 1000 passes in
+`opt:` words (cycles, bytes):
+
+| | `do` ... `loop` | `4 for 250 for` ... `next next` |
+|---|---|---|
+| `x @ 5 + y !  1 x +!` | 42220, 79 | 46127, 59 |
+| `i tbl + c@ 1+ i tbl + c!` (with `do`: `i 255 and`) | 182205, 156 | 32943, 46 |
+| six lines of an actor's move | 202845, 206 | 208894, 192 |
+
+So `for` pays where the index is used as one, five times as fast there,
+and is about as fast as Tali's own `do` ... `loop` otherwise (Tali's loop
+is already inlined).
+
 `opt.fs` needs the Tali kernel of this branch (it hooks into the
 compiler's loop) and `neo-min.fs`. It takes 13 seconds to compile,
 which `overlay opt` does once; a file that wants it says `overlay opt`
-before its `opt:` words and `-tools` after them. It needs 10.7 KB of
+before its `opt:` words and `-tools` after them. It needs 11.7 KB of
 free memory while it is used, so with the editor in memory a file is
 compiled with `:` instead when it says, as `quarry.fs` does,
 
@@ -705,6 +728,11 @@ compiled with `:` instead when it says, as `quarry.fs` does,
 overlay opt
 s" opt:" find-name 0=  s" : opt: : ;" rot and evaluate    \ without it: plain
 ```
+
+On the board with WiFi loaded (20.9 KB free after the start) the
+shooter of `stars.fs` still compiles with it: its art and big pictures,
+then `overlay opt`, then `stars.fs` leave 0.5 KB to spare at the
+tightest point (tried on the emulator with the same free memory).
 
 **What the kernel's compiler does by itself** (kernels from 22 December
 2026). A number in a word compiled as calls (`0 nc-limit !`, as the game
