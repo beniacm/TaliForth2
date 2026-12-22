@@ -35,7 +35,7 @@
 \ cursor is put on that line.  The row between text and console shows
 \ the numbers on the stack.
 \ The text is not in Forth's memory: it is in the video RAM, after the
-\ screen (64000 bytes at most), so a large file can be edited while its
+\ screen (29696 bytes at most: tmax), so a large file can be edited while its
 \ program stays loaded.  A program that takes the screen takes the text
 \ with it: so the file is saved by itself before anything is run from it
 \ (a line, a block, the console, the picture editor), if it has changed,
@@ -88,7 +88,9 @@ previous
 \ offset: at 0 is a line feed, the text starts at 1 and ends with a line
 \ feed.  What is read of it comes through a window of 512 bytes here ------
 $2800 constant t0                        \ where it starts in the video RAM
-64000 constant tmax                      \ the most it can be
+\ Mode 8 writes its fonts and colour tables to the video RAM from 39936
+\ on, every frame (the firmware's LAY8Frame): the text must end below.
+39936 t0 - constant tmax                 \ the most it can be: 29696 bytes
 1 constant tbuf                          \ its first character
 create win 512 allot   variable wbase   variable wlen
 create ch 1 allot                        \ a character on its way
@@ -393,12 +395,14 @@ variable cnt
     hw count  dup 3 > if 2dup + 3 - 3 s" .fs" compare 0= else false then
     if type space else 2drop then
   repeat dir-close drop cr ;
+: too-big? ( c-addr u -- f )             \ a file the text can not hold
+  file-stat 0= if drop 0<> swap tmax 2 - u> or else drop 2drop false then ;
 : open ( c-addr u -- )                   \ :e name
   dirty @ if s" Save the changes first? (Y saves, N drops them)" say
     key $DF and  dup [char] Y = if drop save 0= if 2drop exit then
     else [char] N <> if 2drop exit then then then
-  2dup file-stat 0= if drop 0<> swap tmax 2 - u> or else drop 2drop false then
-  if 2drop s" Too large" say exit then
+  2dup too-big? if 2drop s" Too large for the editor (29694 bytes at most)" say
+    key drop exit then
   work!  text-load drop  to-top  0 err# !  0 utype ! ;
 variable rn   variable rend               \ :s/old/new/ - how many, where to
 : slash ( c-addr u -- n )                \ where the first / is, or u
@@ -662,9 +666,10 @@ forth-wordlist set-current
     work!  0 work-line !
   else 2drop then
   work$ nip 0= if ." edit name.fs" exit then
+  work$ too-big? if ." It is too large: " tmax 2 - . ." bytes at most" cr exit then
   screen-on  s" Reading" say
   text-load ?dup if
-    screen-off  1 = if ." It is too large: 64000 bytes at most"
+    screen-off  1 = if ." It is too large: " tmax 2 - . ." bytes at most"
     else ." It can not be read" then exit then
   to-top  work-line @ line> cur!  0 err# !  at-error
   0 leaving !  0 mode !  0 fed !  0 fp !  0 fe !  0 last2 !

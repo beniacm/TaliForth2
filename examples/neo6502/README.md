@@ -932,7 +932,11 @@ it gets the keys it asks for, and the editor is back when it ends.
 
 The text is not in Tali's memory: it is in the video RAM, after the
 screen, read through a window of 512 bytes and moved by the blitter. A
-file can be up to 64000 bytes, whatever is loaded, and the editor itself
+file can be up to 29694 bytes, whatever is loaded (mode 8 keeps its fonts
+and colour tables in the video RAM from 39936 on and writes them every
+frame, so the text must end below that; larger files, such as `edit.fs`
+and `save-app.fs` themselves, are refused with "It is too large"), and
+the editor itself
 takes 19.5 KB while it is on (14.3 KB before Esc H, A, ?, the error line,
 the kill buffer and the vi commands; with the shooter of `stars.fs`
 loaded, 1.7 KB stay free beside it without WiFi; with WiFi the shooter
