@@ -890,6 +890,130 @@ go right, `.` makes a hole, Space paints the last colour again, Tab takes
 the colour under the cursor, Esc goes back to the text, where the rows
 have changed. It needs 2.4 KB of free memory while it is open.
 
+## Making a standalone app
+
+A game that is done can be saved as one `.neo` file that runs by
+itself: the firmware loads it like any other program, and as
+`autoexec.neo` it starts with the Neo. The file holds the machine code
+of the game and of the kernel words it uses, its data and its pictures,
+and nothing else: no names, no word lists, no text interpreter, no
+compiler, no console, no Ctrl+C.
+
+```
+run ball.fs                  \ the game as it is to be; Esc ends it
+save-app ball play           \ writes ball.neo, which starts with  play
+```
+
+save-app says what is in the file:
+
+```
+ball.neo: 10531 bytes.  Kernel 2804 bytes, program 6127 bytes, start 418, graphics RAM 256
+Kernel words: 53 program words: 85
+Cut: errors abort stack checks ?break - the kernel's own: page inkey
+```
+
+More words may follow the start word: `?` lists the kernel words and
+the program's words that are in the app, `+name` keeps a word that
+save-app cannot see (below), `-name` leaves a word out (in the app it
+does nothing), `no-art` leaves the graphics RAM out, `hdmi` makes the
+app send its sound to the monitor (HDMI) instead of the buzzer: the
+firmware starts with HDMI sound off, and an app has no console to switch
+it on (`sound>hdmi` in the Forth system).
+
+```
+save-app stars stars hdmi    \ the shooter, its music over HDMI
+```
+
+To start an app, copy it to the storage as `autoexec.neo` and reset the
+Neo; copy the Tali kernel back as `autoexec.neo` for Forth again. (Do
+not `file-load` a `.neo` file from Forth: the firmware loads its blocks
+over the running kernel.)
+
+**How it works.** Tali compiles to 65C02 code, so save-app follows the
+code from the start word: every JSR, JMP and branch, the data behind a
+kernel call that takes some (a number, a text, a branch target, an API
+descriptor), the variables and tables that instructions name, and the
+words whose addresses are in them (an xt in a variable, `['] word`, a
+deferred word). It writes what it found as load blocks at the addresses
+where it is now, so nothing is moved. What is changed:
+
+- the stack checks do nothing (as in `opt:` words), and `?break` does
+  nothing;
+- an error, `abort`, `abort"` and `quit` start the program again, with
+  empty stacks; so does the start word when it ends;
+- the 80 column console's `page`, `at-xy` ... and the remote console's
+  `inkey`, `joy` ... are the ones below them again (the kernel's, or
+  game.fs's); `pad-extra`, `tool0` and `stay` are 0.
+
+A program that needs the Forth system (`evaluate`, `'`, `find-name`,
+`:`, `create` ...) cannot be an app: save-app says which word needs it
+and writes no file:
+
+```
+Not in an app: evaluate (main3)
+No app: the words above need the Forth system
+```
+
+The app starts with the variables as they are when save-app runs: run
+the game once first, and leave it as it should start (most games set
+themselves up anyway). The pages of the graphics RAM that are not 0
+(pictures, tiles) go with it: they are loaded above the program, and
+the start copies them; when they do not fit there, the file loads the
+graphics RAM itself. Not saved: the palette, the video RAM and the
+sound settings - a game sets them when it starts (`inks:` words,
+`game-on`, `set-up`).
+
+**Memory.** save-app is an overlay of 15 KB (`overlays.fs` makes
+`save-app.ovl` at the start, while there is room). Its tables need some
+KB more, above HERE and in the 1 KB of the console's line history,
+which is empty afterwards. On the board without WiFi (the start-up file
+without `wifi.fs`, `fetch` and `remote.fs`: 30086 bytes free) the
+shooter loads with 21250 bytes free, and save-app makes stars.neo from
+there. With WiFi loaded that is not enough: start with `-wifi` (8.9 KB
+back), then load the game and save it:
+
+```
+-wifi
+fload stars-art.fs  fload stars-big.fs  fload stars.fs
+save-app stars stars hdmi    \ stars.neo: 30589 bytes
+```
+
+**Limits.** Code that is only in a CREATEd body (an interrupt handler
+made with the assembler) is kept as data, and the words it calls are not
+seen: name them with `+name`. A kernel word that is only called
+through an address in a variable needs `+name` too. A jump table
+(`JMP (table,X)`) is kept, and the program's words in it are followed
+(save-app says so). Near pieces of memory go into one block when the
+gap is at most 4 bytes, so no header comes along. A table of xts run
+with `execute`, a deferred word, `case`, a `create does>` word, `+loop`
+and `s"` need nothing (tested on the board).
+
+**Sizes and speed**, measured on the board (save-app run there, without
+WiFi):
+
+| | file | kernel | program | start | art | RAM of the app |
+|---|---|---|---|---|---|---|
+| ball (`new ball`) | 10377 | 2723 | 6084 | 418 | 256 | 9.3 KB |
+| the shooter, `hdmi` | 30589 | 3238 | 12883 | 544 | 12032 | 16.7 KB + art |
+
+The art is loaded above the program and copied to the graphics RAM at
+the start; after that its room is free for the game. In the Forth
+system the same games take the lean kernel (18644 bytes) plus the
+dictionary up to the game's end: 32.2 KB of 6502 memory for the ball,
+39.4 KB for the shooter, and the storage needs the kernel, `dev.img`
+(7901 bytes), the overlays and the source files.
+
+An app runs the same code, so a game runs at the same 60 frames a
+second. Plain Forth words are a little faster, as the stack checks are
+gone: a loop of colon words (300 x 100 calls of a small word) takes
+2.99 s in the Forth system and 2.81 s as an app (6 % less).
+
+The more a program is `opt:` or 65C02 code, the fewer kernel words it
+calls: a small loop over a table, the same words written three ways,
+made a file of 2275 bytes with `:` (12 kernel words, 904 bytes of
+them), 1986 with `opt:` (9 words, 828 bytes) and 1879 with the inner
+loop in 65C02 code (measured in the emulator).
+
 ## Notes
 
 - `fload` can be nested 6 files deep (kernels before 19 December 2026:
