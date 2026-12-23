@@ -21,3 +21,12 @@ need bt            \ bt: the backtrace of the last error
 need break-at      \ break-at name: the program stops there (loads brk.fs)
 need timeit        \ timeit name, n profile name: how long it takes
 need profile
+need debug         \ debug name: a step at a time
+need begin-structure  \ structures: begin-structure field: cfield: +field
+need end-structure
+need field
+need cfield
+need +field
+need [if]          \ [if] [else] [then]
+need [else]
+need [then]

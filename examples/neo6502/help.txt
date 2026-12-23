@@ -1297,27 +1297,27 @@ From neo-min.fs: fload neo-min.fs (in the start-up file).
 
 kernel-id  ( -- u )
 (Overlays: a tool set that was compiled once)
-A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 12 letters.  With too little memory left for an overlay it says so and the word stays unknown.
+A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 16 letters.  With too little memory left for an overlay it says so and the word stays unknown.
 From neo-min.fs: fload neo-min.fs (in the start-up file).
 
 o-name
 (Overlays: a tool set that was compiled once)
-A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 12 letters.  With too little memory left for an overlay it says so and the word stays unknown.
+A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 16 letters.  With too little memory left for an overlay it says so and the word stays unknown.
 From neo-min.fs: fload neo-min.fs (in the start-up file).
 
 o-src
 (Overlays: a tool set that was compiled once)
-A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 12 letters.  With too little memory left for an overlay it says so and the word stays unknown.
+A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 16 letters.  With too little memory left for an overlay it says so and the word stays unknown.
 From neo-min.fs: fload neo-min.fs (in the start-up file).
 
 +ext  ( c-addr1 u1 c-addr2 u2 -- pad u3 )
 one after the other, at PAD
 (Overlays: a tool set that was compiled once)
-A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 12 letters.  With too little memory left for an overlay
+A word that is not known, typed or in a file (not inside a definition), is looked for as a file: SEE in see.ovl, OPT: in opt.ovl (a : at the end is left out).  That file is see.fs, a tool set, as it was compiled: it comes in in a second in place of the tools that are loaded, the word runs, and it is taken out again, unless the word has started a definition (then -tools does that, as for any tools). overlay see loads it to stay, and makes see.ovl when there is none.  An overlay that does not fit any more (another Tali, other words below it, see.fs of another size) is made again by itself; that is ovlmake.fs, which compiles see.fs.  Such a file is words and nothing else (no marker), or one tool set, and its name has up to 16 letters.  With too little memory left for an overlay
 From neo-min.fs: fload neo-min.fs (in the start-up file).
 
 o-name!  ( c-addr u -- )
-(no comment in neo-min.fs)
+(in lower case, as the files are)
 From neo-min.fs: fload neo-min.fs (in the start-up file).
 
 =
@@ -3092,7 +3092,7 @@ An overlay (see neo-min.fs): it is in memory only while it works. After the star
     (to end in NeoBASIC instead:  app-basic name  afterwards,
     app-basic.fs)
     ?          list the words that are kept
-How it works.  Tali compiles to 65C02 code, so a program is code that calls code.  The builder follows it from the start word: every JSR, JMP and branch, the data behind the kernel's calls that take some (a number, a text, a branch target, an API descriptor), and the memory that instructions name.  A number that is the address of a word keeps that word (an xt in a table, ['] word, a deferred word's new value), and so does a cell in the program's data that holds one.  Words that belong to the text interpreter are not followed:
+How it works.  Tali compiles to 65C02 code, so a program is code that calls code.  The builder follows it from the start word: every JSR, JMP and branch, the data behind the kernel's calls that take some (a number, a text, a branch target, an API descriptor), and the memory that instructions name.  A number that is the address of a word keeps that word (an xt in a table, ['] word, a deferred word's new value), and so does a cell in the program's data that holds one (the data is read as cells from its start: an xt after an odd number of bytes, as
 From save-app.fs: an overlay, it comes in when used.
 
 app  ( "name" -- )
@@ -3708,4 +3708,100 @@ timeit.fs - how long a word takes, in 65C02 cycles (what the firmware counts, AP
                         a run: cycles 1234 microseconds 197
 What the word takes from the stack and leaves is up to it; for profile it must leave the stack as it was.  The cost of reading the time is taken off; a run of profile has about 130 cycles of its own loop in it. Needs neo-min.fs.
 From timeit.fs: an overlay, it comes in when used.
+
+debug  ( i*x "name" -- j*x )
+debug.fs - debug name : runs a word a step at a time and shows where it is and the stack after each step.  An overlay (need debug).
+    3 debug p1
+    p1+0 stack check <1> 3     Space I C Q
+    p1+3 code <1> 3            Space I C Q
+    ...
+    p1+70 call sq+0 <1> 14     Space I C Q
+    p1+76 code <1> 196         Space I C Q
+    Done <1> 197
+Space does the step, I goes into the call of a word of yours, C runs the rest without stops, Q stops (as an error does).  A step is a call (with its number, text or branch), or the 65C02 code up to the next call, branch or jump: a branch is decided by the step.  So a word that Tali copied in (inlining) or fused (phrases) is code, as is an opt: word that I goes into.  The place is always the word whose code it is, found again at each step (name+offset), $address where no word is. How it works: each piece of code is copied and run, with A, Y and the flags as the last piece left them and a return stack of its own (so >r r> i j work across steps); calls are run whole.  What it can not run by pieces it names when it meets it and then runs on without stops: JMP (abs,X), BRK, RTI, WAI, STP, and a call of the compiler (DOES>). I does not go into kernel words, into words that CREATE or DOES> made (it steps over them) or into words without a name.  Words of your own that read data after their call (as the kernel's literals do, which it knows) can not be stepped: step over them. Needs neo-min.fs.
+From debug.fs: an overlay, it comes in when used.
+
+begin-structure  ( "name" -- struct-sys 0 )
+struct.fs - structures as in Forth 2012: a record's fields are words that add their offset.  Overlays: each word comes in when it is used (made once with  need begin-structure  and so on; overlays.fs does it), so they cost no memory while a program runs.
+    begin-structure actor     \ actor: the size of one
+      field:  a-x               \ a cell: offset 0
+      field:  a-y               \ 2
+      cfield: a-kind            \ a byte: 4
+      8 +field a-name           \ 8 bytes: 5
+    end-structure               \ actor is 13
+    create hero actor allot   5 hero a-y !   hero a-kind c@
+A field is a word  : a-y 2 + ;  of its own, so Tali copies it into the words that use it and the phrase optimizer makes it an add of a number (opt.fs: part of the address), and the size is a constant. Needs neo-min.fs.
+From struct.fs: an overlay, it comes in when used.
+
+end-structure  ( struct-sys n -- )
+struct.fs - structures as in Forth 2012: a record's fields are words that add their offset.  Overlays: each word comes in when it is used (made once with  need begin-structure  and so on; overlays.fs does it), so they cost no memory while a program runs.
+    begin-structure actor     \ actor: the size of one
+      field:  a-x               \ a cell: offset 0
+      field:  a-y               \ 2
+      cfield: a-kind            \ a byte: 4
+      8 +field a-name           \ 8 bytes: 5
+    end-structure               \ actor is 13
+    create hero actor allot   5 hero a-y !   hero a-kind c@
+A field is a word  : a-y 2 + ;  of its own, so Tali copies it into the words that use it and the phrase optimizer makes it an add of a number (opt.fs: part of the address), and the size is a constant. Needs neo-min.fs.
+From struct.fs: an overlay, it comes in when used.
+
++field  ( n1 n2 "name" -- n3 )
+struct.fs - structures as in Forth 2012: a record's fields are words that add their offset.  Overlays: each word comes in when it is used (made once with  need begin-structure  and so on; overlays.fs does it), so they cost no memory while a program runs.
+    begin-structure actor     \ actor: the size of one
+      field:  a-x               \ a cell: offset 0
+      field:  a-y               \ 2
+      cfield: a-kind            \ a byte: 4
+      8 +field a-name           \ 8 bytes: 5
+    end-structure               \ actor is 13
+    create hero actor allot   5 hero a-y !   hero a-kind c@
+A field is a word  : a-y 2 + ;  of its own, so Tali copies it into the words that use it and the phrase optimizer makes it an add of a number (opt.fs: part of the address), and the size is a constant. Needs neo-min.fs.
+From struct.fs: an overlay, it comes in when used.
+
+field:  ( n1 "name" -- n2 )
+struct.fs - structures as in Forth 2012: a record's fields are words that add their offset.  Overlays: each word comes in when it is used (made once with  need begin-structure  and so on; overlays.fs does it), so they cost no memory while a program runs.
+    begin-structure actor     \ actor: the size of one
+      field:  a-x               \ a cell: offset 0
+      field:  a-y               \ 2
+      cfield: a-kind            \ a byte: 4
+      8 +field a-name           \ 8 bytes: 5
+    end-structure               \ actor is 13
+    create hero actor allot   5 hero a-y !   hero a-kind c@
+A field is a word  : a-y 2 + ;  of its own, so Tali copies it into the words that use it and the phrase optimizer makes it an add of a number (opt.fs: part of the address), and the size is a constant. Needs neo-min.fs.
+From struct.fs: an overlay, it comes in when used.
+
+cfield:  ( n1 "name" -- n2 )
+struct.fs - structures as in Forth 2012: a record's fields are words that add their offset.  Overlays: each word comes in when it is used (made once with  need begin-structure  and so on; overlays.fs does it), so they cost no memory while a program runs.
+    begin-structure actor     \ actor: the size of one
+      field:  a-x               \ a cell: offset 0
+      field:  a-y               \ 2
+      cfield: a-kind            \ a byte: 4
+      8 +field a-name           \ 8 bytes: 5
+    end-structure               \ actor is 13
+    create hero actor allot   5 hero a-y !   hero a-kind c@
+A field is a word  : a-y 2 + ;  of its own, so Tali copies it into the words that use it and the phrase optimizer makes it an add of a number (opt.fs: part of the address), and the size is a constant. Needs neo-min.fs.
+From struct.fs: an overlay, it comes in when used.
+
+[else]  ( -- )
+[if].fs - [if] [else] [then]: parts of the source that are loaded or not, as the flag before [if] says (Forth 2012).  Overlays: each comes in when it is used (made once with  need [if]  need [else]  need [then]; overlays.fs does it), so they cost no memory when they are not used.
+    s" pixels" find-name 0= [if] .( no pixels here) [else] pixels [then]
+[if] with a false flag skips words (over lines too) to the [else] or [then] that belongs to it, with other [if]s inside counted; in upper or lower case; in a file they skip whole lines.  In a definition they are met while compiling, when no overlay is looked for: load them first,
+    overlay [if]   : t  [ debug? ] [if] .s [then] ... ;
+( -tools  takes them out again).  Needs neo-min.fs.
+From [if].fs: an overlay, it comes in when used.
+
+[if]  ( f -- )
+[if].fs - [if] [else] [then]: parts of the source that are loaded or not, as the flag before [if] says (Forth 2012).  Overlays: each comes in when it is used (made once with  need [if]  need [else]  need [then]; overlays.fs does it), so they cost no memory when they are not used.
+    s" pixels" find-name 0= [if] .( no pixels here) [else] pixels [then]
+[if] with a false flag skips words (over lines too) to the [else] or [then] that belongs to it, with other [if]s inside counted; in upper or lower case; in a file they skip whole lines.  In a definition they are met while compiling, when no overlay is looked for: load them first,
+    overlay [if]   : t  [ debug? ] [if] .s [then] ... ;
+( -tools  takes them out again).  Needs neo-min.fs.
+From [if].fs: an overlay, it comes in when used.
+
+[then]  ( -- )
+[if].fs - [if] [else] [then]: parts of the source that are loaded or not, as the flag before [if] says (Forth 2012).  Overlays: each comes in when it is used (made once with  need [if]  need [else]  need [then]; overlays.fs does it), so they cost no memory when they are not used.
+    s" pixels" find-name 0= [if] .( no pixels here) [else] pixels [then]
+[if] with a false flag skips words (over lines too) to the [else] or [then] that belongs to it, with other [if]s inside counted; in upper or lower case; in a file they skip whole lines.  In a definition they are met while compiling, when no overlay is looked for: load them first,
+    overlay [if]   : t  [ debug? ] [if] .s [then] ... ;
+( -tools  takes them out again).  Needs neo-min.fs.
+From [if].fs: an overlay, it comes in when used.
 

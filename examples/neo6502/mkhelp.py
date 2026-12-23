@@ -64,6 +64,9 @@ TOPICS = [
     (25, 'debug', 'break-at.fs', ['break-at'], 'an overlay, it loads brk.fs'),
     (25, 'debug', 'brk.fs', ['unbreak', '-brk'], 'loaded by break-at'),
     (25, 'debug', 'timeit.fs', ['timeit', 'profile'], 'an overlay, it comes in when used'),
+    (25, 'debug', 'debug.fs', ['debug'], 'an overlay, it comes in when used'),
+    (26, 'struct', 'struct.fs', ['begin-structure', 'end-structure', '+field', 'field:', 'cfield:'], 'an overlay, it comes in when used'),
+    (26, 'struct', '[if].fs', ['[if]', '[else]', '[then]'], 'an overlay, it comes in when used'),
 ]
 NAMELEN = 18
 MAXTEXT = 14            # comment lines taken for a word

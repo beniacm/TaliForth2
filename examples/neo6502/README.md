@@ -30,6 +30,7 @@ USB port. The examples:
 | `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it; an overlay |
 | `pixels.fs` | its picture editor, for the pictures in a source file: an overlay of its own (Esc P) |
 | `etext.fs`  | the text in the video RAM, read, written and saved: a part of `edit.fs` and `pixels.fs` |
+| `struct.fs`, `[if].fs` | Forth 2012 structures (`begin-structure field: cfield: +field end-structure`) and `[if] [else] [then]`, as overlays (see "Structures and [if]") |
 | `bt.fs`, `break-at.fs`, `brk.fs`, `timeit.fs`, `profile.fs`, `debug.fs` | debugging: the backtrace of the last error, a stop in a word, how long a word takes, a word a step at a time (see "Debugging") |
 | `syntax.fs` | colours for Forth in the editor                              |
 | `opt.fs`    | `opt:` instead of `:` compiles a word to fast 65C02 code: an optimizing compiler as a load-time tool |
@@ -618,7 +619,7 @@ otherwise. `need name` makes `name.ovl` if there is none:
 What to know:
 
 - An overlay is made from `name.fs`: a file of words and nothing else
-  (no marker), or one tool set. The name has up to 12 letters.
+  (no marker), or one tool set. The name has up to 16 letters (looked for in lower case).
 - There is one place for it, the top of the memory: bringing one in
   takes out the tools that are there, so an overlay cannot use another
   one, and what is compiled with one must not call its words later
@@ -1226,8 +1227,8 @@ never the whole file. A lookup takes about 1 second on the board (the
 overlay coming in, a dozen reads of the index, the entry's text).
 
 The files are made on the PC by `mkhelp.py` (`python3 mkhelp.py`, in
-this directory; they are committed, so `fetch` gets them): 891 entries,
-help.txt 160 KB, help.idx 21 KB. Its sources:
+this directory; they are committed, so `fetch` gets them): 899 entries,
+help.txt 168 KB, help.idx 21 KB. Its sources:
 
 - the kernel words: Tali's glossary, `docs/ch_glossary.adoc`, in its
   own words (Tali Forth 2 is in the public domain, see `COPYING.txt`),
@@ -1398,6 +1399,40 @@ memory only while it runs.
 `overlays.fs` makes `bt.ovl`, `break-at.ovl`, `timeit.ovl`,
 `profile.ovl` and `debug.ovl` at the start (or `need bt` and so on,
 once).
+
+## Structures and [if]
+
+```
+begin-structure actor     \ actor: the size of one
+  field:  a-x               \ a cell at offset 0
+  field:  a-y               \ 2
+  cfield: a-kind            \ a byte: 4
+  8 +field a-name           \ 8 bytes: 5
+end-structure               \ actor is 13
+create hero actor allot   5 hero a-y !
+```
+
+These are the structures of Forth 2012 (`struct.fs`). A field is an
+ordinary word, `: a-y 2 + ;`, so Tali copies it into the words that use
+it and the phrase optimizer makes it an add of a number; in an `opt:`
+word it is folded into the address. The size is a constant. The five
+words are overlays (`begin-structure.ovl` and the others, 0.5 KB, all
+from `struct.fs`): they come in when they are used and cost nothing
+while the program runs.
+
+```
+s" pixels" find-name 0= [if] .( no pixels here) [else] pixels [then]
+```
+
+`[if] [else] [then]` (`[if].fs`, Forth 2012) load a part of the source
+or not, as the flag says: a false `[if]` skips words, over lines too, up
+to its `[else]` or `[then]`, with other `[if]`s inside it counted; upper
+or lower case. They are overlays as well (0.8 KB, in memory only while
+they skip). In a definition they are met while compiling, when no overlay
+is looked for, so load them first there: `overlay [if]` (and `-tools`
+after). `overlays.fs` makes all eight at the start. Overlay names are
+looked for in lower case now, and with up to 16 letters, so
+`begin-structure` and `+FIELD` find theirs too.
 
 ## Keeping the files up to date
 
