@@ -1,6 +1,7 @@
-\ etext.fs - the text that edit.fs works on: a file in the video RAM,
-\ after the screen, read through a window of 512 bytes here.  edit.fs
-\ and pixels.fs (the picture editor, an overlay of its own) load it.
+\ etext.fs - the text that the editor works on: a file in the video RAM,
+\ after the screen, read through a window of 512 bytes here.  ide.fs
+\ (the editor, see edit.fs) and pixels.fs (the picture editor, an overlay
+\ of its own) load it.
 \ Needs neo-min.fs.
 
 3  4 api: file-open ( c-addr u mode ch -- ior )   0 b, 3 b, 1 s, ;in ior, ;api
@@ -20,7 +21,8 @@ variable cur                             \ the cursor
 $2800 constant t0                        \ where it starts in the video RAM
 \ Mode 8 writes its fonts and colour tables to the video RAM from 39936
 \ on, every frame (the firmware's LAY8Frame): the text must end below.
-39936 t0 - constant tmax                 \ the most it can be: 29696 bytes
+39936 t0 - value tmax                    \ the most it can be: 29696 bytes
+  \ (ide.fs asks the firmware, where it can)
 1 constant tbuf                          \ its first character
 create win 512 allot   variable wbase   variable wlen
 create ch 1 allot                        \ a character on its way
