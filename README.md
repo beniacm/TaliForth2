@@ -29,7 +29,8 @@ with both kernels, the files for the stick and the firmware: see
 | lean kernel | 19231 bytes; 42496 bytes free at the start | emulator |
 | full kernel | 23038 bytes; 37632 bytes free at the start | emulator |
 | free after the game start-up (`autoexec-dev.fs`), with WiFi and the remote console | 20746 bytes (newest lean kernel) | board |
-| the same without WiFi | 29420 bytes | emulator |
+| the same without WiFi | 29242 bytes | emulator |
+| the 80-column console (`con80.fs`): a character, a line scrolled; 100 lines listed | 267 cycles (was 6633), 10364 cycles; 338 ms (was 4791) | emulator |
 | `:` words, the kernel before the folding and the lean kernel now, 100 × 1000 passes (`examples/neo6502/phbench.fs`): `x @ 5 + y !  1 x +!` | 4.51 s, 1.63 s | board |
 | the same for an actor's move (three variables moved and tested) | 11.88 s, 6.47 s | board |
 | the same for `x @ 15 and 3 or y !  x @ 1+ x !` | 6.12 s, 2.17 s | board |

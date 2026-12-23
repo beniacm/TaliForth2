@@ -2,7 +2,8 @@
 \ The HDMI picture has 640x480 points; the Neo's own console uses them
 \ in pairs.  This one is screen mode 8 of the beniacm firmware: 8x8
 \ characters at the full resolution, kept in the video RAM, so it takes
-\ none of the 6502's memory but the 1 KB of these words.
+\ none of the 6502's memory but the 1.2 KB of these words.  A printable
+\ character takes about 270 cycles (40 us), a line scrolled 10000.
 \   fload neo-min.fs  fload con80.fs  con80
 \ in autoexec.fs, before wifi.fs and remote.fs (they pass on what Forth
 \ writes to the screen that was there when they were loaded).
@@ -66,13 +67,36 @@ previous
 \ EMIT calls its vector with the character in A, and wants A, Y and
 \ Tali's temporary cells ($21 to $28) kept.
 assembler-wordlist >order
-: c-emit-a
+: c-emit-s
   [ dex dex  0 sta.zx  1 stz.zx  pha phy
     $21 lda.z pha  $22 lda.z pha  $23 lda.z pha  $24 lda.z pha
     $25 lda.z pha  $26 lda.z pha  $27 lda.z pha  $28 lda.z pha ]
   c-emit
   [ pla $28 sta.z  pla $27 sta.z  pla $26 sta.z  pla $25 sta.z
     pla $24 sta.z  pla $23 sta.z  pla $22 sta.z  pla $21 sta.z  ply pla ] ;
+\ The most common case in assembler: a printable character that is not the
+\ last of its row, with the console on.  It goes to the screen with one
+\ blit, and the cursor moves on by one place; everything else goes to
+\ c-emit-s above.  (A branch of 4 jumps over  pla  and the jump.)
+: c-emit-a
+  [ pha  bl cmp.#  4 bcs  pla ' c-emit-s jmp        \ a control character
+    127 cmp.#  4 bcc  pla ' c-emit-s jmp            \ 127 and up
+    c-x lda  79 cmp.#  4 bcc  pla ' c-emit-s jmp    \ the end of the row
+    away lda  away 1+ ora  4 beq  pla ' c-emit-s jmp
+    lores? lda  lores? 1+ ora  4 beq  pla ' c-emit-s jmp
+    c-regs lda  4 bne  pla ' c-emit-s jmp           \ the mode is off
+    pla pha  c-row sta
+    -->  $FF00 lda  <b bne                     \ the API is free
+    $FF04 stz  c-row $FF and lda.#  $FF05 sta  c-row 8 rshift lda.#  $FF06 sta
+    $80 lda.#  $FF07 sta
+    c-o lda  clc  c-x adc  $FF08 sta  c-o 1+ lda  c-x 1+ adc  $FF09 sta
+    1 lda.#  $FF0A sta  $FF0B stz
+    2 lda.#  $FF01 sta  12 lda.#  $FF00 sta    \ blit 1 byte to the screen
+    -->  $FF00 lda  <b bne
+    c-x inc                                    \ the cursor one on
+    c-obj 4 + inc  3 bne  c-obj 5 + inc
+    c-obj lda  clc  8 adc.#  c-obj sta  c-obj 1+ lda  0 adc.#  c-obj 1+ sta
+    1 lda.#  c-regs 1+ sta  pla ] ;
 previous
 
 : con80 ( -- )   false lores? !  c-on ;
