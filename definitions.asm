@@ -278,6 +278,13 @@ cold_user_table_end:
 
 .cerror cold_user_table_end-cold_user_table > blkbuffer0-up0, "user variables overflow the user page"
 
+; Backtrace (neo6502 fork, TALI_OPTION_BACKTRACE): ABORT copies here, in the
+; part of the user page the user variables leave free, the data stack
+; pointer (+0), the return stack pointer S (+1) and the 64 bytes from
+; $101+S on (+2): the return stack, and past $1FF what follows it.
+bt_area = up0+$80
+.cerror cold_user_table_end-cold_user_table > bt_area-up0, "user variables overflow into bt_area"
+
 
 ; ASCII CHARACTERS
 AscCC   = $03  ; break (CTRL-c)

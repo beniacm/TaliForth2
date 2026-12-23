@@ -45,6 +45,10 @@ TALI_OPTION_PHRASE :?= 1
 ; push_inline_literal (words/phrase.asm)
 TALI_OPTION_FASTLIT :?= 1
 
+; Backtrace: ABORT keeps a copy of the return stack as it was (at bt_area,
+; see definitions.asm), for a backtrace (bt.fs)
+TALI_OPTION_BACKTRACE :?= 1
+
 ; Optional hardware/simulator architecture name for customization
 TALI_ARCH :?= ""
 

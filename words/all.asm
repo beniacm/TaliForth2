@@ -102,6 +102,18 @@ _load_user_vars_loop:
         ; """
 xt_abort:
 w_abort:
+.if TALI_OPTION_BACKTRACE
+                stx bt_area             ; for a backtrace: the data stack
+                tsx                     ; pointer, the return stack pointer
+                stx bt_area+1           ; and the 64 bytes above it (some
+                ldy #0                  ; past $1FF when it holds less)
+-               lda $101,x
+                sta bt_area+2,y
+                inx
+                iny
+                cpy #64
+                bne -
+.endif
                 ldx #dsp0
 
                 ; fall through to QUIT
@@ -247,7 +259,7 @@ error:
 +
                 jsr w_cr
 
-                bra w_abort            ; no jsr, as we clobber return stack
+                jmp w_abort            ; no jsr, as we clobber return stack
 
 
 ; Underflow tests. We jump to the label with the number of cells (not: bytes)
