@@ -30,7 +30,7 @@ USB port. The examples:
 | `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it; an overlay |
 | `pixels.fs` | its picture editor, for the pictures in a source file: an overlay of its own (Esc P) |
 | `etext.fs`  | the text in the video RAM, read, written and saved: a part of `edit.fs` and `pixels.fs` |
-| `bt.fs`, `break-at.fs`, `brk.fs`, `timeit.fs`, `profile.fs` | debugging: the backtrace of the last error, a stop in a word, how long a word takes (see "Debugging") |
+| `bt.fs`, `break-at.fs`, `brk.fs`, `timeit.fs`, `profile.fs`, `debug.fs` | debugging: the backtrace of the last error, a stop in a word, how long a word takes, a word a step at a time (see "Debugging") |
 | `syntax.fs` | colours for Forth in the editor                              |
 | `opt.fs`    | `opt:` instead of `:` compiles a word to fast 65C02 code: an optimizing compiler as a load-time tool |
 | `opt-bench.fs` | the same words compiled by `:` and by `opt:`, timed            |
@@ -1149,7 +1149,12 @@ save-app stars stars hdmi    \ stars.neo: 30589 bytes
 **Limits.** Code that is only in a CREATEd body (an interrupt handler
 made with the assembler) is kept as data, and the words it calls are not
 seen: name them with `+name`. A kernel word that is only called
-through an address in a variable needs `+name` too. A jump table
+through an address in a variable needs `+name` too, and so does an xt
+in a table that does not start on the cell grid of its data (`create t
+1 c, ' w ,`): data is read as cells from its start, so that the bytes of
+pictures and songs are not taken for addresses, and a number in the
+kernel's own code or an xt of the development console is never taken
+for one of the program's words. A jump table
 (`JMP (table,X)`) is kept, and the program's words in it are followed
 (save-app says so). Near pieces of memory go into one block when the
 gap is at most 4 bytes, so no header comes along. A table of xts run
@@ -1221,7 +1226,7 @@ never the whole file. A lookup takes about 1 second on the board (the
 overlay coming in, a dozen reads of the index, the entry's text).
 
 The files are made on the PC by `mkhelp.py` (`python3 mkhelp.py`, in
-this directory; they are committed, so `fetch` gets them): 890 entries,
+this directory; they are committed, so `fetch` gets them): 891 entries,
 help.txt 160 KB, help.idx 21 KB. Its sources:
 
 - the kernel words: Tali's glossary, `docs/ch_glossary.adoc`, in its
@@ -1287,6 +1292,7 @@ bt                  the words that were running at the last error
 break-at walls      the next time walls runs, the program stops there
 timeit walls        how long walls takes: 65C02 cycles and microseconds
 100 profile frame   100 runs of frame: all of them and a run
+3 debug p1          runs p1 a step at a time
 ```
 
 **`bt`** (the backtrace) lists the calls that were under the last
@@ -1353,8 +1359,45 @@ own loop in each); the word must leave the stack as it found it. Both are one ov
 `profile.ovl` that loads the same file). An empty `do loop` of 1000
 passes takes 10227 cycles, 1573 microseconds on the emulator.
 
-`overlays.fs` makes `bt.ovl`, `break-at.ovl`, `timeit.ovl` and
-`profile.ovl` at the start (or `need bt` and so on, once).
+**`debug name`** runs a word a step at a time, with what it takes on
+the stack before it, and shows where it is and the stack before each
+step:
+
+```
+3 debug p1
+p1+0 stack check <1> 3     Space I C Q
+p1+3 code <1> 3            Space I C Q
+...
+p1+70 call sq+0 <1> 14     Space I C Q
+p1+73 stack check <1> 196  Space I C Q
+p1+76 code <1> 196         Space I C Q
+Done <1> 197
+```
+
+Space does the step, I goes into the call of a word of yours (and
+comes back after its end), C runs the rest without stops, Q stops as an
+error does. A step is a call (a number, a text, a branch or loop is
+said as such), or the 65C02 code up to the next call, branch or jump,
+whose branch the step decides. So what Tali copied into the word
+(inlining) or fused (phrases) is code, and so is an `opt:` word that I
+goes into; over it, it is one step. The place is the word whose code it
+really is, looked up at each step (`name+offset`; `$address` where
+there is no word). Each piece of code is copied and run with the A and
+Y registers and the flags as the piece before left them, and with a
+return stack of its own, so `>r`, `r>`, `i` and `j` work across steps;
+calls run whole and at full speed. What can not be run in pieces is
+named when it comes, and the rest of the word then runs without stops:
+`JMP (abs,X)`, BRK, RTI, WAI, STP, a call of the compiler (`does>`). I
+does not go into kernel words, into words made by `create` or `does>`,
+or into words without a name: it steps over them and says so. A word of
+your own that reads data placed after its call (as the kernel's
+literals do, which `debug` knows) can not be stepped through. An error
+in a step ends `debug` as any error does. `debug.ovl` is 4.3 KB, in
+memory only while it runs.
+
+`overlays.fs` makes `bt.ovl`, `break-at.ovl`, `timeit.ovl`,
+`profile.ovl` and `debug.ovl` at the start (or `need bt` and so on,
+once).
 
 ## Keeping the files up to date
 

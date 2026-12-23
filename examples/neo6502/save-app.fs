@@ -26,7 +26,9 @@
 \ number, a text, a branch target, an API descriptor), and the memory
 \ that instructions name.  A number that is the address of a word keeps
 \ that word (an xt in a table, ['] word, a deferred word's new value),
-\ and so does a cell in the program's data that holds one.  Words that
+\ and so does a cell in the program's data that holds one (the data is
+\ read as cells from its start: an xt after an odd number of bytes, as
+\ in  create t 1 c, ' w ,  is not seen, keep it with +w ).  Words that
 \ belong to the text interpreter are not followed:
 \     ?break , the stack checks       do nothing in the app
 \     abort  quit  abort" , errors    end the app (reboot or restart)
@@ -285,11 +287,15 @@ variable %pc   variable %lim   variable %v1   variable %age   variable %codeok
     dup %cr @ %in? if drop else %push then exit then
   dup here %k0 within if 1 %errs +!  ." Calls the tools or free memory: " %why drop cr exit then
   drop ;
+create %regs 8 allot                     \ c0 c1 r0 r1: the development set's
+: %dev? ( nt -- f )                      \ console, see %regions below
+  dup %regs @ %regs 2 + @ within  swap %regs 4 + @ %regs 6 + @ 1+ within or ;
 : %scan ( s e -- )                       \ data: cells that hold a word's xt
-  1- swap ?do
-    i %@ dup %u0 here within if dup %uxt? if
-      i %from !  true %guess !  %go  false %guess !  0 then then drop
-  loop ;
+  1- swap ?do                            \ (cells from the start of the data:
+    i %@ dup %u0 here within if dup %uxt? if    \ bytes of pictures and
+      dup %uw %unt %dev? 0= if           \ songs are no cells; the console's
+      i %from !  true %guess !  %go  false %guess !  0 then then then drop
+  2 +loop ;                              \ words are not the app's)
 : %dstart ( i -- a )                     \ where its data starts: after
   dup %uend  swap %unt  2dup u< if name>string + %umax else drop then ;
   \ the code, or after the header that a long word has after its code
@@ -312,7 +318,8 @@ variable %pc   variable %lim   variable %v1   variable %age   variable %codeok
   drop ;
 : %lit ( x -- )                          \ a number: the address of a word?
   false %codeok !
-  dup %u0 here within if
+  dup %u0 here within if                 \ (not in the kernel's code)
+    %from @ %k0 %k1 within if drop exit then
     dup %uxt? if true %guess ! %go false %guess ! else %data then exit then
   dup %kxt? if true %guess ! %go false %guess ! exit then  drop ;
 : %imm ( b -- )                          \ LDA LDX LDY ADC CMP .. #: two make a cell
@@ -374,13 +381,10 @@ variable %pc   variable %lim   variable %v1   variable %age   variable %codeok
 \ ---- The console and the remote console of the development set ----------
 \ con80.fs (from its first -con80 to image0) and remote.fs (-remote-words
 \ to -remote) have their own of these: the app gets the older ones.
-create %regs 8 allot                     \ c0 c1 r0 r1
 : %nt? ( c-addr u -- nt | 0 )   find-name ;
 : %same? ( nt1 nt2 -- f )   name>string rot name>string compare 0= ;
 : %oldest ( nt -- nt' )                  \ the oldest word of this name
   dup begin before dup while 2dup %same? if nip dup then repeat drop ;
-: %dev? ( nt -- f )
-  dup %regs @ %regs 2 + @ within  swap %regs 4 + @ %regs 6 + @ 1+ within or ;
 : %regions ( -- )
   %regs 8 erase
   s" -con80" %nt? ?dup if  s" image0" %nt? ?dup if
