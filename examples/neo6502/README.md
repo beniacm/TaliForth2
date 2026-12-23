@@ -1186,7 +1186,7 @@ back), then load the game and save it:
 ```
 -wifi
 fload stars-art.fs  fload stars-big.fs  fload stars.fs
-save-app stars stars hdmi    \ stars.neo: 30589 bytes
+save-app stars stars hdmi    \ stars.neo: 22372 bytes (30589 after a run)
 ```
 
 **Limits.** Code that is only in a CREATEd body (an interrupt handler
@@ -1205,7 +1205,8 @@ with `execute`, a deferred word, `case`, a `create does>` word, `+loop`
 and `s"` need nothing (tested on the board).
 
 **Sizes and speed**, measured on the board (save-app run there, without
-WiFi):
+WiFi, with the kernel of 18644 bytes, after a run of the game; saved
+without a run, the shooter is 22372 bytes, see above):
 
 | | file | kernel | program | start | art | RAM of the app |
 |---|---|---|---|---|---|---|

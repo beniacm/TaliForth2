@@ -33,7 +33,7 @@ editor. The rest is newer and is in this branch: see
 | the same for an actor's move (three variables moved and tested) | 11.88 s, 6.47 s | board |
 | the same for `x @ 15 and 3 or y !  x @ 1+ x !` | 6.12 s, 2.17 s | board |
 | `opt:` against `:` with Tali's inlining, `opt-bench.fs`, 20000 passes (before the kernel's folding) | 2 to 9 times as fast; `x @ 3 + 7 and y !  1 x +!`: 1.42 s, 0.18 s | board |
-| apps made by `save-app` | `ball.neo` 10133 bytes, `stars.neo` (the shooter) 22372 bytes | board |
+| apps made by `save-app` | `ball.neo` 10133 bytes, `stars.neo` (the shooter) 22372 bytes, saved without a run first (30589 after a run: its star maps) | board |
 | `timeit` on a small test word | 1280 cycles, 179 µs | board |
 | the editor while it is open, with the store firmware | 2.4 KB of Forth's memory | emulator |
 | free beside the open editor, with the shooter and WiFi loaded, store firmware | 9.2 KB | board |
