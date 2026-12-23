@@ -3,9 +3,10 @@
 \ What you write can be run at once, a line or a block at a time.
 \   edit stars.fs          edit   goes back to the last file and line
 \ It is an overlay (see neo-min.fs): made once with  need edit , it comes
-\ into the top of the memory when  edit  is typed (19 KB, with syntax.fs
-\ and pixels.fs) and leaves it when the editor is left, so Esc R runs a
-\ program with all the memory.  While it is on, no other overlay comes in.
+\ into the top of the memory when  edit  is typed (16 KB, with syntax.fs;
+\ the picture editor pixels.fs is an overlay of its own) and leaves it
+\ when the editor is left, so Esc R runs a program with all the memory.
+\ While it is on, no other overlay comes in.
 \ Typing: arrows, Home, End, Page Up/Down, Backspace, Delete, Enter (keeps
 \ the indent), Tab, Ctrl+K takes lines out, Ctrl+U puts them back before
 \ the line, Ctrl+E runs the line.  Esc: the commands (the last row says
@@ -23,6 +24,7 @@
 \   S save  Q leave  F find  N next  W where the file first has the word
 \   P paint the picture   H help for the word   ? these keys
 \   L where the word under the cursor is defined (locate.fs; 1-9 opens it)
+\   T the backtrace of the last error: the words it came through (bt.fs)
 \   A run it, save it as an app and start that (asks first; the app
 \     starts with the last line's first word, as  play  in new files)
 \ After R  edit  is back at the line, or at the line that failed; the
@@ -46,10 +48,6 @@ variable edit-nc   nc-limit @ edit-nc !   0 nc-limit !   \ small code
 wordlist constant edit-wl                \ its words are in a list of their
 edit-wl set-current  edit-wl >order      \ own: only  edit  is added to Forth
 
-3  4 api: file-open ( c-addr u mode ch -- ior )   0 b, 3 b, 1 s, ;in ior, ;api
-3  5 api: file-close ( ch -- ior )   0 b, ;in ior, ;api
-3  8 api: file-read ( addr u ch -- u' ior )   0 b, 3 w, 1 w, ;in 3 w, ior, ;api
-3  9 api: file-write ( addr u ch -- u' ior )   0 b, 3 w, 1 w, ;in 3 w, ior, ;api
 5 68 api: scr-set ( regs -- ior )   0 w, ;in ior, ;api
 3  7 api: file-tell ( ch -- d ior )   0 b, ;in 1 d, ior, ;api
 3 17 api: dir-open ( c-addr u -- ior )   0 s, ;in ior, ;api
@@ -58,8 +56,7 @@ edit-wl set-current  edit-wl >order      \ own: only  edit  is added to Forth
 
 49 constant rows                         \ of text; then a row for news, and
                                          \ the console in those below
-variable tend                            \ the end of the text
-variable cur    variable top             \ the cursor, the first line shown
+variable top                             \ the first line shown
 variable want   variable left            \ column wanted, columns scrolled
 variable dirty  variable line#
 variable redo                            \ to draw: 2 all, 1 the cursor's row
@@ -80,94 +77,7 @@ here  in0 jmp.i  constant >in0
 : key ( -- c )   [ >in0 jsr  dex dex  0 sta.zx  1 stz.zx ] ;
 previous
 
-: umin ( u1 u2 -- u )   2dup u< if drop else nip then ;
-: >fwd ( -- a )   here 1- ;
-: fwd> ( a -- )   here over 1+ - swap c! ;
-
-\ ---- The text: in the video RAM, after the screen.  A place in it is an
-\ offset: at 0 is a line feed, the text starts at 1 and ends with a line
-\ feed.  What is read of it comes through a window of 512 bytes here ------
-$2800 constant t0                        \ where it starts in the video RAM
-\ Mode 8 writes its fonts and colour tables to the video RAM from 39936
-\ on, every frame (the firmware's LAY8Frame): the text must end below.
-39936 t0 - constant tmax                 \ the most it can be: 29696 bytes
-1 constant tbuf                          \ its first character
-create win 512 allot   variable wbase   variable wlen
-create ch 1 allot                        \ a character on its way
-: >v ( off -- addr page )   t0 + dup t0 u< if $81 else $80 then ;
-: text> ( off addr u -- )
-  ?dup 0= if 2drop exit then  >r >r >v r> 0 r> blit drop ;
-: >text ( addr off u -- )   >r 0 swap >v r> blit drop ;
-: vmove ( from to u -- )   >r swap >v rot >v r> blit drop ;
-: window ( off -- )                      \ what follows it, up to the end
-  dup wbase !  tend @ over - 512 umin wlen !  win wlen @ text> ;
-: wend ( -- addr )   win wlen @ + ;
-: peek ( off -- addr )                   \ where it is here; valid up to wend
-  dup wbase @ - dup wlen @ u< if nip win + exit then  drop window win ;
-: peek< ( off -- addr )                  \ the same, with what is before it
-  dup 1- wbase @ - wlen @ u< 0= if
-    dup 512 u< if 0 else dup 512 - then window  then
-  wbase @ - win + ;
-: tc@ ( off -- c )   peek c@ ;
-
-\ The window is searched in assembler.
-assembler-wordlist >order
-: lf> ( addr end -- addr' )              \ the first line feed, or end
-  [ -->  2 lda.zx  0 cmp.zx  0 bne >fwd
-      3 lda.zx  1 cmp.zx  0 beq >fwd
-      swap fwd>
-      2 lda.zxi  10 cmp.#  0 beq >fwd
-      2 inc.zx  2 bne  3 inc.zx
-      rot <b bra
-    fwd> fwd>  inx inx ] ;
-: <lf ( addr start -- addr' )            \ back to after a line feed, or start
-  [ -->  2 lda.zx  0 cmp.zx  0 bne >fwd
-      3 lda.zx  1 cmp.zx  0 beq >fwd
-      swap fwd>
-      2 lda.zx  2 bne  3 dec.zx  2 dec.zx
-      2 lda.zxi  10 cmp.#  swap <b bne
-      2 inc.zx  2 bne  3 inc.zx
-    fwd>  inx inx ] ;
-: nlf ( addr1 addr2 -- n )               \ line feeds from addr1 to addr2
-  [ $B0 stz.z  $B1 stz.z
-    -->  2 lda.zx  0 cmp.zx  0 bne >fwd
-      3 lda.zx  1 cmp.zx  0 beq >fwd
-      swap fwd>
-      2 lda.zxi  10 cmp.#  6 bne  $B0 inc.z  2 bne  $B1 inc.z
-      2 inc.zx  2 bne  3 inc.zx
-      swap <b bra
-    fwd>  inx inx  $B0 lda.z  0 sta.zx  $B1 lda.z  1 sta.zx ] ;
-: squeeze ( src end dst -- dst' )        \ a copy without carriage returns,
-  [ -->  4 lda.zx  2 cmp.zx  0 bne >fwd  \ a blank for a tab
-      5 lda.zx  3 cmp.zx  0 beq >fwd
-      swap fwd>
-      4 lda.zxi  13 cmp.#  0 beq >fwd
-      9 cmp.#  2 bne  32 lda.#
-      0 sta.zxi  0 inc.zx  2 bne  1 inc.zx
-      fwd>
-      4 inc.zx  2 bne  5 inc.zx
-      swap <b bra
-    fwd>  0 lda.zx  4 sta.zx  1 lda.zx  5 sta.zx  inx inx inx inx ] ;
-previous
-: clean ( addr u -- u' )   over >r  over + over squeeze  r> - ;
-
-: eol ( off -- off' )                    \ the end of its line
-  begin
-    dup peek dup wend lf>                 ( off a a' )
-    dup wend = >r  swap - +  r>
-  while dup tend @ u< 0= if exit then repeat ;
-: bol ( off -- off' )                    \ the start of its line
-  begin
-    dup peek< dup win <lf                 ( off a a' )
-    dup win = >r  - -  r>
-  while dup 0= if exit then repeat ;
-variable lim
-: lfs ( off1 off2 -- n )                 \ line feeds from off1 to off2
-  tend @ umin lim !  0 swap
-  begin dup lim @ u< while
-    dup peek  lim @ 2 pick -  wend 2 pick -  umin     ( n off a k )
-    2dup over + nlf  >r nip + swap r> + swap
-  repeat drop ;
+fload etext.fs                           \ the text: in the video RAM
 
 \ ---- The cursor -----------------------------------------------------------
 : cur! ( addr -- )                       \ counts the lines on its way
@@ -273,25 +183,8 @@ create stk 3 cells allot   variable sdepth       \ the stack, as it was
 : col! ( line -- )   dup eol swap want @ + umin cur! ;
 : up1 ( -- )   cur @ bol dup tbuf u> if 1- bol col! else drop then ;
 : down1 ( -- )   cur @ eol 1+ dup tend @ u< if col! else drop then ;
-: line> ( n -- addr )                    \ line n, from 0, or the last
-  tbuf swap 0 ?do
-    eol 1+ dup tend @ u< 0= if drop tend @ 1- bol leave then
-  loop ;
 
-\ ---- The file: read and written 512 bytes at a time, through the window --
-: +lf ( -- )   10 ch c!  ch tend @ 1 >text  1 tend +! ;
-: text-load ( -- n )                     \ 0 done, 1 too large, 2 not read
-  0 wlen !  0 tend !  +lf                \ the line feed before the text
-  work$ file-stat 0= if             \ else a new file
-    drop  0<>  over tmax 2 - u> or if drop 1 exit then  drop
-    work$ 0 7 file-open if 2 exit then
-    begin  win 512 7 file-read 0=  over 0<> and  while
-      win swap clean  win tend @ 2 pick >text  tend +!
-    repeat drop
-    7 file-close drop
-  else drop 2drop then
-  0 wlen !
-  tend @ 1- tc@ 10 <>  tend @ 1 = or if +lf then  0 wlen !  0 ;
+\ ---- The file -------------------------------------------------------------
 : to-top ( -- )
   tbuf dup cur ! top !  0 want !  0 left !  0 line# !  false dirty ! ;
 : reload ( -- f )                        \ after a program had the screen:
@@ -299,13 +192,7 @@ create stk 3 cells allot   variable sdepth       \ the stack, as it was
   cur @ tend @ 1- umin cur !  top @ cur @ umin bol top !
   tbuf cur @ lfs line# !  true ;
 : save ( -- f )                          \ true: the file has the text
-  work$ 3 7 file-open ?dup 0= if
-    0  tbuf begin dup tend @ u< while      ( ior off )
-      dup peek  wend over -  tuck 7 file-write  nip   ( ior off k ior' )
-      ?dup if nip nip nip tend @ else + then
-    repeat drop
-    7 file-close drop
-  then
+  text-save
   ?dup if fresh s" Not saved: error " +s +n rows row!  false
   else false dirty !  s" Saved" say  true then ;
 : safe ( -- f )   dirty @ if save else true then ;   \ before the text may go
@@ -339,8 +226,6 @@ variable fp   variable fe                \ what is typed for you: next, end
 variable fl   variable fed               \ the line being run, lines so far
 variable fstart                          \ a line is about to start
 variable fram                            \ what is run is in Forth's memory
-: no-pixels ( -- )   s" The picture editor is not loaded" say  key drop ;
-defer pixels   ' no-pixels is pixels     \ the picture editor, if loaded
 : leave? ( -- )                          \ asks, if there are changes
   dirty @ if
     s" Not saved. Leave without saving? (Y)" say
@@ -481,7 +366,13 @@ create cmd 100 allot   variable cmd#
 : r-cmd ( -- )   safe if 0 cmd# !  s" run" c+  cmd-go then ;
 : c-cmd ( -- )   safe if 2 mode !
   s" The console: type Forth; Esc goes back to the text" say then ;
+: px-cmd ( -- )                          \ the picture editor, pixels.fs:
+  safe 0= if exit then                   \ an overlay, it gets the memory
+  0 cmd# !  s" pixels edit" c+  cmd-go ;
 : keys-cmd ( -- )   s" edit" helpx ;
+: bt-cmd ( -- )                          \ the backtrace of the last error
+  safe 0= if exit then  0 cmd# !         \ (bt.fs, an overlay)
+  s" bt cr .( Any key: back to the editor) key drop edit" c+  cmd-go ;
 : no-cmd ( -- ) ;
 \ The commands: the key, 1 if the command level stays, what it does.
 \ First as typed; then as a capital, so  r  is  R  (vi's r w b e ... not).
@@ -491,7 +382,7 @@ create cmds
   char u c, 1 c, ' undo ,       char / c, 1 c, ' seek ,
   char n c, 1 c, ' find-next ,  char : c, 1 c, ' colon ,
   char g c, 1 c, ' g-cmd ,      char G c, 1 c, ' g-cmd ,
-  char X c, 0 c, ' wq-cmd ,     char P c, 0 c, ' pixels ,
+  char X c, 0 c, ' wq-cmd ,     char P c, 0 c, ' px-cmd ,
   char i c, 0 c, ' no-cmd ,     27 c, 1 c, ' no-cmd ,
   char ? c, 0 c, ' keys-cmd ,   char S c, 1 c, ' s-cmd ,
   char Q c, 0 c, ' leave? ,     char R c, 0 c, ' r-cmd ,
@@ -499,7 +390,8 @@ create cmds
   char C c, 0 c, ' c-cmd ,      char F c, 1 c, ' seek ,
   char N c, 1 c, ' find-next ,  char W c, 0 c, ' where ,
   char H c, 0 c, ' help-word ,  char A c, 0 c, ' as-app ,
-  char L c, 0 c, ' loc-cmd ,    char l c, 1 c, ' no-cmd ,   0 c,
+  char L c, 0 c, ' loc-cmd ,    char l c, 1 c, ' no-cmd ,
+  char T c, 0 c, ' bt-cmd ,     0 c,
 : cmd? ( c -- xt stay true | false )
   cmds begin dup c@ while
     2dup c@ = if nip dup 2 + @ swap 1+ c@ true exit then  4 +
@@ -681,4 +573,3 @@ previous
 
 edit-nc @ nc-limit !
 fload syntax.fs
-fload pixels.fs

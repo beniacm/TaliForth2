@@ -1,6 +1,9 @@
 \ pixels.fs - the picture editor of edit.fs: pictures that are written in
 \ a source file as rows of digits (game.fs: picture: and tile:) are shown
-\ large and changed with the keyboard.  edit.fs loads it.
+\ large and changed with the keyboard.  An overlay of its own (need
+\ pixels): the editor saves the file and leaves, Forth is given
+\ pixels edit , and this edits the picture at the editor's line in the
+\ file and saves it, while the editor's memory is free.
 \ In the editor, with the cursor in or above a picture: Esc P.  Then the
 \ arrows move, 0-9 a-f paint that colour and go right, . makes a hole,
 \ Space paints the last colour again, Tab takes the colour under the
@@ -11,7 +14,10 @@
 
 decimal
 variable px-nc   nc-limit @ px-nc !   0 nc-limit !
-edit-wl >order  edit-wl set-current
+fload etext.fs
+5 68 api: scr-set ( regs -- ior )   0 w, ;in ior, ;api
+create line 80 allot                     \ a line of the text
+: back ( -- )   ." Any key: back to the editor" key drop ;
 
 variable pstart   variable plen           \ the picture's rows in the text
 variable pw   variable ph   variable pbase   variable zoom
@@ -31,6 +37,7 @@ create inkv 48 allot   variable #inks    \ its colours: 3 bytes for each ink
   0 swap begin dup tend @ u< if dup row? else false then while
     eol 1+ swap 1+ swap  repeat  pstart @ - plen !  ph !
   pw @ 1 33 within  ph @ 1 33 within  and  plen @ 1537 u< and ;
+\ (find-pic: the rows that start with "| " at or below the cursor's line)
 : digits> ( off -- off' n )              \ a decimal number after blanks
   begin dup tc@ bl = while 1+ repeat
   0 swap begin dup tc@ [char] 0 - dup 10 u< while  rot 10 * + swap 1+  repeat
@@ -114,24 +121,25 @@ create inkv 48 allot   variable #inks    \ its colours: 3 bytes for each ink
   dup [char] . = if 0 put then
   dup ink-char? if dup >ink dup pink ! put then
   drop ;
-: pixels-edit ( -- )
-  find-pic 0= if exit then
-  room 2400 u< if s" No room: the picture editor needs 2400 bytes" say
-    key drop exit then
-  safe 0= if key drop exit then          \ the text is read again afterwards
+: pixels ( -- )                          \ the picture at the editor's line
+  text-load if ." The text can not be read" cr back exit then
+  work-line @ line> cur !
+  find-pic 0= if ." No picture at the cursor: its rows start with | " cr
+    back exit then
+  room 2400 u< if ." No room: the picture editor needs 2400 bytes" cr
+    back exit then
   find-inks  pstart @ pbuf plen @ text>  false pdirty !
-  screen-off  true lores? !  0 scr-set drop  12 emit  set-inks   \ the Neo's
-                                         \ own screen, also under con80.fs
+  true lores? !  0 scr-set drop  12 emit  set-inks   \ the Neo's own
+                                         \ screen, also under con80.fs
   224 pw @ ph @ max / 14 min zoom !  0 px !  0 py !  1 pink !
   ph @ 0 do  pw @ 0 do  i j show-cell  loop loop
   16 0 do i swatch loop
   begin
     7 frame-cell  7 mark  hint  key  0 frame-cell  0 mark
   dup 27 <> while  pixel-key  repeat drop
-  palette-reset  screen-on  false lores? !
-  reload 0= if 1 leaving ! exit then
-  pdirty @ if  pbuf pstart @ plen @ >text  0 wlen !  true dirty !  then ;
-' pixels-edit is pixels
-
-previous  forth-wordlist set-current
+  palette-reset  false lores? !  page    \ the console again
+  pdirty @ 0= if exit then               \ the screen took the text: read
+  text-load if ." The text can not be read again: not saved" cr back exit then
+  pbuf pstart @ plen @ >text  0 wlen !
+  text-save if ." Not saved" cr back then ;
 px-nc @ nc-limit !

@@ -9,6 +9,7 @@ need load-image
 need save-image
 need opt
 need edit
+need pixels        \ the picture editor of edit (Esc P)
 need new
 need save-app      \ 15.5 KB: made here, while there is room for it
 need app           \ app name: starts name.neo from Forth
