@@ -28,7 +28,9 @@ USB port. The examples:
 | `hrsplit.fs` | a split screen in mode 7, with the raster interrupt         |
 | `m8board.fs`, `m9board.fs` | test screens for modes 8 and 9 on the board    |
 | `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it; an overlay |
-| `pixels.fs` | its picture editor, for the pictures in a source file        |
+| `pixels.fs` | its picture editor, for the pictures in a source file: an overlay of its own (Esc P) |
+| `etext.fs`  | the text in the video RAM, read, written and saved: a part of `edit.fs` and `pixels.fs` |
+| `bt.fs`, `break-at.fs`, `brk.fs`, `timeit.fs`, `profile.fs` | debugging: the backtrace of the last error, a stop in a word, how long a word takes (see "Debugging") |
 | `syntax.fs` | colours for Forth in the editor                              |
 | `opt.fs`    | `opt:` instead of `:` compiles a word to fast 65C02 code: an optimizing compiler as a load-time tool |
 | `opt-bench.fs` | the same words compiled by `:` and by `opt:`, timed            |
@@ -920,7 +922,8 @@ moved. What you write can be run without leaving:
 | Esc A | runs the file, saves it as an app and starts the app (`run`, `save-app`, `app`): it asks first; the app starts with the first word of the last line (`play` in files made by `new`) |
 | Esc S, X, Q | save; save and leave; leave |
 | Esc G, F, N | go to a line; find; find the next |
-| Esc P | the picture editor |
+| Esc P | the picture editor (its own overlay, `pixels.ovl`) |
+| Esc T | the backtrace of the last error (`bt`, see Debugging); a key goes back |
 
 After Esc the editor stays at its command level until `i` or an arrow
 key goes back to typing (the last row lists the commands), and the
@@ -965,10 +968,10 @@ and colour tables in the video RAM from 39936 on and writes them every
 frame, so the text must end below that; larger files, such as `edit.fs`
 and `save-app.fs` themselves, are refused with "It is too large"), and
 the editor itself
-takes 19.5 KB while it is on (14.3 KB before Esc H, A, ?, the error line,
-the kill buffer and the vi commands; with the shooter of `stars.fs`
-loaded, 1.7 KB stay free beside it without WiFi; with WiFi the shooter
-and the editor do not fit at once, and `edit` says so). A program that takes the
+takes 16.4 KB while it is on (the picture editor is an overlay of its
+own; with the shooter of `stars.fs` loaded, 3.8 KB stay free beside it
+without WiFi; WiFi takes 8.6 KB more, and with it the shooter and the
+editor do not fit at once: 5 KB are missing, and `edit` says so). A program that takes the
 screen takes the video RAM, and the text with it. So the file is saved
 by itself, if it has changed, before anything is run from it (a line, a
 block, the console, the picture editor), and is read again when the
@@ -986,12 +989,16 @@ row is taken by itself: a bracket comment that runs over several lines
 is coloured in its first line only. Colouring takes about a
 thousandth of a second for a row.
 
-**The picture editor** (`pixels.fs`, in the same overlay): with the cursor in or above a
-picture, Esc P shows it large, in the colours of the `inks:` above it,
+**The picture editor** (`pixels.fs`, an overlay of its own, 5.6 KB):
+with the cursor in or above a picture, Esc P saves the text, leaves the
+editor, and the picture editor comes in its place and shows the picture
+large, in the colours of the `inks:` above it,
 with its real size beside it. The arrows move, `0`-`9` `a`-`f` paint and
 go right, `.` makes a hole, Space paints the last colour again, Tab takes
-the colour under the cursor, Esc goes back to the text, where the rows
-have changed. It needs 2.4 KB of free memory while it is open.
+the colour under the cursor, Esc saves the picture into the file and
+the editor comes back at that line. It needs 8 KB of free memory (its
+overlay and 2.4 KB for the picture); `pixels` alone does the same for
+the line of the file in work.
 
 ## Making a standalone app
 
@@ -1214,8 +1221,8 @@ never the whole file. A lookup takes about 1 second on the board (the
 overlay coming in, a dozen reads of the index, the entry's text).
 
 The files are made on the PC by `mkhelp.py` (`python3 mkhelp.py`, in
-this directory; they are committed, so `fetch` gets them): 879 entries,
-help.txt 155 KB, help.idx 21 KB. Its sources:
+this directory; they are committed, so `fetch` gets them): 890 entries,
+help.txt 160 KB, help.idx 21 KB. Its sources:
 
 - the kernel words: Tali's glossary, `docs/ch_glossary.adoc`, in its
   own words (Tali Forth 2 is in the public domain, see `COPYING.txt`),
@@ -1272,6 +1279,82 @@ on a stick with an older `overlays.fs`, type them once). The files are read
 byte; SEARCH would take ten times as long): a name that is nowhere in
 the 56 files (340 KB) of the development set takes 1.5 s on the
 emulator.
+
+## Debugging
+
+```
+bt                  the words that were running at the last error
+break-at walls      the next time walls runs, the program stops there
+timeit walls        how long walls takes: 65C02 cycles and microseconds
+100 profile frame   100 runs of frame: all of them and a run
+```
+
+**`bt`** (the backtrace) lists the calls that were under the last
+error, the innermost first, as `name+offset` (the offset of the call in
+the word, in bytes):
+
+```
+1 2 outer
+Stopped
+bt
+The calls, the innermost first:
+mid+25 outer+8 $F733 abort+81
+5 cells were on the stack
+```
+
+The kernel keeps a copy of the return stack for it: every error (an
+`abort"`, an unknown word, a stack underflow) ends in ABORT, which copies
+64 bytes of the return stack and the depth of the data stack into the
+user page before it clears them (`TALI_OPTION_BACKTRACE`, 22 bytes of
+code, on in the Neo6502 builds; it costs no free memory). `bt.fs`
+reads that copy: two bytes that point just after a JSR are a call, and
+the word whose code has that JSR is looked for in every word list. What
+else is on the return stack (`>r`, loop indexes) is left out; a word
+without a name (`:noname`, tools that are gone) shows as its address in
+hex. Words that Tali copies into others (inlining) are not calls: in the
+example `inner` is in `mid`. `bt.ovl` is 1 KB, in memory only while it
+prints. In the editor, Esc T shows it (after Esc R stopped on an error)
+and a key goes back to the text.
+
+**`break-at name`** stops the program when it gets to that word: it
+shows the stack and waits for a key.
+
+```
+break-at sq
+3 sq .
+Stop in sq  <1> 3
+C go on  U go on, no more stops  B backtrace  Q quit
+```
+
+C runs on (and stops there again the next time), U runs on and takes
+the stop out, B shows how the program got there (`bt` of this moment),
+Q stops the program as an error does. `unbreak` takes the stop out;
+one word has a stop at a time. The stop is a JSR written over the
+word's first bytes, which are moved aside and run from there, so the
+word runs as fast as before up to the stop. When its first bytes are
+not whole instructions of three bytes or more, the stop is at the
+word's first call instead (what is before it has already run); a word
+with neither before its first branch can not be stopped in, and
+`break-at` says so. A word that Tali copied into others (inlining)
+stops only where it is called, not in the copies. `break-at.fs` is a
+small overlay that loads `brk.fs` the first time; `brk.fs` stays in
+memory (1.3 KB) until `-brk`. It is loaded after the program, so a
+marker of the program takes it out too: `unbreak` before that, or a
+word with a stop calls memory that is gone (`break-at` reminds you when
+the word is older than `brk.fs`).
+
+**`timeit name`** runs a word once and prints the 65C02 cycles it took
+and the microseconds. The cycles come from the firmware (API group 1,
+function 13): they do not count the time the 65C02 is held while the
+firmware does a call, the microseconds do. The time that reading the
+clock takes is taken off. **`n profile name`** runs a word n times and
+prints the totals and the cost of a run (with about 130 cycles of its
+own loop in each); the word must leave the stack as it found it. Both are one overlay (0.8 KB, `timeit.ovl`, and
+`profile.ovl` that loads the same file). An empty `do loop` of 1000
+passes takes 10227 cycles, 1573 microseconds on the emulator.
+
+`overlays.fs` makes `bt.ovl`, `break-at.ovl`, `timeit.ovl` and
+`profile.ovl` at the start (or `need bt` and so on, once).
 
 ## Keeping the files up to date
 

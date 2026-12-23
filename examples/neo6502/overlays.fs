@@ -17,3 +17,7 @@ need app-basic     \ app-basic name: name.neo ends in BASIC
 need help          \ help name: help.txt and help.idx, read from the storage
 need locate        \ locate name, where name: in the .fs files here
 need where
+need bt            \ bt: the backtrace of the last error
+need break-at      \ break-at name: the program stops there (loads brk.fs)
+need timeit        \ timeit name, n profile name: how long it takes
+need profile
