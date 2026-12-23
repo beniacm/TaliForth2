@@ -27,7 +27,8 @@ USB port. The examples:
 | `hires.fs`  | 80x60 text at 640x480: screen mode 7                         |
 | `hrsplit.fs` | a split screen in mode 7, with the raster interrupt         |
 | `m8board.fs`, `m9board.fs` | test screens for modes 8 and 9 on the board    |
-| `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it; an overlay |
+| `edit.fs`   | a small IDE: a full screen editor (80 columns, screen mode 8) with the Forth console under it; an overlay that brings in the editor's image `ide.img` |
+| `ide.fs`    | the editor itself, compiled into `ide.img` by `idemake.fs` (both are used by `edit.fs`) |
 | `pixels.fs` | its picture editor, for the pictures in a source file: an overlay of its own (Esc P) |
 | `etext.fs`  | the text in the video RAM, read, written and saved: a part of `edit.fs` and `pixels.fs` |
 | `struct.fs`, `[if].fs` | Forth 2012 structures (`begin-structure field: cfield: +field end-structure`) and `[if] [else] [then]`, as overlays (see "Structures and [if]") |
@@ -567,12 +568,12 @@ the start-up of `autoexec-dev.fs` 21.1 KB are free: `neo-min.fs` and the
 7.9 KB, WiFi and the remote console 8.9 KB. `-wifi` gives those back
 (the two come last for that), so without them 30.1 KB are free. The
 shooter takes 8.8 KB and 1 KB while it runs. The editor is not in that
-sum: with its colours and its picture editor it is one overlay of 14.3
-KB that is in memory only while it is on the screen, so a program is
-built and run with all the memory, and a program that is to stay loaded
-beside the editor (to run single lines of it) has 6.8 KB, or 15.8 KB
-without WiFi. `see`, `fetch`, saving and loading an image, `new` and the
-optimizing compiler come from their files in the same way (see
+sum: it is in memory only while it is on the screen, so a program is
+built and run with all the memory, and with a firmware that has the
+store a program that is to stay loaded beside the editor (to run single
+lines of it) has all but 2.4 KB (an older firmware: all but 21 KB).
+`see`, `fetch`, saving and loading an image, `new` and the optimizing
+compiler come from their files in the same way (see
 "Overlays").
 
 **Words that are needed only while a file loads do not stay.** The
@@ -903,10 +904,10 @@ colours. `16 tile: 5` (or `8 tile: 5`) is the same for tile 5 of a layer.
 file in the upper 49 rows of an 80x60 screen (screen mode 8: the screen
 is in the video RAM) and Forth's console in the 10 rows below. `edit`
 alone goes back to the last file and line. It is an overlay: it comes
-into the top of the memory when `edit` is typed (half a second) and
-leaves it when the editor is left. The arrows, Home, End, Page
-Up and Down, Backspace, Delete, Enter (keeps the indent) and Tab do what
-they say; Ctrl+K takes a line out (more Ctrl+K add the next lines to it)
+into the top of the memory when `edit` is typed (under a second) and
+leaves it when the editor is left; see "How the editor uses the memory"
+below for what it costs. The arrows, Home, End, Page Up and Down,
+Backspace, Delete, Enter (keeps the indent) and Tab do what they say; Ctrl+K takes a line out (more Ctrl+K add the next lines to it)
 and Ctrl+U puts them back before the cursor's line, so lines can be
 moved. What you write can be run without leaving:
 
@@ -969,11 +970,11 @@ and colour tables in the video RAM from 39936 on and writes them every
 frame, so the text must end below that; larger files, such as `edit.fs`
 and `save-app.fs` themselves, are refused with "It is too large"), and
 the editor itself
-takes 16.4 KB while it is on (the picture editor is an overlay of its
-own; with the shooter of `stars.fs` loaded, 3.8 KB stay free beside it
-without WiFi; WiFi takes 8.6 KB more, and with it the shooter and the
-editor do not fit at once: 5 KB are missing, and `edit` says so). A program that takes the
-screen takes the video RAM, and the text with it. So the file is saved
+takes 2.4 KB while it is on, with a firmware that has the store (see
+"How the editor uses the memory" below; with the shooter of `stars.fs`
+and WiFi loaded, 9.4 KB stay free beside it), and 21 KB with an older
+one (there the shooter and the editor with WiFi do not fit at once, and
+`edit` says so). A program that takes the screen takes the video RAM, and the text with it. So the file is saved
 by itself, if it has changed, before anything is run from it (a line, a
 block, the console, the picture editor), and is read again when the
 editor's screen comes back: half a second for 23 KB. Let a program
@@ -982,7 +983,37 @@ program out before it loads the file, and the file is built with the
 editor out of the memory. The status row shows the size of the text and
 what is left of Tali's memory beside the editor.
 
-**Colours** (`syntax.fs`, a part of the editor's overlay, 1 KB): comments are
+**How the editor uses the memory.** The editor itself (`ide.fs` with
+`etext.fs` and `syntax.fs`) is compiled once into the image `ide.img`,
+17 KB, by `idemake.fs`; `edit.fs` is the small overlay that `edit`
+brings in, 3.8 KB. With a firmware that has the store (API group 12,
+functions 7 to 10: the part of the Neo's memory that only those
+functions reach), the first `edit` after the start copies `ide.img`
+into the store, and from then on the image is in Forth's memory only
+while the editor's own code runs: KEY and EMIT go to the overlay, which swaps the
+17 KB below itself with the store's copy (one firmware call), lets the
+editor work until it has a line for Forth, and swaps them back. So the
+memory below is yours while Forth runs a line, and words, variables and
+a frame handler of yours can be there. The overlay's start words (1.4
+KB) are given back when the editor is on, so it costs 2.4 KB. While the
+image is in, the interrupts are off: `watch`'s Ctrl+C and the frame
+handler wait until it is out again (the editor waits for keys with the
+image in, so a frame counter of yours stands still while you type).
+
+The store's copy is checked before each swap (a head and a tail with a
+mark of the kernel and of the sources it was made from, its size and
+"ED"), and when the editor starts from off also its sum; if it does not
+fit (a program wrote into the store), `edit` loads it from `ide.img`
+again, or makes it again if the sources changed, and while the editor
+is on it stops with "edit: its copy was overwritten". HERE is moved
+into a room of 336 bytes in the image while it is in (for PAD and the
+numbers it prints); the last two bytes of that room are checked at each
+swap ("(edit: HERE's room overran)"). An error in the editor's own code
+is shown in the console and the next key takes the image out first,
+with HERE as it was. Without the store (an older firmware) the image is
+loaded below the overlay and stays there while the editor is on.
+
+**Colours** (`syntax.fs`, a part of the editor's image, 1 KB): comments are
 lavender or, in brackets, dark green, texts yellow, numbers orange,
 `if else then begin do loop` and the like blue, `: ; variable constant
 create` and the like red, and the name that is being defined white. A
