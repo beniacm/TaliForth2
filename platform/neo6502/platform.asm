@@ -71,18 +71,10 @@ kernel_init:
                 lda #1                  ; the first FLOAD, of autoexec.fs at
                 sta fload_quiet         ; start-up, is silent if there is none
                 stz fload_depth         ; no FLOAD running
+.if VARIANT != "lean"
                 jsr neo_install_blocks  ; blocks in files (platform_blocks.asm)
-
-                ; We've successfully set everything up, so print the kernel
-                ; string
-                ldx #0
--               lda s_kernel_id,x
-                beq _done
-                jsr kernel_putc
-                inx
-                bra -
-_done:
-                jmp forth
+.endif
+                jmp forth               ; (the start-up text: user_words_start)
 
 
 ; Map kernel_getc and kernel_putc to Neo6502 API routines.
@@ -99,14 +91,12 @@ kernel_bye:
                 cld
                 ldx #$ff
                 txs
--               lda neo_command         ; System 3: load BASIC
-                bne -
+                jsr fload_wait          ; System 3: load BASIC
                 lda #3
                 sta neo_function
                 lda #1
                 sta neo_command
--               lda neo_command
-                bne -
+                jsr fload_wait
                 jmp ($0000)             ; and start it
 
 
@@ -123,7 +113,7 @@ kernel_bye:
 ; Evaluated at the end of COLD: Tali's start-up messages, then the file
 ; autoexec.fs on the storage, if there is one (see fload_quiet).
 user_words_start:
-        .text "cr .( Tali Forth 2 for the 65c02) "
+        .text "cr .( Tali Forth 2 for the 65c02 on the Neo6502) "
         .text "cr .( Version 1.1  06. Apr 2024 ) "
         .text "cr .( Copyright 2014-2024 Scot W. Stevenson, Sam Colwell, Patrick Surry) "
         .text "cr .( Tali Forth 2 comes with absolutely NO WARRANTY) "
@@ -131,11 +121,9 @@ user_words_start:
         .text "fload autoexec.fs "
 user_words_end:
 
-; Leave the following string as the last entry in the kernel routine so it
-; is easier to see where the kernel ends in hex dumps. This string is
-; displayed after a successful boot
-s_kernel_id:
-        .text "Tali Forth 2 kernel for Neo6502 (2025-06-21)", AscLF, 0
+; (The start-up text is the last thing in the kernel, so the end is easy
+; to see in hex dumps.  It also says what other platforms print from
+; s_kernel_id in kernel_init: that string is left out here.)
 tali_end:
 
 ; Buffers in the free RAM just above the Tali image, below the Neo6502

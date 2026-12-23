@@ -73,8 +73,7 @@ neo_call:
 
 neo_run:
         ; Run the descriptor at tmp1.  Uses tmp2, tmp3, tmptos.
--               lda neo_command         ; wait for the previous command
-                bne -
+                jsr neo_wait            ; wait for the previous command
                 lda #<neo_strbuf        ; strings go here, 128 bytes each
                 sta tmp2
                 lda #>neo_strbuf
@@ -128,8 +127,7 @@ _constant:
 _send:
                 lda (tmp1)              ; the group starts the command
                 sta neo_command
--               lda neo_command
-                bne -
+                jsr neo_wait
 _out:
                 jsr neo_spec
                 beq _done
@@ -239,10 +237,7 @@ neo_check:
                 rts
 +               jmp underflow_error
 
-neo_wait:
-                lda neo_command
-                bne neo_wait
-                rts
+neo_wait = fload_wait          ; wait until the firmware is done (A: error)
 
 neo_call_a:
         ; Call group 2 (console) function A, with no parameters set.
@@ -252,7 +247,7 @@ neo_call_a:
                 sta neo_function
                 lda #2
                 sta neo_command
-                bra neo_wait
+                jmp neo_wait
 
 
 ; ---------------------------------------------------------------------

@@ -72,8 +72,8 @@ USB port. The examples:
   For a game with its tools in memory there is a lean build,
   `taliforth-neo6502-lean.neo` (`make taliforth-neo6502-lean.neo
   VARIANT=lean`): without the line editor `ed`, the block words, the
-  disassembler and `see` it leaves 4.9 KB more for your program (42.2 KB
-  instead of 37.4 KB at the start). Everything in "Making a game" runs
+  disassembler and `see` it leaves 4.9 KB more for your program (42.5 KB
+  instead of 37.6 KB at the start). Everything in "Making a game" runs
   on it, and `see` comes back from a file when it is used (`see.fs`);
   `fs2blk.fs` and the block words below need the full build.
 - For WiFi only: an ESP32 board and the Neo6502 firmware with USB serial
@@ -562,11 +562,11 @@ stars
 fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
 
-What fits: Tali has 37.4 KB for all of it, the lean build 42.2 KB. After
-the start-up of `autoexec-dev.fs` 20.5 KB are free: `neo-min.fs` and the
+What fits: Tali has 37.6 KB for all of it, the lean build 42.5 KB. After
+the start-up of `autoexec-dev.fs` 20.7 KB are free: `neo-min.fs` and the
 80 column console take 5.0 KB, `layers.fs`, `game.fs` and `sound.fs`
 7.9 KB, WiFi and the remote console 8.7 KB. `-wifi` gives those back
-(the two come last for that), so without them 29.2 KB are free. The
+(the two come last for that), so without them 29.4 KB are free. The
 shooter takes 8.8 KB and 1 KB while it runs. The editor is not in that
 sum: it is in memory only while it is on the screen, so a program is
 built and run with all the memory, and with a firmware that has the
