@@ -1546,6 +1546,10 @@ page  ( -- )
 (no comment in con80.fs)
 From con80.fs: fload con80.fs (in the start-up file).
 
+c80?  ( -- f )
+it has the text
+From con80.fs: fload con80.fs (in the start-up file).
+
 cursor!  ( x y -- )
 (no comment in con80.fs)
 From con80.fs: fload con80.fs (in the start-up file).
@@ -2999,7 +3003,7 @@ From fetch.fs: an overlay, it comes in when used.
 edit  ( "name" -- )
 edit.fs - a small IDE for Tali Forth 2 on the Neo6502: a full screen editor for a source file, 80 columns, with the Forth console under it. What you write can be run at once, a line or a block at a time.
   edit stars.fs          edit   goes back to the last file and line
-It is an overlay (see neo-min.fs): made once with  need edit , it comes into the top of the memory when  edit  is typed (19 KB, with syntax.fs and pixels.fs) and leaves it when the editor is left, so Esc R runs a program with all the memory.  While it is on, no other overlay comes in. Typing: arrows, Home, End, Page Up/Down, Backspace, Delete, Enter (keeps the indent), Tab, Ctrl+K takes lines out, Ctrl+U puts them back before the line, Ctrl+E runs the line.  Esc: the commands (the last row says so) until  i  or an arrow key goes back to typing.  As in vi, with a count before them if wanted (3dd 5yy 12G 4x):
+It is an overlay (see neo-min.fs): made once with  need edit , it comes into the top of the memory when  edit  is typed (16 KB, with syntax.fs; the picture editor pixels.fs is an overlay of its own) and leaves it when the editor is left, so Esc R runs a program with all the memory. While it is on, no other overlay comes in. Typing: arrows, Home, End, Page Up/Down, Backspace, Delete, Enter (keeps the indent), Tab, Ctrl+K takes lines out, Ctrl+U puts them back before the line, Ctrl+E runs the line.  Esc: the commands (the last row says so) until  i  or an arrow key goes back to typing.  As in vi, with a count before them if wanted (3dd 5yy 12G 4x):
   dd yy  take out, copy lines   p  put them after the line   x  a char
   u  undo the last line change, dd or p   /text  find   n  find next
   G  go to a line (asks; Enter: the end)   :12  go to line 12
@@ -3012,10 +3016,15 @@ And the editor's own (lower case too, where vi has no such key):
   S save  Q leave  F find  N next  W where the file first has the word
   P paint the picture   H help for the word   ? these keys
   L where the word under the cursor is defined (locate.fs; 1-9 opens it)
+  T the backtrace of the last error: the words it came through (bt.fs)
   A run it, save it as an app and start that (asks first; the app
     starts with the last line's first word, as  play  in new files)
-After R  edit  is back at the line, or at the line that failed; the last error is in the status line.
+After R  edit  is back at the line, or at the line that failed; the
 From edit.fs: an overlay, it comes in when used.
+
+pixels  ( -- )
+pixels.fs - the picture editor of edit.fs: pictures that are written in a source file as rows of digits (game.fs: picture: and tile:) are shown large and changed with the keyboard.  An overlay of its own (need pixels): the editor saves the file and leaves, Forth is given pixels edit , and this edits the picture at the editor's line in the file and saves it, while the editor's memory is free. In the editor, with the cursor in or above a picture: Esc P.  Then the arrows move, 0-9 a-f paint that colour and go right, . makes a hole, Space paints the last colour again, Tab takes the colour under the cursor, Enter starts the next row, Esc goes back to the text, where the rows have changed.  The colours are those of the nearest  inks:  above the picture.  The text is saved first, if it has changed: the graphics screen takes the video RAM, where the text is.
+From pixels.fs: an overlay, the editor's Esc P.
 
 see  ( "name" -- )
 see.fs - SEE with a disassembler, for the lean Tali, which has no SEE of its own to save memory.
@@ -3038,11 +3047,12 @@ What it does: numbers, constants and the addresses of variables are kept back un
   + - and or xor invert negate 1+ 1- 2* 2/ cells cell+ char+
   = <> < > u< u> 0= 0<> 0<   @ c@ ! c! +!   dup drop swap over
   if else then begin while repeat until again   true false [char]
+  n for ... next  with  i  a byte, 0 up to n-1 (see below)
 Every other word is called (or copied inline) as Tali does it, after what was kept back has been put on the stack, so all of Forth can be used inside  opt:  - it is only not faster there.
 
 Tables and records.  A byte in memory can be the index into a table:
   i c@ table + c@     is   LDY i  LDA table,Y     ( @ ! c! +! as well)
-so a loop over records keeps its counter in a byte and the fields in rows of their own (see game.fs: the actors).  A word that is nothing but a number and + , like   : a-time ( n -- a ) [ actors 448 + ] literal + ; counts as that number and + , so the rows can have names.  A cell in the zero page can be a pointer:   p @ c@   is  LDA (p) , and p @ 9 + c@   LDY #9  LDA (p),Y .  literal  after  [ ... ]  is a number.
+so a loop over records keeps its counter in a byte and the fields in rows of their own (see game.fs: the actors).  A word that is nothing but a number and + , like   : a-time ( n -- a ) [ actors 448 + ] literal + ; counts as that number and + , so the rows can have names.  A cell in the zero page can be a pointer:   p @ c@   is  LDA (p) , and
 From opt.fs: an overlay, it comes in when used.
 
 save-image  ( "name" -- )
@@ -3654,4 +3664,48 @@ locate.fs - where a word is defined and where it is used, read from the .fs file
     where name      the lines that use it (comments left out)
 Each line is shown with its file and number; a key 1-9 then opens the editor at that line (typed at the console: the word  edit  is added to the line for you), any other key does not.  In the editor Esc L does locate  for the word under the cursor. An overlay (locate.ovl, and where.ovl from where.fs): in memory only while it runs.  It needs about 1.5 KB free memory above HERE for its buffers.  A name is matched as written in the files (lower case).
 From locate.fs: an overlay, it comes in when used.
+
+bt  ( -- )
+bt.fs - the backtrace of the last error: the words that were running when it came, the innermost first, as  name+offset  (the offset of the call in the word, in bytes).  An overlay: it comes in when  bt  is typed (made once with  need bt ).  In the editor: Esc T.
+    bt          walls+40 glide+12 frame+9 play+21 interpret+...
+The kernel's ABORT (every error ends there) keeps a copy of the return stack (TALI_OPTION_BACKTRACE): this reads that copy, takes the two bytes that are the address after a JSR as a call, and looks for the word that has the JSR in its code.  What else is on the return stack ( >r ) is left out.  Words without a name (:noname, tools that are gone) show as their address in hex.  Needs neo-min.fs.
+From bt.fs: an overlay, it comes in when used.
+
+break-at  ( "name" -- )
+break-at.fs - break-at name : the program stops when it gets to the word (see brk.fs).  An overlay that loads brk.fs, which stays while it is used (1.3 KB, until  -brk ); from then on  break-at  is brk.fs's. Needs neo-min.fs.
+From break-at.fs: an overlay, it loads brk.fs.
+
+unbreak  ( -- )
+brk.fs - stops a program in a word: it shows the stack there and waits for a key.  break-at.fs (an overlay) loads it the first time  break-at is typed; it stays (1.3 KB) until  -brk  or the program's marker. A marker that takes it out leaves a stop in an older word behind, and that word would then call memory that is gone: unbreak first.
+    break-at walls      the next time walls runs, the program stops:
+        Stop in walls  <2> 152 112
+        C go on  U go on, no more stops  B backtrace  Q quit
+    unbreak             walls as it was (U does that too)
+One word at a time.  The stop is where the word starts, with the stack it is given; when its first bytes are not a whole number of simple instructions it is at its first call instead (the instructions before that have run).  A word that has neither before a branch can not be stopped in.  Short words that Tali copies into others (inlining, up to nc-limit bytes) stop only where they are called, not where copied. Q quits the program as an error does, so  bt  shows how it got there. Needs neo-min.fs.
+From brk.fs: loaded by break-at.
+
+-brk  ( -- )
+brk.fs - stops a program in a word: it shows the stack there and waits for a key.  break-at.fs (an overlay) loads it the first time  break-at is typed; it stays (1.3 KB) until  -brk  or the program's marker. A marker that takes it out leaves a stop in an older word behind, and that word would then call memory that is gone: unbreak first.
+    break-at walls      the next time walls runs, the program stops:
+        Stop in walls  <2> 152 112
+        C go on  U go on, no more stops  B backtrace  Q quit
+    unbreak             walls as it was (U does that too)
+One word at a time.  The stop is where the word starts, with the stack it is given; when its first bytes are not a whole number of simple instructions it is at its first call instead (the instructions before that have run).  A word that has neither before a branch can not be stopped in.  Short words that Tali copies into others (inlining, up to nc-limit bytes) stop only where they are called, not where copied. Q quits the program as an error does, so  bt  shows how it got there. Needs neo-min.fs.
+From brk.fs: loaded by break-at.
+
+timeit  ( i*x "name" -- j*x )
+timeit.fs - how long a word takes, in 65C02 cycles (what the firmware counts, API 1/13: the time the 65C02 is held while the firmware works is not in them) and in microseconds (all of it).  An overlay.
+    timeit walls        cycles 1234 microseconds 197
+    100 profile frame   100 runs: cycles 123400 microseconds 19700 ;
+                        a run: cycles 1234 microseconds 197
+What the word takes from the stack and leaves is up to it; for profile it must leave the stack as it was.  The cost of reading the time is taken off; a run of profile has about 130 cycles of its own loop in it. Needs neo-min.fs.
+From timeit.fs: an overlay, it comes in when used.
+
+profile  ( n "name" -- )
+timeit.fs - how long a word takes, in 65C02 cycles (what the firmware counts, API 1/13: the time the 65C02 is held while the firmware works is not in them) and in microseconds (all of it).  An overlay.
+    timeit walls        cycles 1234 microseconds 197
+    100 profile frame   100 runs: cycles 123400 microseconds 19700 ;
+                        a run: cycles 1234 microseconds 197
+What the word takes from the stack and leaves is up to it; for profile it must leave the stack as it was.  The cost of reading the time is taken off; a run of profile has about 130 cycles of its own loop in it. Needs neo-min.fs.
+From timeit.fs: an overlay, it comes in when used.
 

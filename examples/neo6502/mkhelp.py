@@ -45,6 +45,7 @@ TOPICS = [
     (10, 'fetch', 'fetch.fs', ['fetch', 'files', 'get', 'get-as', 'server:', 'server?'],
      'an overlay, it comes in when used'),
     (11, 'edit', 'edit.fs', ['edit'], 'an overlay, it comes in when used'),
+    (11, 'edit', 'pixels.fs', ['pixels'], 'an overlay, the editor\'s Esc P'),
     (12, 'see', 'see.fs', ['see'], 'an overlay, it comes in when used'),
     (13, 'opt', 'opt.fs', ['opt:'], 'an overlay, it comes in when used'),
     (14, 'image', 'save-image.fs', ['save-image'], 'an overlay, it comes in when used'),
@@ -59,6 +60,10 @@ TOPICS = [
     (22, 'app-basic', 'app-basic.fs', ['app-basic'], 'an overlay, it comes in when used'),
     (23, 'update', 'update.fs', ['update'], 'an overlay, it comes in when used'),
     (24, 'locate', 'locate.fs', ['locate', 'where'], 'an overlay, it comes in when used'),
+    (25, 'debug', 'bt.fs', ['bt'], 'an overlay, it comes in when used'),
+    (25, 'debug', 'break-at.fs', ['break-at'], 'an overlay, it loads brk.fs'),
+    (25, 'debug', 'brk.fs', ['unbreak', '-brk'], 'loaded by break-at'),
+    (25, 'debug', 'timeit.fs', ['timeit', 'profile'], 'an overlay, it comes in when used'),
 ]
 NAMELEN = 18
 MAXTEXT = 14            # comment lines taken for a word
