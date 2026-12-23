@@ -972,7 +972,7 @@ and `save-app.fs` themselves, are refused with "It is too large"), and
 the editor itself
 takes 2.4 KB while it is on, with a firmware that has the store (see
 "How the editor uses the memory" below; with the shooter of `stars.fs`
-and WiFi loaded, 9.4 KB stay free beside it), and 21 KB with an older
+and WiFi loaded, 9.2 KB stay free beside it on the board), and 21 KB with an older
 one (there the shooter and the editor with WiFi do not fit at once, and
 `edit` says so). A program that takes the screen takes the video RAM, and the text with it. So the file is saved
 by itself, if it has changed, before anything is run from it (a line, a
@@ -991,7 +991,8 @@ functions 7 to 10: the part of the Neo's memory that only those
 functions reach), the first `edit` after the start copies `ide.img`
 into the store, and from then on the image is in Forth's memory only
 while the editor's own code runs: KEY and EMIT go to the overlay, which swaps the
-17 KB below itself with the store's copy (one firmware call), lets the
+17 KB below itself with the store's copy (one firmware call, 0.33 ms
+on the board), lets the
 editor work until it has a line for Forth, and swaps them back. So the
 memory below is yours while Forth runs a line, and words, variables and
 a frame handler of yours can be there. The overlay's start words (1.5
