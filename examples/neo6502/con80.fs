@@ -78,9 +78,10 @@ previous
 : con80 ( -- )   false lores? !  c-on ;
 : con53 ( -- )   c-regs c@ if 0 c-regs c!  0 c-set drop  page then ;
 : page ( -- )   c-regs c@ if con80 else page then ;
-: cursor! ( x y -- )   c-regs c@ if c-at else cursor! then ;
+: c80? ( -- f )   c-regs c@ 0<>  lores? @ 0= and ;   \ it has the text
+: cursor! ( x y -- )   c80? if c-at else cursor! then ;
 : at-xy ( x y -- )   cursor! ;
-: screen-size ( -- w h )   c-regs c@ if 80 60 else screen-size then ;
+: screen-size ( -- w h )   c80? if 80 60 else screen-size then ;
 
 ' c-emit-a output !
 : -con80 ( -- )   con53  c-out0 output !  -con80 ;
