@@ -1517,7 +1517,14 @@ before a commit, so that the newest checksums are those of the commit.
   file: `fload a.fs  fload b.fs` there loaded only `a.fs`, and said
   nothing. `[if].fs`, which reads lines of the file itself, keeps their
   start in the same place (4 bytes, low first, at FLOAD's buffer + 260 +
-  4 * the file's channel).
+  4 * the file's channel). It looks first whether the kernel keeps them:
+  on an older kernel it says so when it is made ("a kernel older than 23
+  December 2026") and leaves those bytes alone.
+- Known limit, not fixed: the block words of the full kernel read a block
+  on file channel 2, which is also the channel of a file that `fload`
+  loads 2 deep (and closes channel 2 afterwards). A block read (`block`,
+  `list`, `load`) from such a file can end that file early or read the
+  block as blank.
 - `remote.fs` defines every marker that is older than itself again, so
   that it switches the remote console off before the words go: `-game`
   typed with WiFi loaded after the game words takes WiFi and the remote
