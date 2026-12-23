@@ -1,47 +1,13 @@
-\ edit.fs - a small IDE for Tali Forth 2 on the Neo6502: a full screen
-\ editor for a source file, 80 columns, with the Forth console under it.
-\ What you write can be run at once, a line or a block at a time.
-\   edit stars.fs          edit   goes back to the last file and line
-\ It is an overlay (see neo-min.fs): made once with  need edit , it comes
-\ into the top of the memory when  edit  is typed (16 KB, with syntax.fs;
-\ the picture editor pixels.fs is an overlay of its own) and leaves it
-\ when the editor is left, so Esc R runs a program with all the memory.
-\ While it is on, no other overlay comes in.
-\ Typing: arrows, Home, End, Page Up/Down, Backspace, Delete, Enter (keeps
-\ the indent), Tab, Ctrl+K takes lines out, Ctrl+U puts them back before
-\ the line, Ctrl+E runs the line.  Esc: the commands (the last row says
-\ so) until  i  or an arrow key goes back to typing.  As in vi, with a
-\ count before them if wanted (3dd 5yy 12G 4x):
-\   dd yy  take out, copy lines   p  put them after the line   x  a char
-\   u  undo the last line change, dd or p   /text  find   n  find next
-\   G  go to a line (asks; Enter: the end)   :12  go to line 12
-\   :w save  :q leave  :q! leave unsaved  :wq :x or X  save and leave
-\   :e name  another file (asks to save)   :ls or :e  the .fs files
-\   :s/old/new/  in the line   :%s/old/new/  in the whole file
-\ And the editor's own (lower case too, where vi has no such key):
-\   R save, leave and run it   E run the line   B run the block (the
-\     lines up to empty ones)   C the console: Forth there, Esc is back
-\   S save  Q leave  F find  N next  W where the file first has the word
-\   P paint the picture   H help for the word   ? these keys
-\   L where the word under the cursor is defined (locate.fs; 1-9 opens it)
-\   T the backtrace of the last error: the words it came through (bt.fs)
-\   A run it, save it as an app and start that (asks first; the app
-\     starts with the last line's first word, as  play  in new files)
-\ After R  edit  is back at the line, or at the line that failed; the
-\ last error is in the status line.
-
-\ What is run is typed into the console for you, so it does what typing
-\ it would do.  A program that takes the screen (a game) can be started
-\ from the console: it gets the keys it asks for, and the editor is back
-\ when it ends.  When a line fails the rest of a block is not run and the
-\ cursor is put on that line.  The row between text and console shows
-\ the numbers on the stack.
+\ ide.fs - the editor of edit.fs (which has its keys and what it does):
+\ compiled by edit.fs into the image ide.img, below edit.fs's own words,
+\ and not loaded in any other way.  The image is in Forth's memory only
+\ while the editor's own code runs (see edit.fs).
 \ The text is not in Forth's memory: it is in the video RAM, after the
-\ screen (29696 bytes at most: tmax), so a large file can be edited while its
-\ program stays loaded.  A program that takes the screen takes the text
-\ with it: so the file is saved by itself before anything is run from it
-\ (a line, a block, the console, the picture editor), if it has changed,
-\ and is read again when the screen comes back.
+\ screen (29696 bytes at most: tmax), so a large file can be edited while
+\ its program stays loaded.  A program that takes the screen takes the
+\ text with it: so the file is saved by itself before anything is run
+\ from it (a line, a block, the console, the picture editor), if it has
+\ changed, and is read again when the screen comes back.
 
 decimal
 variable edit-nc   nc-limit @ edit-nc !   0 nc-limit !   \ small code
@@ -69,13 +35,8 @@ variable prevk   variable kpre           \ the key before
 \ ---- The keyboard and the screen as Forth has them when the editor
 \ starts, before it puts itself in their place (see the end): Tali's own,
 \ or those of the remote console -------------------------------------------
-variable out0   variable in0
-assembler-wordlist >order
-here  out0 jmp.i  constant >out0
-here  in0 jmp.i  constant >in0
-: emit0 ( c -- )   [ 0 lda.zx  inx inx  >out0 jsr ] ;
-: key ( -- c )   [ >in0 jsr  dex dex  0 sta.zx  1 stz.zx ] ;
-previous
+: emit0 ( c -- )   e-emit0 ;          \ (edit.fs keeps them)
+: key ( -- c )   e-key0 ;
 
 fload etext.fs                           \ the text: in the video RAM
 
@@ -94,8 +55,9 @@ fload etext.fs                           \ the text: in the video RAM
 \ ---- The screen: mode 8.  The characters are at 0 of the video RAM, the
 \ colours at $1400; a row is made here and sent there.  The cursor is the
 \ mode's object 0: the cell it is on, shown in other colours ---------------
-create regs 96 allot                     \ the mode's registers
-create cobj 16 allot                     \ the object
+e-regs constant regs                     \ the mode's registers, and the
+e-cobj constant cobj                     \ object: in edit.fs, as the
+                                         \ firmware reads them all the time
 create line 80 allot   variable line-n   \ a row being made
 variable prow   variable pcol            \ where the console writes
 : flip ( -- )   1 regs 1+ c! ;            \ the mode takes what has changed
@@ -141,7 +103,7 @@ create stk 3 cells allot   variable sdepth       \ the stack, as it was
   fresh  work$ +s  dirty @ if s"  *" +s then
   s"    line " +s  line# @ 1+ +n  s" col " +s  ccol 1+ +n
   err# @ if s"   " +s  err err# @ +s  rows row! exit then
-  s"   " +s  tend @ 1- +n  s" bytes, " +s  room +n
+  s"   " +s  tend @ 1- +n  s" bytes, " +s  e-room +n
   s" free" +s  +stack  rows row! ;
 : place ( -- )
   ccol left @ -  crow  2dup 80 * + cobj 4 + !  8 * cobj 2 + !  8 * cobj !
@@ -286,8 +248,8 @@ variable cnt
   dirty @ if s" Save the changes first? (Y saves, N drops them)" say
     key $DF and  dup [char] Y = if drop save 0= if 2drop exit then
     else [char] N <> if 2drop exit then then then
-  2dup too-big? if 2drop s" Too large for the editor (29694 bytes at most)" say
-    key drop exit then
+  2dup too-big? if 2drop fresh s" Too large for the editor: bytes at most " +s
+    tmax 2 - +n  rows row!  key drop exit then
   work!  text-load drop  to-top  0 err# !  0 utype ! ;
 variable rn   variable rend               \ :s/old/new/ - how many, where to
 : slash ( c-addr u -- n )                \ where the first / is, or u
@@ -469,10 +431,6 @@ create plast 64 allot   variable plast#  \ and the one before
   pcol @ prow @  2dup 80 * + cobj 4 + !  8 * cobj 2 + !  8 * cobj !  flip ;
 
 variable kdepth   variable sbase   variable cal    \ the stack under a key
-variable rbase                           \ the return stack there
-assembler-wordlist >order
-: rsp ( -- n )   [ dex dex  $B0 stx.z  tsx txa  $B0 ldx.z  0 sta.zx  1 stz.zx ] ;
-previous
 : snap ( -- )
   depth kdepth @ - dup sdepth !
   3 min 0 max 0 ?do i kdepth @ + pick stk i cells + ! loop ;   \ (under Forth's own)
@@ -493,9 +451,9 @@ previous
 variable ran                             \ a line was given to Forth
 : lost? ( -- f )                         \ the screen: its frames stand still
   regs 5 + c@  20 ms  regs 5 + c@ = ;    \ when a program took another mode
-: gone ( -- )   in0 @ input !  0 stay !  -tools ;       \ its memory is free
+: gone ( -- )   true e-off ! ;      \ edit.fs ends it: its memory is free
 : leave-ide ( -- )
-  line# @ work-line !  out0 @ output !  screen-off ;
+  line# @ work-line !  e-out0 @ output !  screen-off ;
 : run-file ( -- )                        \ run, typed for you: its last
   leave-ide                              \ letter is the last thing done here
   cmd dup cmd# @ + run-lines  true fram !  3 mode !  0 leaving ! ;
@@ -503,9 +461,10 @@ variable ran                             \ a line was given to Forth
   screen-on  reload dup if 2 redo ! screen exit then    \ with it the text
   leave-ide  gone  0 fp !  0 fe !
   ." The text of " work$ type ."  could not be read again" cr ;
-: ide-key ( -- c )
-  cal @ if  rsp rbase !  depth sbase @ - kdepth !  0 cal ! then
-  rsp rbase @ <> if key exit then        \ a program asks, not the command line
+variable infeed                          \ the key is in a line being run
+: ide-key ( -- c )                       \ (edit.fs knows when a program asks)
+  0 infeed !
+  cal @ if  depth sbase @ - kdepth !  0 cal ! then
   begin
     ran @ if  0 ran !
       mode @ 3 <> if lost? if back-on 0= if 13 exit then then then  then
@@ -513,7 +472,7 @@ variable ran                             \ a line was given to Forth
     fp @ fe @ u< if
       fp @ fram @ if c@ else tc@ then  1 fp +!
       dup 10 = if drop 13  true fstart !  true ran !
-        mode @ 3 = if gone then  then  exit
+        mode @ 3 = if gone then  else true infeed ! then  exit
     then
     fed @ if fed-done then
     mode @ 2 = if
@@ -523,25 +482,11 @@ variable ran                             \ a line was given to Forth
     leaving @ 1 = if leave-ide  gone  13 exit then
     leaving @ 2 = if run-file then
   again ;
-\ EMIT and KEY call their vectors with the character in A, and want A
-\ (EMIT), Y and Tali's temporary cells ($21 to $28) kept.
-assembler-wordlist >order
-: emit-a
-  [ dex dex  0 sta.zx  1 stz.zx  pha phy
-    $21 lda.z pha  $22 lda.z pha  $23 lda.z pha  $24 lda.z pha
-    $25 lda.z pha  $26 lda.z pha  $27 lda.z pha  $28 lda.z pha ]
-  pane-emit
-  [ pla $28 sta.z  pla $27 sta.z  pla $26 sta.z  pla $25 sta.z
-    pla $24 sta.z  pla $23 sta.z  pla $22 sta.z  pla $21 sta.z  ply pla ] ;
-: key-a
-  [ phy
-    $21 lda.z pha  $22 lda.z pha  $23 lda.z pha  $24 lda.z pha
-    $25 lda.z pha  $26 lda.z pha  $27 lda.z pha  $28 lda.z pha ]
-  ide-key
-  [ pla $28 sta.z  pla $27 sta.z  pla $26 sta.z  pla $25 sta.z
-    pla $24 sta.z  pla $23 sta.z  pla $22 sta.z  pla $21 sta.z
-    0 lda.zx  inx inx  ply ] ;
-previous
+: ide-keys ( -- )                       \ the keys for Forth: one, or the
+  0 e-k# !  0 e-kp !                     \ rest of the line that is run, into
+  begin  ide-key  e-kb e-k# @ + c!  1 e-k# +!        \ edit.fs's buffer
+    infeed @  e-k# @ e-kmax u< and  e-off @ 0= and  0=
+  until ;
 
 ' fload 7 + @  ' fload 6 + c@ $9C = and constant fdepth   \ FLOAD's files
 : at-error ( -- )                        \ a run that ended with an error:
@@ -552,24 +497,28 @@ previous
   fdepth c@ 1 > if s" Stopped here: an error in a file this line loads"
   else s" Stopped here: an error in this line" then  dup err# !  err swap move
   fdepth c@ 1+ 1 do i file-close drop loop  0 fdepth c! ;
-forth-wordlist set-current
-: edit ( "name" -- )                     \ without a name: the last file
-  parse-name dup if
+: e-tmax ( -- )                         \ the firmware says where the mode's
+  e-mode @ 2 <> if exit then             \ tables start
+  3 st-range if 2drop 2drop exit then  2swap 2drop
+  if drop exit then  t0 - dup 0> if to tmax else drop then ;
+: ide-start ( c-addr u -- f )            \ edit: true, if it is on
+  dup if
     work!  0 work-line !
   else 2drop then
-  work$ nip 0= if ." edit name.fs" exit then
-  work$ too-big? if ." It is too large: " tmax 2 - . ." bytes at most" cr exit then
-  screen-on  s" Reading" say
+  work$ nip 0= if ." edit name.fs" cr false exit then
+  screen-on  e-tmax
+  work$ too-big? if screen-off ." It is too large: " tmax 2 - . ." bytes at most" cr
+    false exit then
+  s" Reading" say
   text-load ?dup if
     screen-off  1 = if ." It is too large: " tmax 2 - . ." bytes at most"
-    else ." It can not be read" then exit then
+    else ." It can not be read" then cr false exit then
   to-top  work-line @ line> cur!  0 err# !  at-error
   0 leaving !  0 mode !  0 fed !  0 fp !  0 fe !  0 last2 !
-  0 ran !  0 fstart !  0 fram !  depth sbase !  true cal !
-  output @ out0 !  input @ in0 !
-  ['] emit-a output !  ['] key-a input !
-  tool0 @ stay ! ;                       \ an overlay: it stays while it is on
+  0 ran !  0 fstart !  0 fram !  depth sbase !  true cal !  true ;
+forth-wordlist set-current
+create ide-tab   ' ide-start ,  ' ide-keys ,  ' pane-emit ,   \ for edit.fs
 previous
 
-edit-nc @ nc-limit !
 fload syntax.fs
+edit-nc @ nc-limit !

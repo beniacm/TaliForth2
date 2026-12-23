@@ -1,4 +1,4 @@
-\ syntax.fs - colours for Forth in the editor of edit.fs.
+\ syntax.fs - colours for Forth in the editor (ide.fs, see edit.fs).
 \ Comments after \ are lavender, those in ( ) dark green, text after s" ."
 \ and the like yellow, numbers orange, if else then begin do loop and
 \ the like blue,  : ; variable constant create  and the like red and the
@@ -6,7 +6,7 @@
 \ first column on the screen: a comment in brackets that goes over
 \ several lines is coloured in its first line only, and so is one that
 \ starts left of the screen when the text is moved sideways.
-\ Takes 1 KB; edit.fs loads it.
+\ Takes 1 KB; idemake.fs compiles it into ide.img.
 
 decimal
 variable syn-nc   nc-limit @ syn-nc !   0 nc-limit !
