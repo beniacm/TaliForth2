@@ -105,15 +105,24 @@ variable beat                   \ when something was last sent
 : rem-key ( -- c )
   begin  inkey ?dup 0= while  rem-on @ if idle-flush heart then  repeat ;
 \ Forth calls these two with the character in A, and wants A (for EMIT),
-\ Y and its temporary cells ($21 to $28) kept.
+\ Y and its temporary cells ($21 to $28) kept.  emit-a is rem-emit in
+\ assembler, after the screen's EMIT.  A forward branch is  0 bxx here
+\ and, where it goes to,  here over - swap 1- c!  (while it is compiled).
 assembler-wordlist >order
 : emit-a
-  [ out0 jsr  dex dex  0 sta.zx  1 stz.zx  pha phy
-    $21 lda.z pha  $22 lda.z pha  $23 lda.z pha  $24 lda.z pha
-    $25 lda.z pha  $26 lda.z pha  $27 lda.z pha  $28 lda.z pha ]
-  rem-emit
-  [ pla $28 sta.z  pla $27 sta.z  pla $26 sta.z  pla $25 sta.z
-    pla $24 sta.z  pla $23 sta.z  pla $22 sta.z  pla $21 sta.z  ply pla ] ;
+  [ out0 jsr  pha phy  tay                     \ the character in Y
+    rem-on lda  rem-on 1+ ora  0 beq here      \ off: nothing
+    o# 1+ lda  o-size 8 rshift cmp.#  0 bcc here  0 bne here
+    o# lda  o-size $FF and cmp.#  0 bcs here   \ the buffer is full
+    rot  here over - swap 1- c!
+    $21 lda.z pha  $22 lda.z pha
+    o# lda  clc  obuf $FF and adc.#  $21 sta.z
+    o# 1+ lda  obuf 8 rshift adc.#  $22 sta.z
+    tya  $21 sta.zi                            \ obuf + o#
+    pla $22 sta.z  pla $21 sta.z
+    o# inc  3 bne  o# 1+ inc
+    here over - swap 1- c!  here over - swap 1- c!  here over - swap 1- c!
+    ply pla ] ;
 : key-a
   [ phy
     $21 lda.z pha  $22 lda.z pha  $23 lda.z pha  $24 lda.z pha

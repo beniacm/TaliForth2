@@ -28,9 +28,10 @@ with both kernels, the files for the stick and the firmware: see
 |---|---|---|
 | lean kernel | 19231 bytes; 42496 bytes free at the start | emulator |
 | full kernel | 23038 bytes; 37632 bytes free at the start | emulator |
-| free after the game start-up (`autoexec-dev.fs`), with WiFi and the remote console | 20565 bytes with the faster 80-column console (20746 before it); the backspace fix takes 173 bytes more (emulator) | board |
-| the same without WiFi | 29069 bytes | emulator |
-| the 80-column console (`con80.fs`): a character, a line scrolled; 100 lines listed | 267 cycles (was 6633), 10364 cycles; 338 ms (was 4791) | emulator |
+| free after the game start-up (`autoexec-dev.fs`), with WiFi and the remote console | 20565 bytes with the faster 80-column console (20746 before it); the backspace fix and the assembler scroll take 173 and 135 bytes more, the remote's wrapper about 8 (emulator) | board |
+| the same without WiFi | 28934 bytes | emulator |
+| the 80-column console (`con80.fs`): a character; a new line at the bottom, with the scroll; 100 lines listed; `words` | 275 cycles (6633 before 403fabc); 1853 cycles (was 12889); 216 ms (4791 before 403fabc, 338 before the assembler scroll); 173 ms (3998, 246) | emulator |
+| the same with the remote's output wrapper (`remote.fs`): a character; 100 lines listed | 383 cycles (was 812); 258 ms (was 575) | emulator |
 | the same with the remote console on: 400 characters; `words` | 0.09 s (was 0.44 s); 0.74 s | board |
 | `:` words, the kernel before the folding and the lean kernel now, 100 × 1000 passes (`examples/neo6502/phbench.fs`): `x @ 5 + y !  1 x +!` | 4.51 s, 1.63 s | board |
 | the same for an actor's move (three variables moved and tested) | 11.88 s, 6.47 s | board |

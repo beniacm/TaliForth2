@@ -2,8 +2,9 @@
 \ The HDMI picture has 640x480 points; the Neo's own console uses them
 \ in pairs.  This one is screen mode 8 of the beniacm firmware: 8x8
 \ characters at the full resolution, kept in the video RAM, so it takes
-\ none of the 6502's memory but the 1.2 KB of these words.  A printable
-\ character takes about 270 cycles (40 us), a line scrolled 10000.
+\ none of the 6502's memory but the 1.4 KB of these words.  A printable
+\ character takes about 280 cycles (45 us), a new line at the bottom with
+\ the scroll 1850.
 \   fload neo-min.fs  fload con80.fs  con80
 \ in autoexec.fs, before wifi.fs and remote.fs (they pass on what Forth
 \ writes to the screen that was there when they were loaded).
@@ -52,11 +53,42 @@ previous
 : c-on ( -- )                            \ an empty screen in the mode
   bl 0 60 c-rows  c-ink @ $1400 60 c-rows
   8 c-regs c!  c-regs c-set drop  0 0 c-at  c-cont 60 erase ;
-: c-nl ( f -- )                          \ to the next row; f: by a wrap
-  c-y @ 59 < if 0 c-y @ 1+ c-at else
-    80 $80 0 $80 4720 blit drop  bl 4720 1 c-rows  0 59 c-at
-    c-cont 1+ c-cont 59 move  then
-  c-cont c-y @ + c! ;
+\ The newline in assembler.  c-up: the text one row up, the bottom row
+\ empty, and the row marks with it.  c-nl-a: the cursor to the start of
+\ the next row, which gets the mark in A (1: a long line wrapped into it).
+\ A forward branch is  0 bxx here  and, where it goes to,
+\ here over - swap 1- c!  (while it is compiled: no words for it).
+assembler-wordlist >order
+: c-up ( -- )
+  [ -->  $FF00 lda  <b bne
+    $80 lda.#  $FF04 sta  $FF07 sta              \ from the screen to it
+    80 lda.#  $FF05 sta  $FF06 stz  $FF08 stz  $FF09 stz
+    4720 $FF and lda.#  $FF0A sta  4720 8 rshift lda.#  $FF0B sta
+    2 lda.#  $FF01 sta  12 lda.#  $FF00 sta      \ rows 1-59 to 0-58
+    80 ldy.#  bl lda.#  -->  c-row 1- sta.y  dey  <b bne    \ c-row empty
+    -->  $FF00 lda  <b bne
+    $FF04 stz  c-row $FF and lda.#  $FF05 sta  c-row 8 rshift lda.#  $FF06 sta
+    $80 lda.#  $FF07 sta
+    4720 $FF and lda.#  $FF08 sta  4720 8 rshift lda.#  $FF09 sta
+    80 lda.#  $FF0A sta  $FF0B stz
+    2 lda.#  $FF01 sta  12 lda.#  $FF00 sta      \ and to row 59
+    0 ldy.#  -->  c-cont 1+ lda.y  c-cont sta.y  iny  59 cpy.#  <b bne
+    -->  $FF00 lda  <b bne ] ;
+: c-nl-a
+  [ phy pha
+    c-y lda  59 cmp.#  0 bcc here
+    ' c-up jsr  0 bra here
+    swap  here over - swap 1- c!                 \ not the bottom row:
+    c-y inc  c-o lda  clc  80 adc.#  c-o sta  c-o 1+ lda  0 adc.#  c-o 1+ sta
+    c-obj 2 + lda  clc  8 adc.#  c-obj 2 + sta
+    c-obj 3 + lda  0 adc.#  c-obj 3 + sta
+    here over - swap 1- c!
+    c-x stz  c-obj stz  c-obj 1+ stz             \ column 0
+    c-o lda  c-obj 4 + sta  c-o 1+ lda  c-obj 5 + sta
+    c-y ldy  pla  c-cont sta.y                   \ the row's mark
+    1 lda.#  c-regs 1+ sta  ply ] ;
+: c-nl ( f -- )   [ 0 lda.zx  inx inx  ' c-nl-a jsr ] ;  \ f: by a wrap
+previous
 : c-emit ( c -- )
   away @ if                              \ a game had the screen: back
     false away !  palette-reset  c-regs c@ if c-on else 0 c-set drop then
@@ -81,18 +113,20 @@ assembler-wordlist >order
   c-emit
   [ pla $28 sta.z  pla $27 sta.z  pla $26 sta.z  pla $25 sta.z
     pla $24 sta.z  pla $23 sta.z  pla $22 sta.z  pla $21 sta.z  ply pla ] ;
-\ The most common case in assembler: a printable character that is not the
-\ last of its row, with the console on.  It goes to the screen with one
-\ blit, and the cursor moves on by one place; everything else goes to
-\ c-emit-s above.  (A branch of 4 jumps over  pla  and the jump.)
+\ The common cases in assembler, with the console on: a printable
+\ character goes to the screen with one blit and the cursor moves on by
+\ one place (in the last column to the next row); CR and LF go to the next
+\ row.  Everything else goes to c-emit-s above.  (A branch of 4 jumps over
+\ pla  and the jump, one of 7 over the call of c-nl-a.)
 : c-emit-a
-  [ pha  bl cmp.#  4 bcs  pla ' c-emit-s jmp        \ a control character
-    127 cmp.#  4 bcc  pla ' c-emit-s jmp            \ 127 and up
-    c-x lda  79 cmp.#  4 bcc  pla ' c-emit-s jmp    \ the end of the row
-    away lda  away 1+ ora  4 beq  pla ' c-emit-s jmp
+  [ pha  away lda  away 1+ ora  4 beq  pla ' c-emit-s jmp
     lores? lda  lores? 1+ ora  4 beq  pla ' c-emit-s jmp
     c-regs lda  4 bne  pla ' c-emit-s jmp           \ the mode is off
-    pla pha  c-row sta
+    pla pha  13 cmp.#  4 beq  10 cmp.#  7 bne       \ CR or LF:
+    0 lda.#  ' c-nl-a jsr  pla rts                  \ the next row
+    bl cmp.#  4 bcs  pla ' c-emit-s jmp             \ a control character
+    127 cmp.#  4 bcc  pla ' c-emit-s jmp            \ 127 and up
+    c-row sta
     -->  $FF00 lda  <b bne                     \ the API is free
     $FF04 stz  c-row $FF and lda.#  $FF05 sta  c-row 8 rshift lda.#  $FF06 sta
     $80 lda.#  $FF07 sta
@@ -100,6 +134,8 @@ assembler-wordlist >order
     1 lda.#  $FF0A sta  $FF0B stz
     2 lda.#  $FF01 sta  12 lda.#  $FF00 sta    \ blit 1 byte to the screen
     -->  $FF00 lda  <b bne
+    c-x lda  79 cmp.#  7 bne                        \ the last column:
+    1 lda.#  ' c-nl-a jsr  pla rts                  \ to the next row
     c-x inc                                    \ the cursor one on
     c-obj 4 + inc  3 bne  c-obj 5 + inc
     c-obj lda  clc  8 adc.#  c-obj sta  c-obj 1+ lda  0 adc.#  c-obj 1+ sta
