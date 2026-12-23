@@ -12,6 +12,7 @@
 decimal
 create [w] 8 allot
 3 8 api: [rd] ( addr u ch -- u' ior )   0 b, 3 w, 1 w, ;in 3 w, ior, ;api
+3 7 api: [tl] ( ch -- d ior )   0 b, ;in 1 d, ior, ;api
 source drop constant [fb]      \ FLOAD's line buffer (this file is FLOADed)
 : [lc] ( c-addr u -- c-addr' u )         \ in lower case, at most 7
   7 min  tuck 0 ?do  dup i + c@  dup [char] A [char] Z 1+ within
@@ -20,6 +21,8 @@ source drop constant [fb]      \ FLOAD's line buffer (this file is FLOADed)
 : [line] ( -- f )              \ the next line of the source: REFILL, or
   source-id 0= if refill exit then            \ in FLOAD the file's next
   source drop [fb] <>  [fb] 263 + c@ 0=  or if false exit then   \ line
+  \ where the line starts, kept where FLOAD keeps it (for an fload in it)
+  [fb] 263 + c@  dup [tl] drop  rot 4 * [fb] 260 + +  tuck 2 + ! !
   0 begin  dup 255 < while
     dup [fb] + 1 [fb] 263 + c@ [rd]  swap 0= or      \ the end of the file
     if  dup if [set] else drop false then exit then

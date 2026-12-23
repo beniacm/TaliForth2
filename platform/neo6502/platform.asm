@@ -151,6 +151,7 @@ neo_ansi_row = fload_buf + $104    ; the first number (row)
 neo_ansi_x   = fload_buf + $105    ; a digit
 fload_quiet  = fload_buf + $106    ; non-zero: no "can't open" (autoexec.fs)
 fload_depth  = fload_buf + $107    ; files being loaded = channel of the last
+fload_pos    = fload_buf + $108    ; 6 x 4 bytes: where each file's line starts
 neo_strbuf   = fload_buf + $200
 .cerror neo_strbuf + $ff >= neo_kernel, "buffers overlap the Neo6502 kernel"
 

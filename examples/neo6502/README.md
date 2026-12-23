@@ -127,7 +127,7 @@ console) and wraps around at the edges.
    It prints `Life loaded: type  life  or  life-asm`.
 
    `fload` is a native word in `taliforth-neo6502.neo` built from this
-   repository (see `platform/neo6502/platform_words.asm`, about 210 bytes).
+   repository (see `platform/neo6502/platform_words.asm`, about 330 bytes).
    `life.fs` needs this build, because it also uses the built-in API
    words (see below). For your own files on another Tali build without
    `fload`, you can type in the loader from `fload.fs`. The comment lines
@@ -1510,6 +1510,14 @@ before a commit, so that the newest checksums are those of the commit.
 
 - `fload` can be nested 6 files deep (kernels before 19 December 2026:
   3), which the start-up file needs while it makes the editor's overlay.
+  All the files share one line buffer: `fload` keeps where each file's
+  line starts (File Tell) and, when a file it loaded from a line is done,
+  reads that line again (File Seek), so the rest of the line still runs.
+  Kernels before 23 December 2026 skipped the rest of such a line in a
+  file: `fload a.fs  fload b.fs` there loaded only `a.fs`, and said
+  nothing. `[if].fs`, which reads lines of the file itself, keeps their
+  start in the same place (4 bytes, low first, at FLOAD's buffer + 260 +
+  4 * the file's channel).
 - `remote.fs` defines every marker that is older than itself again, so
   that it switches the remote console off before the words go: `-game`
   typed with WiFi loaded after the game words takes WiFi and the remote
@@ -1544,9 +1552,9 @@ before a commit, so that the newest checksums are those of the commit.
   API and passes each line to `EVALUATE`, so `\` comments and both LF and
   CR/LF line endings work; lines are cut at 255 characters. It can load
   any Forth source file, not only this one. If a line has an error,
-  loading stops at that line. A file can `fload` other files, up to 3
-  files deep (`autoexec.fs` loading `wifi.fs`, for example); the rest of
-  the line after such an `fload` is skipped.
+  loading stops at that line. A file can `fload` other files, up to 6
+  files deep (`autoexec.fs` loading `wifi.fs`, for example), and a line
+  can hold several: `fload a.fs  fload b.fs` loads both, in a file too.
 - Cells are drawn with user-definable character 192 (a rounded block).
   If you prefer plain characters, type `char O to live-char` before
   `life`.
