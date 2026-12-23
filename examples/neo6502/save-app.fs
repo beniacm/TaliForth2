@@ -81,7 +81,8 @@ variable %anc   nc-limit @ %anc !   0 nc-limit !
 %uf1 3 + c@ %sx %uf1 4 + + constant %uferr
 %uferr $A9 %c?   %uferr 2 + $48 %c?
 %uferr 2 + constant %error                \ prints an error, aborts
-' abort constant %abort   ' quit %abort 2 + <> %chk
+' abort constant %abort   ' quit constant %quit   \ (abort may keep a
+%quit 2 - $A2 %c?                         \ backtrace first: LDX #dsp0 QUIT)
 ' %s9 7 + @ constant %aq                  \ abort" at run time
 %aq $B5 %c?
 ' %s6 1+ @ 1+ c@ constant %lctl           \ LOOPCTRL (do_runtime: LDY loopctrl)
@@ -611,6 +612,7 @@ create %roots 16 allot   variable %rn
   0 %cn !  0 %on !  0 %rn !  false %list !  true %art !  false %hdmi !  0 %ending !
   0 %errs !  0 %warns !
   %abort %error 1 %cut   0 %abort 3 %cut   0 %abort 2 + 3 %cut   0 %aq 2 %cut
+  %quit %abort 2 + <> if  %abort 2 + %quit 4 %cut  then  \ QUIT: the restart
   4 0 do  0 %uf1 i 5 * + 0 %cut  loop
   begin parse-name ?dup while %opt repeat drop
   %setup
