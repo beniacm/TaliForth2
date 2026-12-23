@@ -2647,8 +2647,8 @@ print-line  ( -- )
 (no comment in wifi.fs)
 From wifi.fs: fload wifi.fs (in the start-up file).
 
-quiet  ( -- )
-(no comment in wifi.fs)
+wf-quiet  ( -- )
+ignore other lines
 From wifi.fs: fload wifi.fs (in the start-up file).
 
 'show
@@ -3003,23 +3003,13 @@ From fetch.fs: an overlay, it comes in when used.
 edit  ( "name" -- )
 edit.fs - a small IDE for Tali Forth 2 on the Neo6502: a full screen editor for a source file, 80 columns, with the Forth console under it. What you write can be run at once, a line or a block at a time.
   edit stars.fs          edit   goes back to the last file and line
-It is an overlay (see neo-min.fs): made once with  need edit , it comes into the top of the memory when  edit  is typed (16 KB, with syntax.fs; the picture editor pixels.fs is an overlay of its own) and leaves it when the editor is left, so Esc R runs a program with all the memory. While it is on, no other overlay comes in. Typing: arrows, Home, End, Page Up/Down, Backspace, Delete, Enter (keeps the indent), Tab, Ctrl+K takes lines out, Ctrl+U puts them back before the line, Ctrl+E runs the line.  Esc: the commands (the last row says so) until  i  or an arrow key goes back to typing.  As in vi, with a count before them if wanted (3dd 5yy 12G 4x):
+It is an overlay (see neo-min.fs), made once with  need edit : this file, 3.8 KB at the top of the memory while the editor is on.  The editor itself (ide.fs with etext.fs and syntax.fs, 17 KB) is the image ide.img, made by this file the first time it is needed.  With a firmware that has the store (API group 12, functions 7 to 10) the image is kept in the part of it that only those functions reach, and it is in Forth's memory only while the editor's own code runs: the 17 KB below this file are swapped with it then, and are yours the rest of the time; and the 1.5 KB of this file that only start the editor are given back once it is on, so the editor costs 2.4 KB.  With another firmware the image is loaded below this file and stays there while the editor is on, as an overlay (21 KB).  The picture editor pixels.fs is an overlay of its own.  The editor leaves the memory when it is left, so Esc R runs a program with all of it.  While it is on, no other overlay comes in. Typing: arrows, Home, End, Page Up/Down, Backspace, Delete, Enter (keeps the indent), Tab, Ctrl+K takes lines out, Ctrl+U puts them back before the line, Ctrl+E runs the line.  Esc: the commands (the last row says so) until  i  or an arrow key goes back to typing.  As in vi, with a count before them if wanted (3dd 5yy 12G 4x):
   dd yy  take out, copy lines   p  put them after the line   x  a char
   u  undo the last line change, dd or p   /text  find   n  find next
   G  go to a line (asks; Enter: the end)   :12  go to line 12
   :w save  :q leave  :q! leave unsaved  :wq :x or X  save and leave
   :e name  another file (asks to save)   :ls or :e  the .fs files
   :s/old/new/  in the line   :%s/old/new/  in the whole file
-And the editor's own (lower case too, where vi has no such key):
-  R save, leave and run it   E run the line   B run the block (the
-    lines up to empty ones)   C the console: Forth there, Esc is back
-  S save  Q leave  F find  N next  W where the file first has the word
-  P paint the picture   H help for the word   ? these keys
-  L where the word under the cursor is defined (locate.fs; 1-9 opens it)
-  T the backtrace of the last error: the words it came through (bt.fs)
-  A run it, save it as an app and start that (asks first; the app
-    starts with the last line's first word, as  play  in new files)
-After R  edit  is back at the line, or at the line that failed; the
 From edit.fs: an overlay, it comes in when used.
 
 pixels  ( -- )
