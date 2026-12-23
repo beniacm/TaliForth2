@@ -1073,6 +1073,10 @@ it on (`sound>hdmi` in the Forth system).
 save-app stars stars hdmi    \ the shooter, its music over HDMI
 ```
 
+Graphics RAM that a program fills when it starts is left out when the
+program has not run before `save-app`, and the app makes it again (the
+shooter's two star maps, 8 KB: 22 KB instead of 30).
+
 **How an app ends.** When the start word ends (Esc in the ball), or at
 an error, `abort` or `quit`, the app ends in one of three ways:
 

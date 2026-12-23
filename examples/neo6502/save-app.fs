@@ -54,8 +54,11 @@
 \ with +name.  A kernel word that is only called through an address in
 \ a variable needs +name too.  A jump table (JMP (table,X)) is kept as
 \ data, and only the program's words in it are followed (it is said).
-\ Run the program once before saving: the app starts with the variables
-\ as they are now.
+\ The app starts with the variables as they are now: run the program
+\ first only if it needs some of them set by a run.  Graphics RAM that the
+\ program fills when it starts need not be in the file: if it has not run,
+\ that memory is left out and the app makes it again (the shooter's two
+\ star maps, 8 KB).
 \ Memory: the overlay is 15.5 KB, and its tables need 3 KB or more above
 \ HERE (for a big game more) and the 1 KB of the console's line history,
 \ which is empty afterwards.  With WiFi and the shooter loaded that is
@@ -223,12 +226,13 @@ variable %kt  variable %kn               \ kernel words: xt
   %wls 0 ?do  i %wl begin ?dup while
     2dup name>int = if nip name>string type unloop exit then  before
   repeat loop  drop ." ?" ;
+: %hex ( a -- )   base @ swap hex 0 <# # # # # [char] $ hold #> type base ! ;
 : %name ( a -- )                         \ the word that a is in
   dup %u0 here within if %uw dup 0< if drop ." ?" exit then
     %unt name>string type exit then
   dup %k0 %k1 within if %kw dup 0< if drop ." ?" exit then
     %kt %at @ %kname exit then
-  0 <# # # # # [char] $ hold #> type ;
+  %hex ;
 
 \ ---- What is cut, and what the app has in its place -----------------------
 \ 6 bytes each: the address, where to go (kind 4), the kind, reached.
@@ -272,6 +276,12 @@ variable %from                           \ the instruction that refers to it
 variable %guess                          \ true: it is only a number
 variable %errs   variable %warns
 variable %pc   variable %lim   variable %v1   variable %age   variable %codeok
+variable %wf                             \ the cell or call that named a word
+: %hint ( -- )                           \ after "Calls the tools": what named
+  ."   From " %wf @ dup %hex space dup %name     \ it, if no call: data
+  c@ $20 <> if ." : a cell or a number, by chance?" then cr
+  %from @ %uw dup 0< if drop exit then  %unt
+  ."   Not needed?  Add -" name>string type cr ;
 : %push ( t -- )
   %wn @ %wc @ = if ." Too much to follow" cr %fail then
   %wn @ 2* 2* %wk @ + tuck !  %from @ swap 2 + !  1 %wn +! ;
@@ -285,7 +295,8 @@ variable %pc   variable %lim   variable %v1   variable %age   variable %codeok
     1 %errs +!  ." Not in an app: " %why drop cr exit then
   dup %u0 here within  over %k0 %k1 within or if
     dup %cr @ %in? if drop else %push then exit then
-  dup here %k0 within if 1 %errs +!  ." Calls the tools or free memory: " %why drop cr exit then
+  dup here %k0 within if 1 %errs +!  ." Calls the tools or free memory: " %why drop cr
+    %hint exit then
   drop ;
 create %regs 8 allot                     \ c0 c1 r0 r1: the development set's
 : %dev? ( nt -- f )                      \ console, see %regions below
@@ -369,7 +380,7 @@ create %regs 8 allot                     \ c0 c1 r0 r1: the development set's
   dup %uxt dup dup 3 + %cr @ %add  dup %from !
   1+ @ %go  %uxt 3 + %udata ;
 : %walk ( t from -- )
-  %from !  dup %cr @ %in? if drop exit then
+  over %uxt? if dup %wf ! then  %from !  dup %cr @ %in? if drop exit then
   dup %u0 here within if dup %uw dup 0< 0= if
     2dup %uxt = over %hc? and if nip %hcw exit then then drop then
   %run ;
