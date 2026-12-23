@@ -114,14 +114,16 @@ useraddr @ 10 + constant newest          \ here Tali has the newest word
 \ does not fit any more (another Tali, other words below it, see.fs of
 \ another size) is made again by itself; that is ovlmake.fs, which
 \ compiles see.fs.  Such a file is words and nothing else (no marker), or
-\ one tool set, and its name has up to 12 letters.  With too little memory left for an overlay
+\ one tool set, and its name has up to 16 letters.  With too little memory left for an overlay
 \ it says so and the word stays unknown.
 : kernel-id ( -- u )   ['] cold ['] abort + ;
-create o-name 14 allot   variable o-src
+create o-name 18 allot   variable o-src
 : +ext ( c-addr1 u1 c-addr2 u2 -- pad u3 )   \ one after the other, at PAD
   2swap >r pad r@ move  tuck pad r@ + swap move  pad swap r> + ;
-: o-name! ( c-addr u -- )
-  2dup + 1- c@ [char] : = +  12 min  dup o-name c!  o-name 1+ swap move ;
+: o-name! ( c-addr u -- )               \ (in lower case, as the files are)
+  2dup + 1- c@ [char] : = +  16 min  dup o-name c!  o-name 1+ swap move
+  o-name count over + swap ?do
+    i c@ [char] A [char] Z 1+ within if i c@ 32 + i c! then  loop ;
 : o-src! ( -- )                          \ what an overlay must fit
   o-name count s" .fs" +ext file-stat >r 2drop r> if drop 0 then
   kernel-id + o-src ! ;
@@ -155,7 +157,8 @@ create o-name 14 allot   variable o-src
   if (ovl) dup 0< if drop else make then  -tools then ;
 : opt? ( c-addr u -- f )   4 =  swap dup @ $706F =  swap 2 + @ $3A74 =  and and ;
 : missing ( c-addr u -- c-addr u false | true )   \ Tali asks this
-  over c@ [char] A u< if false exit then               \ a number
+  over c@ [char] A u< if  over c@ [char] + <>          \ a number (but
+    2 pick 1+ c@ [char] A u< or  if false exit then  then  \ +field )
   tooling c@ if false exit then                        \ tools being made
   s" -ovlmake" find-name if false exit then            \ or an overlay
   2dup o-name!  (ovl) dup 0= if exit then  dup 0> if make else drop then
