@@ -14,11 +14,12 @@ to its details in [examples/neo6502/README.md](examples/neo6502/README.md).
 - [**Debugging**](examples/neo6502/README.md#debugging): `bt` (the calls at the last error), `break-at`, `debug` (a word a step at a time), `timeit` and `profile`.
 - [**WiFi**](examples/neo6502/README.md#wifi-an-esp32-on-the-usb-port) through an ESP32 on the USB port: `fetch` a file, [`update`](examples/neo6502/README.md#keeping-the-files-up-to-date) the stick to this branch's files, [the Forth console from a PC](examples/neo6502/README.md#the-console-from-your-pc).
 - [**Two kernels**](examples/neo6502/README.md#what-you-need): the full one, and a lean one without `ed`, blocks and the built-in `see`, which leaves more memory for a game.
+- [**Firmware**](#firmware) from the fork: a 128 KB store for video and graphics beside the 6502's full 64 KB, where the editor keeps its code; a start that restarts itself when USB fails and records why.
 - From the first release on: `fload`, blocks stored as files, words for the firmware API (graphics, sprites, sound, files, joystick, mouse), `autoexec.fs`.
 
-The last release has `fload`, blocks, the API words, WiFi with `fetch`
-and the remote console, the game words, the shooter and the first
-editor. The rest is newer and is in this branch: see
+All of it is in release
+[neo6502-v1.8](https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.8),
+with both kernels, the files for the stick and the firmware: see
 [Getting started](#getting-started).
 
 ## Measured
@@ -35,7 +36,7 @@ editor. The rest is newer and is in this branch: see
 | `opt:` against `:` with Tali's inlining, `opt-bench.fs`, 20000 passes (before the kernel's folding) | 2 to 9 times as fast; `x @ 3 + 7 and y !  1 x +!`: 1.42 s, 0.18 s | board |
 | apps made by `save-app` | `ball.neo` 10133 bytes, `stars.neo` (the shooter) 22372 bytes, saved without a run first (30589 after a run: its star maps) | board |
 | `timeit` on a small test word | 1280 cycles, 179 µs | board |
-| the editor while it is open, with the store firmware | 2.4 KB of Forth's memory | emulator |
+| the editor while it is open, with the store firmware | 2400 bytes of Forth's memory | board |
 | free beside the open editor, with the shooter and WiFi loaded, store firmware | 9.2 KB | board |
 | the store of the store firmware | 131072 bytes, as the firmware reports it | board |
 
@@ -52,31 +53,41 @@ the cycle counter that `timeit` reads, and the
 with the USB port plugged into a PC, the PC types keys, takes screenshots,
 serves a disk image as the stick and flashes the board.
 
-**The store needs a newer firmware that is not released yet.** The fork's
-unified-memory firmware puts the video RAM and the graphics objects in one
-128 KB store outside the 6502's 64 KB; on the board it reports a store of
-131072 bytes. The editor keeps its 17 KB image there and swaps it in
-only while its own code runs. This is proven on the emulator; the first
-board figures are in the table, more board measurements are under way.
-With the released firmware the editor stays in Forth's memory while it
-is open, and it does not fit beside the shooter with WiFi loaded.
+**The store is new in v1.8's firmware.** The
+[unified-memory firmware](https://github.com/beniacm/neo6502-firmware/tree/usb-serial#readme)
+puts the video RAM and the graphics objects in one 128 KB store outside
+the 6502's 64 KB and adds calls that copy and swap between the two. On
+the board it reports a store of 131072 bytes and passes its store test.
+The editor keeps its 17 KB image there and swaps it in only while its
+own code runs: 2400 bytes of Forth's memory while it is open, measured
+on the board. With the firmware of v1.7 the editor stays in Forth's
+memory while it is open, and it does not fit beside the shooter with
+WiFi loaded. Release v1.8 has the newer firmware's image.
+
+The same firmware watches its own start. If the USB side fails after a
+restart (a game's Esc ending, `reboot`), the board restarts itself and
+keeps a record of where it stopped; on the board 36 of 36 soft restarts
+in a row came back to Forth with the stick, the keyboard and WiFi. The
+firmware's README has the details and what is not yet proven.
 
 ## Getting started
 
-The last release is
-[neo6502-v1.7](https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.7)
-(18 December 2026):
+The release is
+[neo6502-v1.8](https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.8)
+(23 December 2026):
 
 | File | What it is |
 |------|------------|
-| `taliforth-neo6502.neo` | Tali Forth 2, the full kernel of that day |
-| `*.fs` | the examples of that day: `life.fs`, `wifi.fs`, `remote.fs`, `neo-more.fs`, `neo-min.fs`, `layers.fs`, `game.fs`, `sound.fs`, `stars.fs`, `city.fs`, the first `edit.fs` and `pixels.fs`, `fs2blk.fs`, `fload.fs`, `autoexec.fs` and more |
-| `neo6502-firmware-usbserial-usb.uf2`, `...-sd.uf2` | the fork's firmware described above (USB-stick or SD-card storage) |
+| `taliforth-neo6502-lean.neo` | the lean kernel, for making a game |
+| `taliforth-neo6502.neo` | the full kernel, with `ed`, blocks and `see` built in |
+| `neo6502-firmware-usb.uf2`, `...-usb-trace.uf2` | the fork's firmware described above, for USB-stick storage; the second writes a mark on the boot screen for each step of the start |
+| `autoexec-dev.fs` | the start-up for making a game |
+| the other `.fs` files, `help.txt`, `help.idx`, `files.txt` | the tools, the editor, the game words and the examples; what `update` keeps current |
 | `esp-at-v4.1.1.0-esp32-uart0.bin` | ESP-AT for a 4 MB ESP32 with its commands on the USB port, needed only for WiFi |
 | `serve.py`, `neowifi.py` | a file server for your PC, for `fetch`; the PC's side of the remote console |
 
-Copy `taliforth-neo6502.neo` and the `.fs` files to the USB stick, and at
-the BASIC prompt type:
+**To try it:** copy `taliforth-neo6502.neo` and the `.fs` files to the USB
+stick, and at the BASIC prompt type:
 
 ```
 load "taliforth-neo6502.neo"
@@ -88,22 +99,19 @@ Then, for example:
 fload life.fs   life-asm
 ```
 
-To start Tali at power-on, name it `autoexec.neo` (needs the firmware from
-the release; hold Esc during reset for BASIC). Tali itself loads
-`autoexec.fs` at start-up, if there is one, e.g. with `fload wifi.fs` in it.
+**For making a game:** flash the firmware (hold BOOT while connecting the
+board to a PC, copy the `.uf2` to the `RPI-RP2` drive), copy all the
+files to the stick, the lean kernel as `autoexec.neo` and
+`autoexec-dev.fs` as `autoexec.fs`. The first start compiles the tools
+and takes several minutes; later starts load them. Hold Esc at the start
+for BASIC.
 
-**The newer work is in this branch until a new release is made.** Build
-the kernels (Python 3, GNU make, 64tass):
+To build the kernels from this branch (Python 3, GNU make, 64tass):
 
 ```
 make taliforth-neo6502.neo
 make taliforth-neo6502-lean.neo VARIANT=lean
 ```
-
-and copy the files of `examples/neo6502/` to the stick. For making a game,
-copy `autoexec-dev.fs` as `autoexec.fs` and the lean kernel as
-`autoexec.neo`; the first start takes two minutes, as it compiles the
-tools.
 
 The full instructions, the API words and the WiFi words are in
 [examples/neo6502/README.md](examples/neo6502/README.md); setting up an ESP32
