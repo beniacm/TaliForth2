@@ -29,7 +29,7 @@ editor. The rest is newer and is in this branch: see
 | full kernel | 23038 bytes; 37632 bytes free at the start | emulator |
 | free after the game start-up (`autoexec-dev.fs`), with WiFi and the remote console | 20746 bytes (newest lean kernel) | board |
 | the same without WiFi | 29420 bytes | emulator |
-| `:` words, the kernel before the folding and the lean kernel now, 100 × 1000 passes: `x @ 5 + y !  1 x +!` | 4.51 s, 1.63 s | board |
+| `:` words, the kernel before the folding and the lean kernel now, 100 × 1000 passes (`examples/neo6502/phbench.fs`): `x @ 5 + y !  1 x +!` | 4.51 s, 1.63 s | board |
 | the same for an actor's move (three variables moved and tested) | 11.88 s, 6.47 s | board |
 | the same for `x @ 15 and 3 or y !  x @ 1+ x !` | 6.12 s, 2.17 s | board |
 | `opt:` against `:` with Tali's inlining, `opt-bench.fs`, 20000 passes (before the kernel's folding) | 2 to 9 times as fast; `x @ 3 + 7 and y !  1 x +!`: 1.42 s, 0.18 s | board |
