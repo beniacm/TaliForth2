@@ -1010,8 +1010,14 @@ into a room of 336 bytes in the image while it is in (for PAD and the
 numbers it prints); the last two bytes of that room are checked at each
 swap ("(edit: HERE's room overran)"). An error in the editor's own code
 is shown in the console and the next key takes the image out first,
-with HERE as it was. Without the store (an older firmware) the image is
-loaded below the overlay and stays there while the editor is on.
+with HERE as it was.
+
+This editor is made for the firmware with the store. Without the store
+(the firmware before it) the image is loaded below the overlay and stays
+there while the editor is on: about 21 KB while it is open, so it may not
+fit beside a large program (the shooter without WiFi leaves too little),
+and `edit` then says "No room for edit: no store in the firmware" and how
+many bytes are missing.
 
 **Colours** (`syntax.fs`, a part of the editor's image, 1 KB): comments are
 lavender or, in brackets, dark green, texts yellow, numbers orange,

@@ -228,7 +228,8 @@ create e-wls 36 allot                    \ Tali's word lists, kept
     e-load if true exit then  e-out1  0 e-mode !
   then
   e-len @ if
-    e-base @ here 300 + u< if ." No room for edit" cr false exit then
+    e-base @ here 300 + u< if ." No room for edit: no store in the firmware, "
+      here 300 + e-base @ - . ." bytes short" cr false exit then
     e-load if e-ok exit then
   then
   ide-make 0= if false exit then  e-ok ;
