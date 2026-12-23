@@ -212,7 +212,8 @@ variable w-here   0 w-here !
 1 2 api: key-state ( keycode -- state modifiers )   0 b, ;in 0 b, 1 b, ;api
 : break? ( -- f )   6 key-state $11 and 0<>  swap 0<> and ;   \ Ctrl+C is down
 : ?break ( -- )   break? if 1 why ! stopped then ;
-: : ( "name" -- )   room 1024 u< if 2 why ! stopped then  : ;
+: : ( "name" -- )   room 1024 u<  tooling c@ 0= and if 2 why ! stopped then  : ;
+  \ (tools: tools-end looks; at their start  room  is 0)
 assembler-wordlist >order
 : x@ ( -- x )   [ txa  dex dex  0 sta.zx  1 stz.zx ] ;
 400 tools
