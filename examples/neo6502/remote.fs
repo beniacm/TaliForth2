@@ -54,7 +54,7 @@ variable relink   variable tries   variable relinks   0 relinks !
 : rem-stop ( -- )
   0 rem-on !  out0 output !  in0 input !  0 net-sink !  0 rem-pad !  0 pst ! ;
 : link-up ( -- f )              \ nothing is printed meanwhile
-  'show @ >r  ['] quiet 'show !
+  'show @ >r  ['] wf-quiet 'show !
   s" AT+CIPCLOSE" at drop
   s" AT+SLEEP=0" at drop        \ awake: else the access point holds packets
                                 \ back, and short presses on the PC's
@@ -78,7 +78,7 @@ create obuf o-size allot   variable o#   variable o-seen   variable o-since
 : rem-emit ( c -- )
   rem-on @ if o# @ o-size < if dup obuf o# @ + c!  1 o# +! then then drop ;
 : rem-send ( c-addr u -- f )    \ a packet; nothing is printed meanwhile
-  'show @ >r  ['] quiet 'show !  tcp-send  r> 'show ! ;
+  'show @ >r  ['] wf-quiet 'show !  tcp-send  r> 'show ! ;
 variable beat                   \ when something was last sent
 : sent ( f -- )                 \ not sent: the link is opened again
   0= if true relink ! then  ticks drop beat ! ;
@@ -126,7 +126,7 @@ previous
 
 \ ---- On and off -----------------------------------------------------------
 : remote-off ( -- )
-  rem-on @ if rem-stop  ['] quiet 'show !  s" AT+CIPCLOSE" at drop
+  rem-on @ if rem-stop  ['] wf-quiet 'show !  s" AT+CIPCLOSE" at drop
     ['] print-line 'show ! then ;
 : remote-on ( -- )
   remote-off

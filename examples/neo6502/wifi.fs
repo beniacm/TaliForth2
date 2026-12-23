@@ -110,7 +110,7 @@ variable net-sink   0 net-sink !    \ ( c -- ) for the bytes of a connection
 
 : print-line ( -- )
   line# @ if line$ 0 ?do dup i + c@ out-char loop drop cr then ;
-: quiet ( -- ) ;
+: wf-quiet ( -- ) ;              \ ignore other lines
 variable 'show   ' print-line 'show !     \ what to do with other lines
 
 : result? ( -- n )              \ 1 done, -1 failed, 0 neither
@@ -128,7 +128,7 @@ variable 'show   ' print-line 'show !     \ what to do with other lines
 
 : wifi-init ( -- f )
   usb-serial? 0= if ." no USB serial adapter" cr false exit then
-  rx-clear  ['] quiet 'show !
+  rx-clear  ['] wf-quiet 'show !
   s" ATE0" at drop  s" AT+CWMODE=1" at
   ['] print-line 'show !
   dup 0= if ." no answer from ESP-AT" cr then ;
