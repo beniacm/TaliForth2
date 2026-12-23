@@ -20,8 +20,12 @@ source drop constant [fb]      \ FLOAD's line buffer (this file is FLOADed)
 \ file is at the end of this line = the start kept + the line + LF (CR LF).
 [fb] 263 + c@  dup [tl] 2drop  swap 4 * [fb] 260 + + @ -  source nip -
 1 3 within constant [new]
-s\" \r[if].fs: a kernel older than 23 December 2026: after\r" [new] 0= and type
-s\" an fload in a line that [else] read, that line ends\r" [new] 0= and type
+\ Said once: ovlmake.fs loads this file twice for each of [if] [else] [then]
+\ (tooling is set the second time); here only the first time for [if].
+[new] 0=  tooling c@ 0= and  s" %make" find-name 0=
+o-name count s" [if]" compare 0= or  and  constant [say]
+s\" \r[if].fs: a kernel older than 23 December 2026: after\r" [say] and type
+s\" an fload in a line that [else] read, that line ends\r" [say] and type
 : [lc] ( c-addr u -- c-addr' u )         \ in lower case, at most 7
   7 min  tuck 0 ?do  dup i + c@  dup [char] A [char] Z 1+ within
     if 32 + then  [w] i + c!  loop  drop [w] swap ;
