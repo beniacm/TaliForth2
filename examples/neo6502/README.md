@@ -994,7 +994,7 @@ while the editor's own code runs: KEY and EMIT go to the overlay, which swaps th
 17 KB below itself with the store's copy (one firmware call), lets the
 editor work until it has a line for Forth, and swaps them back. So the
 memory below is yours while Forth runs a line, and words, variables and
-a frame handler of yours can be there. The overlay's start words (1.4
+a frame handler of yours can be there. The overlay's start words (1.5
 KB) are given back when the editor is on, so it costs 2.4 KB. While the
 image is in, the interrupts are off: `watch`'s Ctrl+C and the frame
 handler wait until it is out again (the editor waits for keys with the

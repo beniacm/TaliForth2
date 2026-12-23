@@ -10,7 +10,7 @@
 \ is kept in the part of it that only those functions reach, and it is
 \ in Forth's memory only while the editor's own code runs: the 17 KB
 \ below this file are swapped with it then, and are yours the rest of
-\ the time; and the 1.4 KB of this file that only start the editor are
+\ the time; and the 1.5 KB of this file that only start the editor are
 \ given back once it is on, so the editor costs 2.4 KB.  With another
 \ firmware the image is loaded below this file and stays there while
 \ the editor is on, as an overlay (21 KB).  The picture editor pixels.fs
@@ -181,7 +181,7 @@ previous
 
 e-full?  tool-h @ here!  0 tooling c!   \ (as tools-end does)
 
-1400 tools                               \ the start
+1500 tools                               \ the start
 12  7 api: st-write ( u d addr -- ior )   0 w, 2 d, 5 w, ;in ior, ;api
 12 10 api: st-range ( n -- d-start d-end ior )   0 b, ;in 0 d, 4 d, ior, ;api
 : e-fsz ( c-addr u -- u )   file-stat if drop 2drop 0 exit then drop drop ;
@@ -194,8 +194,10 @@ e-full?  tool-h @ here!  0 tooling c!   \ (as tools-end does)
 : e-store? ( -- f )                      \ the store has room for a copy
   e-len @ 0= if false exit then
   2 st-range if 2drop 2drop false exit then
-  2over d-  if drop else e-len @ u< if 2drop false exit then then
-  e-sa 2! true ;
+  2over d-  if drop else e-len @ 2 + u< if 2drop false exit then then
+  2dup e-sa 2!  e-len @ 0 d+ 2dup 2>r    \ and is there: an older firmware
+  $A55A e-hd !  2 -rot e-hd st-write drop   \ says nothing to functions it
+  0 e-hd !  2 2r> e-hd st-read drop  e-hd @ $A55A = ;   \ does not have
 : e-good? ( -- f )                       \ the image in its place is right
   e-base @ e-end 2 - e-chk  dup if drop e-sum e-end 4 - @ = then ;
 : e-load ( -- f )                        \ ide.img into its place
