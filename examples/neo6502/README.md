@@ -43,7 +43,7 @@ USB port. The examples:
 | `dev-make.fs` | compiles the game words and saves them as the image `dev.img` |
 | `see.fs`    | `see` with a disassembler, written in Forth, as an overlay   |
 | `load-image.fs`, `save-image.fs` | save what is compiled as a file and load it again in a moment |
-| `con80.fs`  | Forth's console with 80 x 60 characters                      |
+| `con80.fs`  | Forth's console with 80 x 60 characters: 400 characters in 0.09 s on the board, with the remote console on |
 | `fs2blk.fs` | `fs>blocks`: copies a source file into blocks (see below)     |
 | `fload.fs`  | `fload` to type in, for Tali builds without it built in     |
 | `serve.py`  | a file server for your PC, for `fetch` in `wifi.fs`          |
