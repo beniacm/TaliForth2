@@ -34,6 +34,8 @@ $FF c-regs 16 + c!  480 c-regs 19 + !  2 c-regs 32 + c!
 create c-row 80 allot                    \ a row, or a character
 variable c-x   variable c-y   variable c-o   \ the cursor; its row's offset
 variable c-ink   2 c-ink !
+create c-cont 60 allot   c-cont 60 erase   \ 1: the row goes on from the
+                                         \ one above (a long line wrapped)
 output @ constant c-out0
 
 assembler-wordlist >order
@@ -49,20 +51,25 @@ previous
   1 c-regs 1+ c! ;
 : c-on ( -- )                            \ an empty screen in the mode
   bl 0 60 c-rows  c-ink @ $1400 60 c-rows
-  8 c-regs c!  c-regs c-set drop  0 0 c-at ;
-: c-nl ( -- )
-  c-y @ 59 < if 0 c-y @ 1+ c-at exit then
-  80 $80 0 $80 4720 blit drop  bl 4720 1 c-rows  0 59 c-at ;
+  8 c-regs c!  c-regs c-set drop  0 0 c-at  c-cont 60 erase ;
+: c-nl ( f -- )                          \ to the next row; f: by a wrap
+  c-y @ 59 < if 0 c-y @ 1+ c-at else
+    80 $80 0 $80 4720 blit drop  bl 4720 1 c-rows  0 59 c-at
+    c-cont 1+ c-cont 59 move  then
+  c-cont c-y @ + c! ;
 : c-emit ( c -- )
   away @ if                              \ a game had the screen: back
     false away !  palette-reset  c-regs c@ if c-on else 0 c-set drop then
   then
   c-regs c@ 0=  lores? @ or if c-pass exit then
-  dup 10 = over 13 = or if drop c-nl exit then
-  dup 8 = if drop c-x @ 1- 0 max c-y @ c-at exit then
+  dup 10 = over 13 = or if drop 0 c-nl exit then
+  \ A backspace: back one place; at the start of a row that a long line
+  \ wrapped into, to the end of the row above.
+  dup 8 = if drop  c-x @ if c-x @ 1- c-y @ c-at exit then
+    c-y @ ?dup if c-cont + c@ if 79 c-y @ 1- c-at then then exit then
   dup bl < over 126 > or if drop exit then
   c-row c!  c-row c-o @ c-x @ + 1 c>scr
-  c-x @ 79 = if c-nl else c-x @ 1+ c-y @ c-at then ;
+  c-x @ 79 = if 1 c-nl else c-x @ 1+ c-y @ c-at then ;
 
 \ EMIT calls its vector with the character in A, and wants A, Y and
 \ Tali's temporary cells ($21 to $28) kept.
