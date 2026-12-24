@@ -387,9 +387,9 @@ variable sf   variable sok  0 sok !  variable sed  0 sed !  variable sbig  0 sbi
 : t-out ( -- )   here 131070. 4 >store ;
 : t-far ( -- )   0. 140000. 4 store-move ;
 : t-cb ( -- )   109568. $FFF8 16 store> ;
-\ An editor's copy as on the board (ide.img 17136 bytes): a pattern over it
-\ and the gap after it up to the rooms (17 KB from 109568), checked after
-\ the demo; then a larger ide.img: no room, nothing written
+\\ An editor's copy as on the board (ide.img 17136 bytes): a pattern over it
+\\ and the gap after it up to the rooms (17 KB from 109568), checked after
+\\ the demo; then a larger ide.img: no room, nothing written
 create pb 1024 allot   create pb2 1024 allot
 : p-fill ( k -- )   1024 0 do  i 7 *  over 13 * +  pb i + c!  loop drop ;
 : p-at ( k -- d )   1024 um* 109568. d+ ;
