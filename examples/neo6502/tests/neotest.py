@@ -1,0 +1,878 @@
+#!/usr/bin/env python3
+"""neotest.py - the regression run of the Forth side on the Neo6502 emulator.
+
+run.sh starts it (with the X display ready); see run.sh for the settings.
+    neotest.py [check ...]      all checks, or only those named (and what
+                                they need first); -l lists them
+NEO_BLESS=1 writes the expected screens (expect/*.txt) instead of
+comparing them: only after the screens were looked at and found right.
+
+The emulator gets its keys through XTEST in an X display of its own.
+The Forth side of the run is tlib.fs: a check writes its keys (k00.txt ...) into the
+storage folder and types  kf : the keys come from the file, so they come
+at once and in order; what a check prints or shows is written back into
+the storage folder (log{ }log, snap, mark), read here and compared.
+"""
+import hashlib, os, re, shutil, signal, socket, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))       # tests/
+EX = os.path.dirname(HERE)                               # examples/neo6502
+REPO = os.path.dirname(os.path.dirname(EX))
+EMU = os.environ.get("NEO_EMU", "neo")
+DISP = os.environ.get("NEO_DISPLAY", ":93")
+WORK = os.path.abspath(os.environ.get("NEO_WORK", os.path.join(HERE, "work")))
+PORT = int(os.environ.get("NEO_TEST_PORT", "9100"))     # the remote's UDP port
+BLESS = os.environ.get("NEO_BLESS") == "1"
+LEAN = os.path.join(REPO, "taliforth-neo6502-lean.neo")
+FULL = os.path.join(REPO, "taliforth-neo6502.neo")
+sys.path.insert(0, EX)
+from mkfiles import fsum                                 # noqa: E402
+
+results = []                                             # (name, ok, reason)
+t_start = time.time()
+
+
+def say(*a):
+    print(*a, flush=True)
+
+
+def result(name, ok, reason):
+    results.append((name, ok, reason))
+    say("%s %-14s %s" % ("PASS" if ok else "FAIL", name, reason))
+
+
+class Fail(Exception):
+    pass
+
+
+# ---- Keys through XTEST ------------------------------------------------------
+from Xlib import X, XK, display                          # noqa: E402
+from Xlib.ext import xtest                               # noqa: E402
+
+xd = display.Display(DISP)
+SH = {'!': '1', '@': '2', '#': '3', '$': '4', '%': '5', '^': '6', '&': '7',
+      '*': '8', '(': '9', ')': '0', '_': 'minus', '+': 'equal', '{': 'bracketleft',
+      '}': 'bracketright', '|': 'backslash', ':': 'semicolon', '"': 'apostrophe',
+      '<': 'comma', '>': 'period', '?': 'slash', '~': 'grave'}
+UN = {';': 'semicolon', '/': 'slash', ',': 'comma', "'": 'apostrophe',
+      '[': 'bracketleft', ']': 'bracketright', '\\': 'backslash', '`': 'grave',
+      '-': 'minus', '=': 'equal', '.': 'period', ' ': 'space', '\n': 'Return'}
+
+
+def xkey(name, shift=False, hold=0.04):
+    kc = xd.keysym_to_keycode(XK.string_to_keysym(name))
+    s = xd.keysym_to_keycode(XK.string_to_keysym('Shift_L'))
+    if shift:
+        xtest.fake_input(xd, X.KeyPress, s)
+    xtest.fake_input(xd, X.KeyPress, kc); xd.sync(); time.sleep(hold)
+    xtest.fake_input(xd, X.KeyRelease, kc)
+    if shift:
+        xtest.fake_input(xd, X.KeyRelease, s)
+    xd.sync(); time.sleep(0.06)
+
+
+def xpress(name, down):
+    kc = xd.keysym_to_keycode(XK.string_to_keysym(name))
+    xtest.fake_input(xd, X.KeyPress if down else X.KeyRelease, kc); xd.sync()
+
+
+def xtype(text):
+    xd.screen().root.warp_pointer(640, 500); xd.sync()
+    for ch in text:
+        if ch in SH:
+            xkey(SH[ch], True)
+        elif ch in UN:
+            xkey(UN[ch])
+        elif ch.isupper():
+            xkey(ch.lower(), True)
+        else:
+            xkey(ch)
+
+
+def screen_colours():
+    """How many colours the window's picture has (a picture or a blank)."""
+    r = xd.screen().root
+    g = r.get_geometry()
+    img = r.get_image(0, 0, g.width, g.height, X.ZPixmap, 0xffffffff).data
+    return len(set(img[i:i + 3] for i in range(0, len(img), 4 * 7)))
+
+
+def shot(name):
+    """The display as work/<name>.ppm (for a check that failed)."""
+    r = xd.screen().root
+    g = r.get_geometry()
+    img = r.get_image(0, 0, g.width, g.height, X.ZPixmap, 0xffffffff).data
+    rgb = bytearray(g.width * g.height * 3)
+    rgb[0::3], rgb[1::3], rgb[2::3] = img[2::4], img[1::4], img[0::4]
+    path = os.path.join(WORK, name + ".ppm")
+    with open(path, "wb") as f:
+        f.write(b"P6 %d %d 255\n" % (g.width, g.height) + bytes(rgb))
+    return os.path.relpath(path, HERE)
+
+
+# ---- The emulator and the fake ESP32 -----------------------------------------
+running = []                                     # stopped at the end, whatever happens
+
+
+class Emu:
+    def __init__(self, store, esp=False, extra=(), cwd=None, tag="emu"):
+        running.append(self)
+        self.store, self.esp = store, None
+        self.log = os.path.join(WORK, tag + ".log")
+        args = [EMU, "path:" + store, "keys"]
+        if esp:
+            link = os.path.join(WORK, "esp.pty")
+            if os.path.lexists(link):
+                os.remove(link)
+            env = dict(os.environ, FILES=EX, PORT=str(PORT))
+            self.esp = subprocess.Popen([sys.executable, os.path.join(HERE, "fake_esp.py"), link],
+                                        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            for _ in range(50):
+                if os.path.lexists(link):
+                    break
+                time.sleep(0.1)
+            self.esplog = link + ".log"
+            args.append("usbserial:" + link)
+        args += list(extra)
+        self.p = subprocess.Popen(args, cwd=cwd or WORK, env=dict(os.environ, DISPLAY=DISP),
+                                  stdout=open(self.log, "w"), stderr=subprocess.STDOUT)
+        self.t0 = time.time()
+
+    def alive(self):
+        return self.p.poll() is None
+
+    def stop(self):
+        for p in (self.p, self.esp):
+            if p and p.poll() is None:
+                p.terminate()
+                try:
+                    p.wait(5)
+                except subprocess.TimeoutExpired:
+                    p.kill(); p.wait()
+
+
+def spath(emu, name):
+    return os.path.join(emu.store, name)
+
+
+def wait_file(emu, name, timeout):
+    end = time.time() + timeout
+    while time.time() < end:
+        if os.path.exists(spath(emu, name)):
+            return True
+        if not emu.alive():
+            return False
+        time.sleep(0.1)
+    return False
+
+
+def gone(emu, *names):
+    for n in names:
+        for f in (n, n + ".ok"):
+            if os.path.exists(spath(emu, f)):
+                os.remove(spath(emu, f))
+
+
+ESC, BS, ENTER = b"\x1b", b"\x08", b"\r"
+UP, DOWN, LEFT, RIGHT, HOME, END = b"\x17", b"\x13", b"\x01", b"\x04", b"\x14", b"\x07"
+
+
+def snap(name):
+    return b"\xff" + name.encode() + b"\xff"
+
+
+def k(*parts):
+    """The keys from parts: str (a newline is Enter) or bytes."""
+    out = b""
+    for p in parts:
+        out += p.replace("\n", "\r").encode() if isinstance(p, str) else p
+    return out
+
+
+def put_keys(emu, keys):
+    """The keys for kf, in pieces k00.txt k01.txt ... of 250 bytes, when
+    the last keys are used up (kend.ok: written when the next key after
+    them is asked for)."""
+    if getattr(emu, "feeding", False):
+        wait_file(emu, "kend.ok", 30)
+    gone(emu, "kend")
+    emu.feeding = True
+    for n in os.listdir(emu.store):
+        if re.match(r"k\d\d\.txt$", n):
+            os.remove(spath(emu, n))
+    if len(keys) > 100 * 250:
+        raise Fail("too many keys")
+    for i in range(0, len(keys), 250):
+        open(spath(emu, "k%02d.txt" % (i // 250)), "wb").write(keys[i:i + 250])
+
+
+def feed(emu, keys, ok, timeout, outs=()):
+    """Write the keys, type kf, wait for ok.ok; False on a time-out."""
+    gone(emu, ok, *outs)
+    put_keys(emu, keys)
+    time.sleep(0.3)
+    xtype("kf\n")
+    if wait_file(emu, ok + ".ok", timeout):
+        return True
+    state["shot"] = shot("fail-" + ok)
+    return False
+
+
+def read(emu, name):
+    return open(spath(emu, name), "rb").read()
+
+
+def text(emu, name):
+    return read(emu, name).decode("latin-1")
+
+
+def scr(emu, name):
+    """A snap as text: 60 rows, the colours' checksum, the cursor."""
+    d = read(emu, name)
+    rows = []
+    for r in range(60):
+        row = d[r * 80:r * 80 + 80]
+        rows.append("".join(chr(c) if 32 <= c < 127 else "." for c in row).rstrip())
+    while rows and rows[-1] == "":
+        rows.pop()
+    col = hashlib.md5(d[4800:9600]).hexdigest()[:12]
+    return "\n".join(rows) + "\n-- colours %s cursor %d %d\n" % (col, d[9600], d[9601])
+
+
+def same_screen(emu, name, expect):
+    """Compare a snap with expect/<expect>.txt; the first row that differs."""
+    got = scr(emu, name)
+    path = os.path.join(HERE, "expect", expect + ".txt")
+    if BLESS:
+        open(path, "w").write(got)
+        return True, "written"
+    if not os.path.exists(path):
+        return False, "no expect/%s.txt (NEO_BLESS=1 makes it)" % expect
+    want = open(path).read()
+    if got == want:
+        return True, ""
+    g, w = got.split("\n"), want.split("\n")
+    for i in range(max(len(g), len(w))):
+        a = g[i] if i < len(g) else "<none>"
+        b = w[i] if i < len(w) else "<none>"
+        if a != b:
+            return False, "%s row %d: %r, wanted %r" % (expect, i, a[:50], b[:50])
+    return False, "differs"
+
+
+# ---- The storage folders -------------------------------------------------------
+def git_files():
+    out = subprocess.run(["git", "-C", EX, "ls-files", "."], check=True,
+                         capture_output=True, text=True).stdout.split()
+    return [n for n in out if "/" not in n]
+
+
+def make_store(name, kernel, dev=True):
+    d = os.path.join(WORK, name)
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    os.makedirs(d)
+    shutil.copy(kernel, os.path.join(d, "autoexec.neo"))
+    if dev:
+        for n in git_files():
+            if n.endswith((".fs", ".txt", ".idx")):
+                shutil.copy(os.path.join(EX, n), d)
+        shutil.copy(os.path.join(EX, "autoexec-dev.fs"), os.path.join(d, "autoexec.fs"))
+        for n in ("tlib.fs", "scr.fs"):
+            shutil.copy(os.path.join(HERE, n), d)
+        open(os.path.join(d, "remote.txt"), "w").write("127.0.0.1")
+        open(os.path.join(d, "server.txt"), "w").write("http://127.0.0.1:8000/")
+    return d
+
+
+def quiet_for(emu, secs):
+    """No file in the storage and no ESP traffic changed for secs."""
+    now = time.time()
+    paths = [spath(emu, n) for n in os.listdir(emu.store)]
+    if emu.esp:
+        paths.append(emu.esplog)
+    newest = max([os.path.getmtime(p) for p in paths if os.path.exists(p)] + [emu.t0])
+    return now - newest >= secs
+
+
+def ready(emu, timeout, need=()):
+    """Wait for the start-up to end, then load tlib.fs (tried again if the
+    keys were not taken).  The seconds it took."""
+    end = time.time() + timeout
+    while time.time() < end:
+        if not emu.alive():
+            raise Fail("the emulator ended")
+        if all(os.path.exists(spath(emu, n)) for n in need) and quiet_for(emu, 6):
+            gone(emu, "tlib")
+            xtype("fload tlib.fs\n")
+            if wait_file(emu, "tlib.ok", 25):
+                return time.time() - emu.t0
+        time.sleep(1)
+    raise Fail("not ready after %d s" % timeout)
+
+
+# ---- The checks ------------------------------------------------------------------
+def check_build():
+    tass = shutil.which("64tass")
+    if not tass:
+        raise Fail("64tass is not on the PATH (TASS in run.sh)")
+    for target, extra, path in (("taliforth-neo6502.neo", [], FULL),
+                                ("taliforth-neo6502-lean.neo", ["VARIANT=lean"], LEAN)):
+        for f in (path, path[:-4] + ".bin"):            # assembled again
+            if os.path.exists(f):
+                os.remove(f)
+        r = subprocess.run(["make", "-C", REPO, target] + extra, capture_output=True, text=True)
+        if r.returncode or not os.path.exists(path):
+            raise Fail("%s: %s" % (target, (r.stdout + r.stderr).strip().split("\n")[-1]))
+    return "full %d B, lean %d B" % (os.path.getsize(FULL), os.path.getsize(LEAN))
+
+
+def check_plain(kernel, tag):
+    d = make_store(tag, kernel, dev=False)
+    emu = Emu(d, tag=tag)
+    try:
+        time.sleep(4)
+        xtype('1 2 + 40 * pad ! unused pad 2 + ! pad 4 s" plain.out" file-save .\n')
+        if not wait_file(emu, "plain.out", 30):
+            raise Fail("no answer at the prompt")
+        time.sleep(0.5)
+        v = read(emu, "plain.out")
+        if len(v) != 4 or v[0] | v[1] << 8 != 120:
+            raise Fail("1 2 + 40 * gave %r" % v)
+        return "the prompt answers; unused %d" % (v[2] | v[3] << 8)
+    finally:
+        emu.stop()
+
+
+DEVFILES = ("dev.img", "ide.img", "edit.ovl", "opt.ovl", "load-image.ovl", "save-image.ovl")
+state = {}
+
+
+def check_dev_scratch():
+    d = make_store("dev", LEAN)
+    emu = Emu(d, esp=True, tag="dev-scratch")
+    try:
+        t = ready(emu, 400, need=("dev.img",))
+        missing = [n for n in DEVFILES if not os.path.exists(spath(emu, n))]
+        if missing:
+            raise Fail("not made: " + " ".join(missing))
+        if not feed(emu, k('log{ t-free . unused . s" free" }log\n'), "free", 10, ["free"]):
+            raise Fail("no answer after the start")
+        state["dev.img"] = os.path.getmtime(spath(emu, "dev.img"))
+        return "ready in %.0f s, the image and the overlays made, free %s" % (
+            t, free(emu))
+    finally:
+        emu.stop()
+
+
+session = {}
+
+
+def free(emu):
+    a = text(emu, "free").split()
+    return "%s (%s with tlib.fs)" % tuple(a[:2]) if len(a) >= 2 else repr(a)
+
+
+def dev_session():
+    """The dev start-up from the image, kept for the next checks."""
+    emu = session.get("emu")
+    if emu and emu.alive() and not session.get("broken"):
+        return emu
+    if emu:
+        emu.stop()
+    d = os.path.join(WORK, "dev")
+    if not os.path.exists(os.path.join(d, "dev.img")):
+        raise Fail("no dev.img (dev-scratch failed)")
+    emu = Emu(d, esp=True, tag="dev-image")
+    session.update(emu=emu, broken=False)
+    session["ready"] = ready(emu, 180)
+    return emu
+
+
+def check_dev_image():
+    emu = dev_session()
+    if state.get("dev.img") and os.path.getmtime(spath(emu, "dev.img")) != state["dev.img"]:
+        raise Fail("dev.img was made again")
+    if not feed(emu, k('log{ t-free . unused . s" free" }log\n'), "free", 10, ["free"]):
+        raise Fail("no answer after the start")
+    return "ready in %.0f s (with WiFi and the remote), free %s" % (
+        session["ready"], free(emu))
+
+
+def in_session(fn):
+    def run():
+        emu = dev_session()
+        try:
+            return fn(emu)
+        except Fail:
+            session["broken"] = True
+            raise
+    run.__name__ = fn.__name__
+    return run
+
+
+@in_session
+def check_picture(emu):
+    keys = k("c-ink @ tsave !\n", "page fload scr.fs\n", "scr\n", snap("pic"),
+             "tsave @ c-ink ! page\n")
+    if not feed(emu, keys, "pic", 30, ["pic"]):
+        raise Fail("no snap")
+    ok, why = same_screen(emu, "pic", "picture")
+    if not ok:
+        raise Fail(why)
+    return "the screen of scr.fs as expected " + why
+
+
+@in_session
+def check_backspace(emu):
+    P = "1234567890" * 10
+    Q = "( " + "b" * 165 + " ) 1 2 + ."
+    keys = k("page tdown\n", P, snap("bs1"), BS * 100, snap("bs2"), BS * 3, snap("bs3"),
+             Q, snap("bs4"), BS * 180, snap("bs5"), "1 2 + .\n", snap("bs6"),
+             "page tlist\n", P, snap("bs7"), BS * 100, snap("bs8"), Q, snap("bs9"),
+             BS * 15, " 3 4 + .", snap("bs10"), "\n", snap("bs11"))
+    if not feed(emu, keys, "bs11", 60, ["bs%d" % i for i in range(1, 12)]):
+        raise Fail("not all snaps came")
+    bad = []
+    for i in range(1, 12):
+        ok, why = same_screen(emu, "bs%d" % i, "bs%d" % i)
+        if not ok:
+            bad.append(why)
+    if bad:
+        raise Fail("; ".join(bad[:2]))
+    return "11 screens: in the middle, at the bottom, over two wraps, an empty line"
+
+
+@in_session
+def check_padtest(emu):
+    gone(emu, "pad")
+    put_keys(emu, k("page fload padtest.fs\n", "padtest\n", snap("pad"), "-padtest\n"))
+    time.sleep(0.3)
+    xtype("kf\n")
+    time.sleep(6)
+    xpress("Left", True); time.sleep(0.5)                # Left and Z (A) held
+    xpress("z", True); time.sleep(0.8)
+    xkey("Escape")                                       # still held: the last
+    ok = wait_file(emu, "pad.ok", 20)                    # pass drew them
+    xpress("z", False); xpress("Left", False)
+    if not ok:
+        state["shot"] = shot("fail-padtest")
+        raise Fail("padtest did not end with Esc")
+    s = scr(emu, "pad")
+    open(os.path.join(WORK, "pad.txt"), "w").write(s)
+    row = [l for l in s.split("\n") if l.startswith("As a game reads them")]
+    if not row or not re.search(r"L \. \. \. A \. \. \.\s+\$0011", row[0]):
+        raise Fail("Left and A held, the row says %r (work/pad.txt)" % (row[:1] or "nothing"))
+    return "Left and A held are shown as a game reads them ($0011)"
+
+
+T_ED = (": t-ed1 ( -- n )   1 ;\n"
+        ": t-ed2 ( -- n )   2 ;\n"
+        ": t-ed3 ( -- n )   3 ;\n")
+
+
+@in_session
+def check_editor(emu):
+    """The editor's keys are typed (XTEST): while it waits for a key its
+    image is in the memory where tlib.fs is, so kf can not give them."""
+    path = spath(emu, "t-ed.fs")
+    open(path, "w").write("\\ t-ed.fs - for the editor check\n" + T_ED)
+    t0 = os.path.getmtime(path)
+    if not feed(emu, k('s" ed0" mark f-off edit t-ed.fs\n'), "ed0", 10):
+        raise Fail("no edit line")
+    time.sleep(3)
+    xkey("Down"); xkey("Down"); xkey("End")
+    xtype("  \\ changed"); xkey("Escape"); xtype(":w\n")
+    end = time.time() + 15
+    while os.path.getmtime(path) == t0 and time.time() < end:
+        time.sleep(0.2)
+    if os.path.getmtime(path) == t0:
+        state["shot"] = shot("fail-editor")
+        raise Fail(":w did not save the file")
+    time.sleep(0.5)
+    want = "\\ t-ed.fs - for the editor check\n" + T_ED.replace("2 ;\n", "2 ;  \\ changed\n")
+    got = open(path).read()
+    if got != want:
+        raise Fail("t-ed.fs after :w: %r" % got[:120])
+    xtype(":q\n")
+    time.sleep(2)
+    gone(emu, "ed1")
+    xtype('s" ed1" snap\n')
+    if not wait_file(emu, "ed1.ok", 15):
+        state["shot"] = shot("fail-editor")
+        raise Fail(":q did not give the console back")
+    if ": t-ed2" in scr(emu, "ed1"):
+        raise Fail("the file is still on the screen after :q")
+    return "opened, a line changed, :w saved it, :q closed it"
+
+
+def logged(emu, name, keys, timeout=30):
+    if not feed(emu, keys, name, timeout, [name]):
+        raise Fail("no log (an error or a key wait?)")
+    return text(emu, name)
+
+
+TOOL_DEFS = (": tsq ( n -- n' ) dup * 1+ ;\n"
+             ": tw1 ( -- n ) 3 4 + ;\n"
+             ": tw2 ( -- ) tw1 drop ;\n"
+             ": tz ( -- ) 100 0 do loop ;\n"
+             ": tb1 ( -- ) true abort\" tb-error\" ;\n"
+             ": tb2 ( -- ) tb1 ;\n")
+
+
+@in_session
+def check_tools(emu):
+    def defs(emu):                                   # not copied into each other
+        if not feed(emu, k("marker -ttools nc-limit @ tsave ! 0 nc-limit !\n", TOOL_DEFS,
+                           'tsave @ nc-limit ! s" tdefs" mark\n'), "tdefs", 20):
+            raise Fail("the test words did not compile")
+    defs(emu)
+    bad, good = [], []
+    cur = [emu]
+
+    def one(name, keys, pattern, timeout=30):
+        try:
+            out = logged(cur[0], name, keys, timeout)
+        except Fail as e:
+            bad.append("%s: %s" % (name, e))
+            session["broken"] = True                 # start again for the next
+            cur[0] = dev_session(); defs(cur[0])
+            return
+        if re.search(pattern, out, re.S):
+            good.append(name)
+        else:
+            bad.append("%s: %r" % (name, out.strip()[-60:]))
+    one("help", k('log{ help dup s" help" }log\n'), r"dup\s+\( u -- u u \)")
+    one("locate", k('log{ locate c-emit s" locate" }log\n', "x"), r"con80\.fs")
+    one("where", k('log{ where c-emit s" where" }log\n', "x"), r"\.fs")
+    one("bt", k("tb2\n", 'log{ bt s" bt" }log\n'), r"tb1.*tb2|tb2.*tb1")
+    one("break-at", k("break-at tw1\n", 'log{ tw2 s" break-at" }log\n', "C", "unbreak\n"),
+        r"Stop in tw1")
+    one("debug", k('log{ 3 debug tsq s" debug" }log\n', " C"), r"Done <1> 10")
+    one("timeit", k('log{ timeit tz s" timeit" }log\n'), r"cycles \d+ microseconds \d+")
+    feed(cur[0], k("-ttools\n", 's" tend" mark\n'), "tend", 20)
+    if bad:
+        raise Fail("; ".join(bad))
+    return " ".join(good)
+
+
+@in_session
+def check_opt(emu):
+    keys = k("page fload opt-bench.fs\n", "-tools\n",             # opt:'s tools out
+             ": r! ( a -- ) >r x @ r@ ! y @ r@ 2 + ! z @ r@ 4 + ! "
+             "0 256 0 do tbl i + c@ + loop r> 6 + ! ;\n",
+             "create r1 8 allot  create r2 8 allot\n",
+             ": run1 ( xt a -- ) >r tbl 256 erase 0 x ! 0 y ! 0 z ! execute r> r! ;\n",
+             ": same ( xt1 xt2 -- ) r1 run1 r2 run1 r1 8 r2 8 compare 0= 1 and . ;\n",
+             "log{ ' a1 ' c1 same ' b1 ' c1 same ' a2 ' c2 same "
+             "' b2 ' c2 same ' a4 ' c4 same ' b4 ' c4 same "
+             "7 a3s 7 c3s = 1 and . 7 b3s 7 c3s = 1 and . bench s\" opt\" }log\n",
+             "-opt-bench\n")
+    out = logged(emu, "opt", keys, 120).replace("\r", "\n")
+    m = re.match(r"\s*([01 ]+?)\s*\n", out)
+    flags = m.group(1).split() if m else []
+    if flags != ["1"] * 8:
+        raise Fail("opt: and : differ: %r" % out[:40])
+    rows = re.findall(r"^([a-z][a-z ]+?)\s+(\d+)\s+(\d+)\s+(\d+)\s*$", out, re.M)
+    t = "; ".join("%s/%s/%s" % r[1:] for r in rows)
+    return "the same results; 1/100 s for calls/inline/opt: " + t
+
+
+@in_session
+def check_fetch(emu):
+    gone(emu, "bounce.fs")
+    if not feed(emu, k("fetch bounce.fs\n", 's" fetch" mark\n'), "fetch", 60):
+        raise Fail("fetch did not end")
+    if not os.path.exists(spath(emu, "bounce.fs")):
+        raise Fail("bounce.fs did not come")
+    if read(emu, "bounce.fs") != open(os.path.join(EX, "bounce.fs"), "rb").read():
+        raise Fail("bounce.fs differs from the server's")
+    return "bounce.fs came whole (%d B)" % os.path.getsize(spath(emu, "bounce.fs"))
+
+
+def old_version(name):
+    """An older version of a file that files.txt lists, from git."""
+    cur = fsum(open(os.path.join(EX, name), "rb").read())
+    revs = subprocess.run(["git", "-C", EX, "log", "--format=%H", "--", name],
+                          capture_output=True, text=True).stdout.split()
+    for r in revs:
+        data = subprocess.run(["git", "-C", EX, "show", "%s:./%s" % (r, name)],
+                              capture_output=True).stdout
+        if data and fsum(data) != cur:
+            return data
+    return None
+
+
+def check_files_txt():
+    lines = dict((l.split()[0], l.split()[1:]) for l in open(os.path.join(EX, "files.txt"))
+                 if l.strip())
+    stale = [n for n, sums in lines.items()
+             if os.path.exists(os.path.join(EX, n))
+             and fsum(open(os.path.join(EX, n), "rb").read()) != sums[0]]
+    if stale:
+        raise Fail("not current for: %s (python3 mkfiles.py)" % " ".join(stale[:6]))
+    return "%d files, all current" % len(lines)
+
+
+@in_session
+def check_update(emu):
+    old = old_version("padtest.fs")
+    if old is None:
+        raise Fail("no older padtest.fs in git")
+    for n in ("padtest.fs", "fload.fs", "life.fs"):
+        shutil.copy(os.path.join(EX, n), emu.store)
+    gone(emu, "padtest.fs.old", "fload.fs")
+    open(spath(emu, "padtest.fs"), "wb").write(old)
+    mine = read(emu, "life.fs") + b"\\ changed here\n"
+    open(spath(emu, "life.fs"), "wb").write(mine)
+    out = logged(emu, "update", k("need update\n", 'log{ update s" update" }log\n'), 300)
+    cur = lambda n: open(os.path.join(EX, n), "rb").read()    # noqa: E731
+    why = []
+    if read(emu, "padtest.fs") != cur("padtest.fs"):
+        why.append("padtest.fs not brought up to date")
+    if not os.path.exists(spath(emu, "padtest.fs.old")) or read(emu, "padtest.fs.old") != old:
+        why.append("no padtest.fs.old")
+    if not os.path.exists(spath(emu, "fload.fs")) or read(emu, "fload.fs") != cur("fload.fs"):
+        why.append("fload.fs not fetched")
+    if read(emu, "life.fs") != mine or "life.fs kept, changed here" not in out:
+        why.append("life.fs not kept")
+    if "2 files fetched" not in out:
+        why.append("it says: %r" % out.strip()[-40:])
+    open(spath(emu, "life.fs"), "wb").write(cur("life.fs"))
+    if why:
+        raise Fail("; ".join(why))
+    return "an old file renewed (.old kept), a missing one fetched, a changed one kept"
+
+
+@in_session
+def check_remote(emu):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind(("127.0.0.1", PORT))
+    s.settimeout(0.2)
+    try:
+        while True:                                    # what came before
+            try:
+                s.recvfrom(4096)
+            except socket.timeout:
+                break
+        s.sendto(b"7 6 * .\r", ("127.0.0.2", PORT))
+        got, end = b"", time.time() + 15
+        while time.time() < end and b"42" not in got:
+            try:
+                got += s.recvfrom(4096)[0]
+            except socket.timeout:
+                pass
+    finally:
+        s.close()
+    if b"42" not in got:
+        raise Fail("no answer over UDP: %r" % got[-60:])
+    return "a line sent over the fake ESP32 is run, the answer comes back"
+
+
+def apps_store():
+    """A copy of the dev storage with the start-up without WiFi (as on the
+    board in PC-link mode): with WiFi and tlib.fs there is no room for the
+    shooter."""
+    emu = session.get("emu")
+    if emu:
+        emu.stop()
+        session.pop("emu")
+    src, d = os.path.join(WORK, "dev"), os.path.join(WORK, "apps")
+    if not os.path.exists(os.path.join(src, "dev.img")):
+        raise Fail("no dev.img (dev-scratch failed)")
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    shutil.copytree(src, d)
+    start = open(os.path.join(d, "autoexec.fs")).read().split("\n")
+    open(os.path.join(d, "autoexec.fs"), "w").write("\n".join(
+        l for l in start if not re.match(r"(fload wifi|need fetch|fload remote)", l)))
+    return d
+
+
+def check_load_time():
+    d = apps_store()
+    emu = Emu(d, tag="load-time")
+    try:
+        ready(emu, 120)
+        keys = k('log{ t{ fload stars-art.fs fload stars-big.fs fload stars.fs }t s" ltime" }log\n')
+        out = logged(emu, "ltime", keys, 120)
+        m = re.search(r"cycles (\d+)\s+us (\d+)", out)
+        if not m:
+            raise Fail("no time: %r" % out[-60:])
+        return "stars-art, stars-big, stars.fs: %.2f s of 65C02 time (%d cycles)" % (
+            int(m.group(2)) / 1e6, int(m.group(1)))
+    finally:
+        emu.stop()
+
+
+def check_save_app():
+    d = apps_store()
+    emu = Emu(d, tag="apps")
+    session.update(emu=emu, broken=False)
+    ready(emu, 120)
+    for n in ("ball.fs", "ball.neo", "stars.neo", "sa1"):
+        gone(emu, n)
+    keys = k("new ball\n", "fload ball.fs\n",                   # it runs the ball
+             "save-app ball play\n", 's" sa1" mark\n')
+    put_keys(emu, keys)
+    time.sleep(0.3)
+    xtype("kf\n")
+    if not wait_file(emu, "ball.fs", 20):
+        raise Fail("new ball made no ball.fs")
+    time.sleep(8)
+    xkey("Escape", hold=0.2)                            # Esc ends the ball
+    if not wait_file(emu, "sa1.ok", 240) or not os.path.exists(spath(emu, "ball.neo")):
+        state["shot"] = shot("fail-save-app")
+        raise Fail("save-app ball made no ball.neo")
+    # The shooter in a start of its own, without tlib.fs (no room for its
+    # save-app with it, or after the ball's): typed, and waited for by the
+    # files it writes.
+    emu.stop()
+    emu = Emu(d, tag="apps2")
+    session.update(emu=emu, broken=True)
+
+    def typed(line, name, timeout, retry=False):
+        gone(emu, name)
+        for _ in range(4 if retry else 1):
+            xtype(line + ' here 0 s" %s" file-save drop\n' % name)
+            if wait_file(emu, name, timeout):
+                return
+        state["shot"] = shot("fail-save-app")
+        raise Fail("no answer to: " + line)
+    end = time.time() + 120
+    while not quiet_for(emu, 6) and time.time() < end:
+        time.sleep(1)
+    typed("", "m0", 15, retry=True)
+    typed("fload stars-art.fs", "m1", 60)
+    typed("fload stars-big.fs", "m2", 60)
+    typed("fload stars.fs", "m3", 60)
+    xtype("4660 seed ! save-app stars stars\n")          # the rest of its line
+    if not wait_file(emu, "stars.neo", 200):               # is for save-app
+        state["shot"] = shot("fail-save-app")
+        raise Fail("save-app stars made no stars.neo")
+    size = -1
+    while size != os.path.getsize(spath(emu, "stars.neo")):
+        size = os.path.getsize(spath(emu, "stars.neo")); time.sleep(2)
+    if not os.path.exists(spath(emu, "stars.neo")):
+        state["shot"] = shot("fail-save-app")
+        raise Fail("save-app stars made no stars.neo")
+    session["broken"] = True                           # memory is full of the game
+    return "ball.neo %d B, stars.neo %d B" % (os.path.getsize(spath(emu, "ball.neo")),
+                                               os.path.getsize(spath(emu, "stars.neo")))
+
+
+def screen_bytes():
+    r = xd.screen().root
+    g = r.get_geometry()
+    return r.get_image(0, 0, g.width, g.height, X.ZPixmap, 0xffffffff).data
+
+
+def run_app(name, secs=6):
+    """The app alone, as autoexec.neo: it draws, its picture moves, and
+    Esc ends it with a reset (the emulator's exitonreset)."""
+    src = os.path.join(WORK, "apps")
+    app = os.path.join(src, name + ".neo")
+    if not os.path.exists(app):
+        raise Fail("no %s.neo (save-app failed)" % name)
+    d = os.path.join(WORK, "app-" + name)
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    os.makedirs(d)
+    shutil.copy(app, os.path.join(d, "autoexec.neo"))
+    emu = Emu(d, extra=["exitonreset"], cwd=d, tag="app-" + name)
+    try:
+        time.sleep(secs)
+        if not emu.alive():
+            raise Fail("the emulator ended by itself")
+        cols = screen_colours()
+        a = screen_bytes(); time.sleep(1); b = screen_bytes()
+        moved = sum(1 for i in range(0, len(a), 4 * 13) if a[i:i + 3] != b[i:i + 3])
+        state["shot"] = shot("app-" + name)
+        xkey("Escape", hold=0.2)
+        try:
+            emu.p.wait(15)
+        except subprocess.TimeoutExpired:
+            raise Fail("Esc did not end the app (no reset)")
+        state.pop("shot")
+        if cols < 4:
+            raise Fail("the screen has %d colours" % cols)
+        if moved == 0:
+            raise Fail("the picture did not move in a second")
+        return "%d colours on the screen, it moves (%d samples), Esc reset the Neo" % (
+            cols, moved)
+    finally:
+        emu.stop()
+
+
+CHECKS = [
+    ("build", check_build),
+    ("plain-full", lambda: check_plain(FULL, "plain-full")),
+    ("plain-lean", lambda: check_plain(LEAN, "plain-lean")),
+    ("files.txt", check_files_txt),
+    ("dev-scratch", check_dev_scratch),
+    ("dev-image", check_dev_image),
+    ("picture", check_picture),
+    ("backspace", check_backspace),
+    ("editor", check_editor),
+    ("tools", check_tools),
+    ("opt", check_opt),
+    ("padtest", check_padtest),
+    ("remote", check_remote),
+    ("fetch", check_fetch),
+    ("update", check_update),
+    ("load-time", check_load_time),
+    ("save-app", check_save_app),
+    ("app-ball", lambda: run_app("ball")),
+    ("app-stars", lambda: run_app("stars")),
+]
+
+
+def main():
+    names = [n for n, _ in CHECKS]
+    want = sys.argv[1:]
+    if want == ["-l"]:
+        print(" ".join(names)); return 0
+    for w in want:
+        if w not in names:
+            sys.exit("no check %s; there are: %s" % (w, " ".join(names)))
+    os.makedirs(WORK, exist_ok=True)
+    lock = os.path.join(WORK, "run.pid")
+    if os.path.exists(lock):
+        try:
+            os.kill(int(open(lock).read()), 0)
+            sys.exit("another run is going (%s)" % lock)
+        except (ProcessLookupError, ValueError):
+            pass
+    open(lock, "w").write(str(os.getpid()))
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(3))
+    signal.signal(signal.SIGINT, lambda *a: sys.exit(3))
+    try:
+        for n, fn in CHECKS:
+            if want and n not in want:
+                continue
+            t = time.time()
+            try:
+                why = fn()
+                result(n, True, "%s (%.0f s)" % (why, time.time() - t))
+            except Fail as e:
+                pic = state.pop("shot", None)
+                result(n, False, "%s (%.0f s)%s" % (e, time.time() - t,
+                                                     ", screen in " + pic if pic else ""))
+            except Exception as e:                       # a bug here, or a file missing
+                result(n, False, "%s: %s" % (type(e).__name__, e))
+                session["broken"] = True
+    finally:
+        for e in running:
+            e.stop()
+        os.remove(lock)
+    bad = [r for r in results if not r[1]]
+    say("---- %d checks, %d passed, %d failed, %.0f s" % (
+        len(results), len(results) - len(bad), len(bad), time.time() - t_start))
+    for r in bad:
+        say("FAIL", r[0])
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

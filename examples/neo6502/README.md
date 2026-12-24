@@ -58,6 +58,7 @@ USB port. The examples:
 | `neokernel.py` | makes `neo-kernel.bin` for `app-basic` from the firmware's sources |
 | `update.fs`, `files.txt`, `mkfiles.py` | `update`: fetches the files that have a newer version (see "Keeping the files up to date"); `files.txt` lists the checksums of every version, `mkfiles.py` makes it |
 | `autoexec-dev.fs` | a start-up file for making a game: `neo-min.fs`, `con80.fs`, the overlays, the game words, `wifi.fs`, `remote.fs` |
+| `tests/` | the regression run on the PC: `tests/run.sh` builds both kernels and checks the Forth side on the emulator (see "Testing on the PC") |
 
 ## What you need
 
@@ -1511,6 +1512,51 @@ files takes most of the time (help.txt is 155 KB).
 
 `files.txt` is made on the PC with `python3 mkfiles.py` (in this folder),
 before a commit, so that the newest checksums are those of the commit.
+
+## Testing on the PC
+
+`tests/run.sh` is the regression run of the Forth side: it builds both
+kernels in the repository's root, then runs the checks below on the
+emulator, unattended, in an X display of its own (an Xvfb). Each check
+prints PASS or FAIL with a reason, the run ends with a summary, and it
+exits with 1 when one failed. A full run takes about 13 minutes.
+
+```
+NEO_EMU=path/to/neo TASS=path/to/64tass tests/run.sh      all checks
+tests/run.sh editor tools                                 only these
+tests/run.sh -l                                           their names
+```
+
+The emulator must be the firmware fork's (branch `usb-serial`): the
+checks use its `usbserial:` (a fake ESP32 on a pseudo-terminal,
+`tests/fake_esp.py`) and `exitonreset`. The other settings are in the
+head of `run.sh` (Python with python-xlib, the display, the UDP port).
+
+| check | what it does |
+|---|---|
+| build | `make` of both kernels |
+| plain-full, plain-lean | each kernel alone: the prompt answers, a file is written |
+| files.txt | `files.txt` has the checksum of every file as it is now |
+| dev-scratch | `autoexec-dev.fs` on an empty storage: `dev.img` and the overlays are made, WiFi and the remote come up |
+| dev-image | the same storage again: the start-up loads the image |
+| picture | the screen of `tests/scr.fs` is the expected one (characters, colours, cursor) |
+| backspace | backspace over wrapped lines, in the middle and at the bottom of the screen |
+| editor | `edit`, a line changed, `:w`, `:q`, the file as expected |
+| tools | `help`, `locate`, `where`, `bt`, `break-at`, `debug`, `timeit` |
+| opt | `opt-bench.fs`: `opt:` words give the results of the `:` words |
+| padtest | held keys (the keyboard as a controller) are shown |
+| remote | a line sent over UDP to the fake ESP32 is run, the answer comes back |
+| fetch, update | against the fake ESP32: a file fetched; an old file renewed, a missing one fetched, a changed one kept |
+| load-time | `stars-art.fs`, `stars-big.fs` and `stars.fs` loaded: the 65C02 time it takes |
+| save-app | `new ball` (run, then Esc) and the shooter made into `ball.neo` and `stars.neo`, in the start-up without WiFi |
+| app-ball, app-stars | each app alone as `autoexec.neo`: it draws, the picture moves, Esc resets the Neo |
+
+The keys come from a file: `tests/tlib.fs` (loaded after the start-up)
+makes `kf` read the keys from files (`k00.txt` ...) as if they were typed, and writes what is
+printed (`log{ ... }log`) and the screen (`snap`) back to the storage
+folder, where `tests/neotest.py` compares them; the expected screens are
+in `tests/expect/`. After a change that alters a screen on purpose, look
+at the screen and run with `NEO_BLESS=1` to write the new one.
 
 ## Notes
 

@@ -1,0 +1,60 @@
+46 the quick brown fox jumps over the lazy dog
+47 the quick brown fox jumps over the lazy dog
+48 the quick brown fox jumps over the lazy dog
+49 the quick brown fox jumps over the lazy dog
+50 the quick brown fox jumps over the lazy dog
+51 the quick brown fox jumps over the lazy dog
+52 the quick brown fox jumps over the lazy dog
+53 the quick brown fox jumps over the lazy dog
+54 the quick brown fox jumps over the lazy dog
+55 the quick brown fox jumps over the lazy dog
+56 the quick brown fox jumps over the lazy dog
+57 the quick brown fox jumps over the lazy dog
+58 the quick brown fox jumps over the lazy dog
+59 the quick brown fox jumps over the lazy dog
+60 the quick brown fox jumps over the lazy dog
+61 the quick brown fox jumps over the lazy dog
+62 the quick brown fox jumps over the lazy dog
+63 the quick brown fox jumps over the lazy dog
+64 the quick brown fox jumps over the lazy dog
+65 the quick brown fox jumps over the lazy dog
+66 the quick brown fox jumps over the lazy dog
+67 the quick brown fox jumps over the lazy dog
+68 the quick brown fox jumps over the lazy dog
+69 the quick brown fox jumps over the lazy dog
+70 the quick brown fox jumps over the lazy dog
+71 the quick brown fox jumps over the lazy dog
+72 the quick brown fox jumps over the lazy dog
+73 the quick brown fox jumps over the lazy dog
+74 the quick brown fox jumps over the lazy dog
+75 the quick brown fox jumps over the lazy dog
+76 the quick brown fox jumps over the lazy dog
+77 the quick brown fox jumps over the lazy dog
+78 the quick brown fox jumps over the lazy dog
+79 the quick brown fox jumps over the lazy dog
+80 the quick brown fox jumps over the lazy dog
+81 the quick brown fox jumps over the lazy dog
+82 the quick brown fox jumps over the lazy dog
+83 the quick brown fox jumps over the lazy dog
+84 the quick brown fox jumps over the lazy dog
+85 the quick brown fox jumps over the lazy dog
+86 the quick brown fox jumps over the lazy dog
+87 the quick brown fox jumps over the lazy dog
+88 the quick brown fox jumps over the lazy dog
+89 the quick brown fox jumps over the lazy dog
+90 the quick brown fox jumps over the lazy dog
+91 the quick brown fox jumps over the lazy dog
+92 the quick brown fox jumps over the lazy dog
+93 the quick brown fox jumps over the lazy dog
+94 the quick brown fox jumps over the lazy dog
+95 the quick brown fox jumps over the lazy dog
+96 the quiat 10 50 fox jumps over the lazy dog
+97 the quick brown fox jumps over the lazy dog
+ okthe quick brown fox jumps over the lazy dog
+99 the quick brown fox jumps over the lazy dog
+ !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmno
+pqrstuvwxyz{|}~ !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`
+abcdefghijklmnopqrstuvwxyz{|}~ !"#$%&'()
+aX   1
+colours ink 4
+-- colours 655578729c80 cursor 0 53
