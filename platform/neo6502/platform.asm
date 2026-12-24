@@ -38,13 +38,14 @@ ram_end = tali_start-1          ; RAM for Tali's dictionary etc. ends here
 ;TALI_OPTIONAL_WORDS := [ "ed", ... ]
 ; The lean variant ("make taliforth-neo6502-lean.neo VARIANT=lean") is for
 ; work that needs the memory, a game with its tools: it leaves out the line
-; editor ED, the block words with the block editor and the RAM drive, and
-; the disassembler with SEE.  That is 3.7 KB less code and no 1 KB block
-; buffer: 4.8 KB more for the dictionary.  SEE is in examples/neo6502/see.fs
+; editor ED, the block words with the block editor and the RAM drive,
+; the disassembler with SEE, and ENVIRONMENT? (with its tables, 300 bytes:
+; room for the faster name search).  That is 4.1 KB less code and no 1 KB block
+; buffer: 5 KB more for the dictionary.  SEE is in examples/neo6502/see.fs
 ; instead, written in Forth and loaded from a file when the word is used
 ; ("nosee" takes the kernel's own, which could only dump, out).
 .if VARIANT == "lean"
-TALI_OPTIONAL_WORDS := [ "facility", "environment?", "assembler", "wordlist", "nosee" ]
+TALI_OPTIONAL_WORDS := [ "facility", "assembler", "wordlist", "nosee" ]
 .endif
 
 ; Neo6502 uses CR

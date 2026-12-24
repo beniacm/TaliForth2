@@ -1,14 +1,28 @@
 tester: s" INCORRECT RESULT: " error leave compiled
 tester: s" WRONG NUMBER OF RESULTS: " error compiled
-core_b: T{ here unused + 3FF + -> 7FFF }T INCORRECT RESULT: T{ here unused + 3FF + -> 7FFF }T ACTUAL RESULT: { -5201 } ok
+core_b: T{ here unused + 3FF + -> 7FFF }T INCORRECT RESULT: T{ here unused + 3FF + -> 7FFF }T ACTUAL RESULT: { -5101 } ok
 core_b: INCORRECT RESULT: s\" \a\b\e\f\l\m\n\q\r\t\v\z\"\x41\\" 2dup dump compare -> 0 }T ACTUAL RESULT: { -1 } ok
+core_c: T{ s" x:notfound" environment? dup 0= xor invert -> <false> }T >environment?< Undefined word or invalid number
+core_c: T{ s" /COUNTED-STRING" environment? -> FF <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" /HOLD" environment? -> FF <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" /PAD" environment? -> 54 <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" ADDRESS-UNIT-BITS" environment? -> 8 <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" FLOORED" environment? -> <false> <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" MAX-CHAR" environment? -> FF <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" MAX-N" environment? -> 7FFF <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" MAX-U" environment? -> FFFF <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" RETURN-STACK-CELLS" environment? -> 80 <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" STACK-CELLS" environment? -> 20 <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" WORDLISTS" environment? -> 9 <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" MAX-D" environment? -> 7FFFFFFF. <true> }T >environment?< Undefined word or invalid number
+core_c: T{ s" MAX-UD" environment? -> FFFFFFFF. <true> }T >environment?< Undefined word or invalid number
 tools: T{ capture-output words restore-output nip 1024 2048 within -> true }T INCORRECT RESULT: T{ capture-output words restore-output nip 1024 2048 within -> true }T ACTUAL RESULT: { 0 } ok
 tools: :noname blkbuffer 32 bounds do i i c! loop ; execute >blkbuffer< Undefined word or invalid number
 tools: T{ blkbuffer 0 capture-output dump restore-output s\" \n" compare -> 0 }T >blkbuffer< Undefined word or invalid number
 tools: T{ blkbuffer 3 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number
 tools: 0400 00 01 02 ...\n" >...\n"< Undefined word or invalid number
 tools: compare -> 0 }T Data stack underflow
-tools: Return stack: 84 D8 4D F7 CE B7
+tools: Return stack: D8 D8 37 F7 CE B8
 tools: T{ blkbuffer 11 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number
 tools: 0400 00 01 02 03 04 05 06 07 08 09 0A ........ ...\n" >0A< Undefined word or invalid number
 tools: T{ blkbuffer 32 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number

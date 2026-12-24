@@ -512,7 +512,7 @@ endof  (C: case-sys1 of-sys1-- case-sys2)
 This is a dummy entry, the code is shared with ELSE
 
 environment?  ( addr u -- 0 | i*x true )
-Return system information.  (ANS core, in the kernel)
+Return system information.  (ANS core, in the full kernel, not in the lean one)
 
 erase  ( addr u -- )
 Fill memory region with zeros.  (ANS core ext, in the kernel)

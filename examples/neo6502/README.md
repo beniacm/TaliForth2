@@ -73,7 +73,7 @@ USB port. The examples:
   For a game with its tools in memory there is a lean build,
   `taliforth-neo6502-lean.neo` (`make taliforth-neo6502-lean.neo
   VARIANT=lean`): without the line editor `ed`, the block words, the
-  disassembler and `see` it leaves 4.9 KB more for your program (42.5 KB
+  disassembler, `see` and `environment?` it leaves 5.1 KB more for your program (42.8 KB
   instead of 37.6 KB at the start). Everything in "Making a game" runs
   on it, and `see` comes back from a file when it is used (`see.fs`);
   `fs2blk.fs` and the block words below need the full build.
@@ -563,7 +563,7 @@ stars
 fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
 
-What fits: Tali has 37.6 KB for all of it, the lean build 42.5 KB. After
+What fits: Tali has 37.6 KB for all of it, the lean build 42.8 KB. After
 the start-up of `autoexec-dev.fs` 20.7 KB are free: `neo-min.fs` and the
 80 column console take 5.0 KB, `layers.fs`, `game.fs` and `sound.fs`
 7.9 KB, WiFi and the remote console 8.7 KB. `-wifi` gives those back
@@ -1186,10 +1186,10 @@ spare in each part, and when it runs out, in which part, what was left
 and what it needed. Whatever way it ends, it leaves nothing behind, and
 the next save-app in the same session makes the same file from the
 same program. In the emulator, without WiFi (the start-up file without
-`wifi.fs`, `fetch` and `remote.fs`: 28861 bytes free), the shooter
-loads and save-app makes stars.neo with 3823 bytes to spare while it
-follows the program and 8043 while it writes the file (the regression
-command fails below 2 KB). With WiFi loaded (20178 bytes free at the
+`wifi.fs`, `fetch` and `remote.fs`: 29117 bytes free), the shooter
+loads and save-app makes stars.neo with 3584 bytes to spare while it
+follows the program and 8299 while it writes the file (the regression
+command fails below 2 KB). With WiFi loaded (20434 bytes free at the
 start) the first part does not fit beside the shooter: save-app says
 so and names `-wifi` (8.5 KB back); start with it, then load the game
 and save it:
@@ -1197,7 +1197,7 @@ and save it:
 ```
 -wifi
 fload stars-art.fs  fload stars-big.fs  fload stars.fs
-save-app stars stars hdmi    \ stars.neo: 22156 bytes (30346 after a run)
+save-app stars stars hdmi    \ stars.neo: 22041 bytes (30231 after a run)
 ```
 
 **Limits.** Code that is only in a CREATEd body (an interrupt handler
@@ -1224,9 +1224,9 @@ without a run, the shooter is 22372 bytes, see above):
 | ball (`new ball`) | 10377 | 2723 | 6084 | 418 | 256 | 9.3 KB |
 | the shooter, `hdmi` | 30589 | 3238 | 12883 | 544 | 12032 | 16.7 KB + art |
 
-In the emulator with this version (two-part save-app, the kernel of
-19231 bytes): `ball.neo` 10139 bytes after a run; the shooter 22122
-bytes plain, 22156 with `hdmi`, 30346 with `hdmi` after a run.
+In the emulator with this version (two-part save-app, the lean kernel
+of 18953 bytes): `ball.neo` 10024 bytes after a run; the shooter 22007
+bytes plain, 22041 with `hdmi`, 30231 with `hdmi` after a run.
 
 The art is loaded above the program and copied to the graphics RAM at
 the start; after that its room is free for the game. In the Forth
@@ -1285,15 +1285,17 @@ never the whole file. A lookup takes about 1 second on the board (the
 overlay coming in, a dozen reads of the index, the entry's text).
 
 The files are made on the PC by `mkhelp.py` (`python3 mkhelp.py`, in
-this directory; they are committed, so `fetch` gets them): 899 entries,
-help.txt 168 KB, help.idx 21 KB. Its sources:
+this directory; they are committed, so `fetch` gets them): 904 entries,
+help.txt 169 KB, help.idx 21 KB. Its sources:
 
 - the kernel words: Tali's glossary, `docs/ch_glossary.adoc`, in its
   own words (Tali Forth 2 is in the public domain, see `COPYING.txt`),
   only for the words that are in the lean kernel (`help-kernel.txt`,
   the list, comes from the kernel binary: `python3 mkhelp.py --kernel
   ../../taliforth-neo6502-lean.bin --labels
-  ../../platform/neo6502/neo6502-lean-labelmap.txt`);
+  ../../platform/neo6502/neo6502-lean-labelmap.txt`), and for
+  `environment?`, which the lean kernel no longer has (`FULL_ONLY` in
+  `mkhelp.py`: its entry says so);
 - the Neo6502 API words: the table in this README and the comments of
   `platform/neo6502/platform_neoapi.asm`;
 - the words of the `.fs` files: their stack comments, the comment
@@ -1533,7 +1535,7 @@ before a commit, so that the newest checksums are those of the commit.
 kernels in the repository's root, then runs the checks below on the
 emulator, unattended, in an X display of its own (an Xvfb). Each check
 prints PASS or FAIL with a reason, the run ends with a summary, and it
-exits with 1 when one failed. A full run takes about 32 minutes.
+exits with 1 when one failed. A full run takes about 30 minutes.
 
 ```
 NEO_EMU=path/to/neo TASS=path/to/64tass tests/run.sh      all checks

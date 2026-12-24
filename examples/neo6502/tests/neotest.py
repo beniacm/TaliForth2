@@ -729,7 +729,14 @@ def check_update(emu):
     for n in ("padtest.fs", "fload.fs", "life.fs"):
         shutil.copy(os.path.join(EX, n), emu.store)
     gone(emu, "padtest.fs.old", "fload.fs")
-    open(spath(emu, "padtest.fs"), "wb").write(old)
+    # sa-core.fs fetched: both parts of save-app go, and are made again
+    ovls = ("save-app.ovl", "sa-write.ovl")
+    for n in ovls:
+        if not os.path.exists(spath(emu, n)):
+            raise Fail("no %s before update (dev-scratch)" % n)
+    keep = {n: read(emu, n) for n in ovls}            # made by the start-up: put
+    gone(emu, "sa-core.fs")                           # back after (the new ones
+    open(spath(emu, "padtest.fs"), "wb").write(old)          # sit on the test words)
     mine = read(emu, "life.fs") + b"\\ changed here\n"
     open(spath(emu, "life.fs"), "wb").write(mine)
     out = logged(emu, "update", k("need update\n", 'log{ update s" update" }log\n'), 300)
@@ -743,12 +750,23 @@ def check_update(emu):
         why.append("fload.fs not fetched")
     if read(emu, "life.fs") != mine or "life.fs kept, changed here" not in out:
         why.append("life.fs not kept")
-    if "2 files fetched" not in out:
+    if "3 files fetched" not in out:
         why.append("it says: %r" % out.strip()[-40:])
+    if not os.path.exists(spath(emu, "sa-core.fs")) or read(emu, "sa-core.fs") != cur("sa-core.fs"):
+        why.append("sa-core.fs not fetched")
+    left = [n for n in ovls if os.path.exists(spath(emu, n))]
+    if left:
+        why.append("sa-core.fs fetched, but %s still there" % " ".join(left))
+    elif not feed(emu, k("need save-app need sa-write\n", 's" remade" mark\n'), "remade", 400) \
+            or [n for n in ovls if not os.path.exists(spath(emu, n))]:
+        why.append("save-app's two parts not made again")
     open(spath(emu, "life.fs"), "wb").write(cur("life.fs"))
+    for n, data in keep.items():
+        open(spath(emu, n), "wb").write(data)
     if why:
         raise Fail("; ".join(why))
-    return "an old file renewed (.old kept), a missing one fetched, a changed one kept"
+    return ("an old file renewed (.old kept), a missing one fetched, a changed one kept; "
+            "sa-core.fs fetched: both parts of save-app deleted and made again")
 
 
 @in_session

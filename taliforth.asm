@@ -451,9 +451,28 @@ _loop:
                 beq _maybe
 
 _next_nt:
-                jsr nt_to_nt
-
-                bne _loop        ; A=0 means failure, otherwise try again
+                ; nt_to_nt, inlined: this walk is most of the time spent
+                ; compiling.  A one-byte link (FP clear) never ends the
+                ; list: only a two-byte link can be 0.
+                lda (tmp1)              ; FP => carry
+                lsr
+                ldy #2
+                lda (tmp1),y            ; the LSB
+                bcs _two
+                cmp tmp1                ; C=1: the new LSB >= the current one,
+                sta tmp1                ; so the MSB is one less
+                bcc _loop
+                dec tmp1+1
+                bra _loop
+_two:
+                pha
+                iny
+                lda (tmp1),y            ; the MSB
+                sta tmp1+1
+                pla
+                sta tmp1
+                ora tmp1+1
+                bne _loop               ; 0: the end of the list
                 bra _done
 
 _maybe:

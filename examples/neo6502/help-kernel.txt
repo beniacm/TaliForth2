@@ -234,7 +234,6 @@ is
 action-of
 useraddr
 buffer:
-environment?
 definitions
 wordlist
 search-wordlist

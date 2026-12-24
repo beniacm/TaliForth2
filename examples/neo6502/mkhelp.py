@@ -69,6 +69,8 @@ TOPICS = [
     (26, 'struct', 'struct.fs', ['begin-structure', 'end-structure', '+field', 'field:', 'cfield:'], 'an overlay, it comes in when used'),
     (26, 'struct', '[if].fs', ['[if]', '[else]', '[then]'], 'an overlay, it comes in when used'),
 ]
+# full-kernel words that the lean one left out later: their entries stay
+FULL_ONLY = ['environment?']
 NAMELEN = 18
 MAXTEXT = 14            # comment lines taken for a word
 
@@ -82,7 +84,9 @@ def kernel_words(binf, labf):
         w = line.split()
         if len(w) == 3 and w[0] == 'al':
             lab[w[2].lstrip('.')] = int(w[1], 16)
-    base = 0x10000 - ((len(img) + 0xFFF) & ~0xFFF)   # the image ends at a 4 KB step
+    base = lab.get('kernel_init')                    # where the image starts (bin2neo)
+    if base is None:
+        base = 0x10000 - ((len(img) + 0xFFF) & ~0xFFF)
     if 'xt_cold' in lab and not base <= lab['xt_cold'] < base + len(img):
         raise SystemExit('kernel image and labels do not match')
 
@@ -260,7 +264,7 @@ def build(kernel=None, labels=None):
     gl = glossary()
     api = neo_api()
     entries = []
-    for w in sorted(set(kw)):
+    for w in sorted(set(kw) | set(FULL_ONLY)):
         if w in api:
             stack, txt, area = api[w]
             body = ['Neo6502, in the kernel (%s).' % area]
@@ -269,7 +273,9 @@ def build(kernel=None, labels=None):
             entries.append((w, 1, '%s  %s' % (w, stack), body))
         elif w in gl:
             stack, short, src, lines = gl[w]
-            body = ['%s.  (%s, in the kernel)' % (short.rstrip('.'), src)] + \
+            where = 'in the full kernel, not in the lean one' if w in FULL_ONLY and w not in kw \
+                else 'in the kernel'
+            body = ['%s.  (%s, %s)' % (short.rstrip('.'), src, where)] + \
                 (['\x01' + lines[0]] + lines[1:] if lines else [])
             entries.append((w, 0, '%s  %s' % (w, stack), body))
         else:

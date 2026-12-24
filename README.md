@@ -7,13 +7,14 @@ saved as an app on the board itself, without a PC. Each line below links
 to its details in [examples/neo6502/README.md](examples/neo6502/README.md).
 
 - [**Editor**](examples/neo6502/README.md#making-a-game-on-the-neo6502): 80 columns, vi commands; runs a line, a block or the whole file (Esc R) without leaving it.
-- [**`help name`**](examples/neo6502/README.md#help-on-the-neo6502) on the board, read from the stick: 899 entries for 855 names; Esc H in the editor.
+- [**`help name`**](examples/neo6502/README.md#help-on-the-neo6502) on the board, read from the stick: 904 entries for 860 names; Esc H in the editor.
 - [**`locate` and `where`**](examples/neo6502/README.md#finding-a-word-in-the-files): the lines of the `.fs` files that define or use a word; a key opens the editor there.
 - [**`save-app`**](examples/neo6502/README.md#making-a-standalone-app): a game as one standalone `.neo`, without the Forth system. It ends in a reset, a restart or NeoBASIC; `hdmi` sends its sound to the monitor.
 - [**`opt:`**](examples/neo6502/README.md#making-a-game-on-the-neo6502) in place of `:` compiles a word to fast 65C02 code, with `for ... next` on a byte index. The kernel's own `:` now also folds a number or a variable into the operator after it.
 - [**Debugging**](examples/neo6502/README.md#debugging): `bt` (the calls at the last error), `break-at`, `debug` (a word a step at a time), `timeit` and `profile`.
 - [**WiFi**](examples/neo6502/README.md#wifi-an-esp32-on-the-usb-port) through an ESP32 on the USB port: `fetch` a file, [`update`](examples/neo6502/README.md#keeping-the-files-up-to-date) the stick to this branch's files, [the Forth console from a PC](examples/neo6502/README.md#the-console-from-your-pc).
-- [**Two kernels**](examples/neo6502/README.md#what-you-need): the full one, and a lean one without `ed`, blocks and the built-in `see`, which leaves more memory for a game.
+- [**Two kernels**](examples/neo6502/README.md#what-you-need): the full one, and a lean one without `ed`, blocks, `environment?` and the built-in `see`, which leaves more memory for a game.
+- [**Tests**](examples/neo6502/README.md#testing-on-the-pc): one command, `examples/neo6502/tests/run.sh`, builds both kernels and runs 28 checks on the emulator, unattended, in about 30 minutes: Tali's own test suite on both kernels, the start-up and its image, the editor and the tools, WiFi with a stand-in ESP32, `update`, `save-app` (with the memory it had to spare) and the apps it makes, started and checked on the screen.
 - [**Firmware**](#firmware) from the fork: a 128 KB store for video and graphics beside the 6502's full 64 KB, where the editor keeps its code; a start that restarts itself when USB fails and records why.
 - From the first release on: `fload`, blocks stored as files, words for the firmware API (graphics, sprites, sound, files, joystick, mouse), `autoexec.fs`.
 
@@ -26,10 +27,11 @@ with both kernels, the files for the stick and the firmware: see
 
 | | figure | where |
 |---|---|---|
-| lean kernel | 19231 bytes; 42496 bytes free at the start | emulator |
-| full kernel | 23038 bytes; 37632 bytes free at the start | emulator |
+| lean kernel | 18953 bytes; 42752 bytes free at the start (19231 and 42496 before the faster name search: it starts a page higher now) | emulator |
+| full kernel | 23065 bytes; 37632 bytes free at the start | emulator |
 | free after the game start-up (`autoexec-dev.fs`), with WiFi and the remote console | 20565 bytes with the faster 80-column console (20746 before it); the backspace fix and the assembler scroll take 173 and 135 bytes more, the remote's wrapper about 8 (emulator) | board |
-| the same without WiFi | 28934 bytes | emulator |
+| the same without WiFi | 29117 bytes | emulator |
+| compiling: the shooter's three files loaded; the dev start-up on an empty stick (it makes `dev.img` and the overlays) | 16.7 s and 140.6 s of 65C02 time (20.4 s and 178.5 s before the kernel's faster name search) | emulator |
 | the 80-column console (`con80.fs`): a character; a new line at the bottom, with the scroll; 100 lines listed; `words` | 275 cycles (6633 before 403fabc); 1853 cycles (was 12889); 216 ms (4791 before 403fabc, 338 before the assembler scroll); 173 ms (3998, 246) | emulator |
 | the same with the remote's output wrapper (`remote.fs`): a character; 100 lines listed | 383 cycles (was 812); 258 ms (was 575) | emulator |
 | the same with the remote console on: 400 characters; `words` | 0.09 s (was 0.44 s); 0.74 s | board |
@@ -38,7 +40,7 @@ with both kernels, the files for the stick and the firmware: see
 | the same for `x @ 15 and 3 or y !  x @ 1+ x !` | 6.12 s, 2.17 s | board |
 | `opt:` against `:` with Tali's inlining, `opt-bench.fs`, 20000 passes (before the kernel's folding) | 2 to 9 times as fast; `x @ 3 + 7 and y !  1 x +!`: 1.42 s, 0.18 s | board |
 | apps made by `save-app` | `ball.neo` 10133 bytes, `stars.neo` (the shooter) 22372 bytes, saved without a run first (30589 after a run: its star maps) | board |
-| the same with the two-part `save-app` of now | `ball.neo` 10139 bytes after a run, `stars.neo` 22122 bytes (22156 with `hdmi`, 30346 with `hdmi` after a run); 3.8 KB and 7.9 KB to spare in its two parts | emulator |
+| the same with the two-part `save-app` of now | `ball.neo` 10024 bytes after a run, `stars.neo` 22007 bytes (22041 with `hdmi`, 30231 with `hdmi` after a run); 3.5 KB and 8.1 KB to spare in its two parts | emulator |
 | `timeit` on a small test word | 1280 cycles, 179 µs | board |
 | the editor while it is open, with the store firmware | 2400 bytes of Forth's memory | board |
 | free beside the open editor, with the shooter and WiFi loaded, store firmware | 9.2 KB | board |
