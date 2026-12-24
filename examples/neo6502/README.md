@@ -1651,7 +1651,7 @@ Files that are not in the list (your own) are not looked at. The
 overlay of a `.fs` file that was fetched is made again when it is next
 used; if the new file has the same size as the old one, which the
 overlay would not notice, the `.ovl` is deleted and `need name` makes it
-again. When a file of the words in `dev.img` is (`neo-min.fs`, `con80.fs`,
+again (`update` says so: until then the overlay's words are unknown). When a file of the words in `dev.img` is (`neo-min.fs`, `con80.fs`,
 `layers.fs`, `game.fs`, `sound.fs`, `dev-make.fs`), `dev.img` and all
 overlays but `update.ovl` go and are made again at the next start. A start-up file (`neo-min.fs`, `wifi.fs`
 ...) counts from the next start: `name.old` is the way back. Summing the

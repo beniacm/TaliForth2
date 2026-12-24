@@ -12,8 +12,8 @@
 \     "kept, changed here"
 \ Files that are not in the list are not looked at.  An overlay of a .fs
 \ that changed is made again when it is used next; when the size stayed
-\ the same (which the overlay would not see) the .ovl is deleted, and
-\ need name  makes it again (both of save-app's when sa-core.fs
+\ the same (which the overlay would not see) the .ovl is deleted, and (it
+\ says so)  need name  makes it again (both of save-app's when sa-core.fs
 \ changed).  A change to the words in dev.img takes dev.img and all
 \ overlays but update.ovl (made again at the next start).  neo-min.fs and
 \ the other files of the start-up count from the next start: until then
@@ -56,10 +56,10 @@ variable u-dev   variable u-new          \ dev.img goes; how many fetched
   s" neo-min.fs" u-is  s" con80.fs" u-is or  s" layers.fs" u-is or
   s" game.fs" u-is or  s" sound.fs" u-is or  s" dev-make.fs" u-is or
   u-dev @ or u-dev ! ;
-: u-ovl ( -- )                           \ name.fs: name.ovl goes
+: u-ovl ( -- f )                         \ name.fs: name.ovl goes; true:
   u-name count  dup 3 > if + 3 - 3 s" .fs" compare 0= else 2drop false then
-  if u-name c@ >r  r@ 3 - u-name c!  s" .ovl" u-cat file-delete drop
-    r> u-name c! then ;
+  if u-name c@ >r  r@ 3 - u-name c!  s" .ovl" u-cat file-delete 0=
+    r> u-name c! else false then ;          \ there was one
 : u-core ( -- )                          \ sa-core.fs is in both parts of
   s" sa-core.fs" u-is 0= if exit then     \ save-app, which do not see it:
   s" save-app.ovl" file-delete drop  s" sa-write.ovl" file-delete drop ;  \ made again
@@ -67,7 +67,7 @@ variable u-dev   variable u-new          \ dev.img goes; how many fetched
   s" files.txt" 0 5 u-open if exit then   \ (the start-up makes them again),
   begin u-line while                      \ but update.ovl: nothing would
     u-word 46 min dup u-name c!  u-name 1+ swap move  2drop
-    s" update.fs" u-is 0= if u-ovl then
+    s" update.fs" u-is 0= if u-ovl drop then
   repeat  5 u-close drop ;
 : u-get ( -- f )                         \ fetch it; true: done
   u-name count type space
@@ -84,7 +84,10 @@ variable u-dev   variable u-new          \ dev.img goes; how many fetched
       2r> 2drop 2drop
       s" .old" u-cat 2dup file-delete drop  u-name count 2swap file-rename drop
       u-get 0= if u-old count u-name count file-rename drop exit then
-      u-name count u-size  u-old count u-size u-d= if u-ovl then  exit
+      u-name count u-size  u-old count u-size u-d= 0= if exit then
+      u-ovl 0= if exit then                \ (of another size it is made
+      u-name count 3 - 2dup type ." .ovl deleted:  need " type  \ again)
+      ."  makes it again" cr  exit
     then
   repeat 2drop 2r> 2drop  u-name count type ."  kept, changed here" cr ;
 : update ( -- )
