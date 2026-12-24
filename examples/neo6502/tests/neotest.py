@@ -711,6 +711,27 @@ def check_editor(emu):
     got = open(path).read()
     if got != want:
         raise Fail("t-ed.fs after :w: %r" % got[:120])
+    # the console under the text: a line longer than a row, rubbed out
+    # back over the wrap, goes on in the row above
+    long = "\\ " + "q" * 83
+    xtype("C"); time.sleep(0.5)
+    xtype(long); time.sleep(0.5)
+    for _ in range(6):
+        xkey("BackSpace")
+    xtype("Z\n"); time.sleep(0.5)
+    gone(emu, "ed2")
+    xtype('s" ed2" snap\n')
+    if not wait_file(emu, "ed2.ok", 15):
+        state["shot"] = shot("fail-editor")
+        raise Fail("no snap from the editor's console")
+    rows = scr(emu, "ed2").split("\n")
+    want = "\\ " + "q" * 77 + "Z"
+    at = [i for i, r in enumerate(rows) if r.startswith("\\ qqq")]
+    if not at or rows[at[-1]] != want or rows[at[-1] + 1].startswith("Z"):
+        state["shot"] = shot("fail-editor")
+        raise Fail("back over the console's wrap: %r" % rows[at[-1]:at[-1] + 2] if at else "no line")
+    xkey("Escape"); time.sleep(0.5)                # (back in the text, typing)
+    xkey("Escape"); time.sleep(0.3)
     xtype(":q\n")
     time.sleep(2)
     gone(emu, "ed1")
@@ -720,7 +741,7 @@ def check_editor(emu):
         raise Fail(":q did not give the console back")
     if ": t-ed2" in scr(emu, "ed1"):
         raise Fail("the file is still on the screen after :q")
-    return "opened, a line changed, :w saved it, :q closed it"
+    return "opened, a line changed, :w saved it, back over the console's wrap, :q closed it"
 
 
 def logged(emu, name, keys, timeout=30):

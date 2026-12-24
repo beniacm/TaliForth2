@@ -411,21 +411,26 @@ variable kpend                           \ a key the menu did not take
 \ error ends up at the command loop as always, and that asks for a key ----
 variable last2                           \ the last two letters written
 create pl 64 allot   variable pl#        \ the console's line, as written
+variable pwrap                           \ the row above goes on in this one
 create plast 64 allot   variable plast#  \ and the one before
 : pane-nl ( -- )
-  pl# @ if pl plast pl# @ move  pl# @ plast# !  0 pl# ! then
+  false pwrap !  pl# @ if pl plast pl# @ move  pl# @ plast# !  0 pl# ! then
   0 pcol !  prow @ 59 < if 1 prow +! exit then
   rows 2 + 80 * $80  rows 1+ 80 * $80  58 rows - 80 *  blit drop
   fresh 59 row! ;
+: pane-bs ( -- )                        \ back: over a wrap to the row above
+  pl# @ if -1 pl# +! then
+  pcol @ if -1 pcol +! exit then
+  pwrap @ prow @ rows 1+ > and if  -1 prow +!  79 pcol !  false pwrap ! then ;
 : pane-emit ( c -- )
   regs c@ 8 <> if emit0 exit then        \ (the picture editor's screen)
   dup 10 = over 13 = or if drop pane-nl exit then
-  dup 8 = if drop pcol @ 1- 0 max pcol ! exit then
+  dup 8 = if drop pane-bs exit then
   dup bl < if drop exit then
   dup bl > if dup last2 @ 8 lshift + last2 ! then
   pl# @ 64 < if dup pl pl# @ + c!  1 pl# +! then
   ch c!  ch prow @ 80 * pcol @ + 1 >scr
-  1 pcol +!  pcol @ 80 = if pane-nl then ;
+  1 pcol +!  pcol @ 80 = if pane-nl  true pwrap ! then ;
 : ok? ( -- f )   last2 @ dup $6F6B = swap $6564 = or ;    \ "ok", "compiled"
 : pane-cursor ( -- )
   pcol @ prow @  2dup 80 * + cobj 4 + !  8 * cobj 2 + !  8 * cobj !  flip ;
