@@ -111,7 +111,7 @@ $5A17 constant %magic#             \ in %magic: the state is there
   dup dup 2 + @ 2* 2* 4 + +              ( list src )
   dup 64 + over %h @ swap - move  64 %h +!
   16 over 2 + +!
-  %late @ if drop 64 %gb +!  64 %pt +! exit then
+  %late @ if drop 64 %gb +!  64 %pt +!  64 %zpc +! exit then
   %cr @ = if 64 %dr +! then  64 %wk +! ;
 variable %k
 : %pos ( a list -- i )                   \ the first range starting above a
