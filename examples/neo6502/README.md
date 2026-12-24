@@ -80,6 +80,11 @@ USB port. The examples:
   instead of 37.4 KB at the start). Everything in "Making a game" runs
   on it, and `see` comes back from a file when it is used (`see.fs`);
   `fs2blk.fs` and the block words below need the full build.
+  Both kernels remember where `find-name` last found a name (64 names),
+  which makes compiling faster. On the board, with WiFi and the remote
+  on, the shooter's three files load in 11.8 s (17.1 s without it), the
+  start-up on an empty stick, which makes `dev.img` and the 27 overlays,
+  takes about 77 s (161 s), and a start from `dev.img` about 14 s (21 s).
 - For WiFi only: an ESP32 board and the Neo6502 firmware with USB serial
   support, also in the releases (see "WiFi" below).
 
