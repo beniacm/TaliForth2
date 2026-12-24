@@ -506,6 +506,52 @@ def check_dev_image():
         session["ready"], "%.1f s, %d cycles" % bt if bt else "?", free(emu))
 
 
+def check_dev_stale():
+    """A dev.img made on another start-up (here: another kernel-id in it):
+    the start-up makes it again, and all overlays of overlays.fs with it."""
+    src = os.path.join(WORK, "dev")
+    if not os.path.exists(os.path.join(src, "dev.img")):
+        raise Fail("no dev.img (dev-scratch failed)")
+    emu = session.get("emu")
+    if emu:
+        emu.stop()
+        session.pop("emu")
+    d = os.path.join(WORK, "stale")
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    shutil.copytree(src, d)
+    img = bytearray(open(os.path.join(d, "dev.img"), "rb").read())
+    img[-2] ^= 0xFF                                     # its kernel-id
+    open(os.path.join(d, "dev.img"), "wb").write(img)
+    names = []
+    for l in open(os.path.join(EX, "overlays.fs")):
+        w = l.split()
+        if len(w) > 1 and w[0] in ("need", "overlay"):
+            names.append(w[1] + ".ovl")
+    t0 = time.time()
+    time.sleep(1.1)
+    emu = Emu(d, esp=True, tag="stale")
+    session.update(emu=emu, broken=True)
+    try:
+        img = os.path.join(d, "dev.img")            # (it is there all along:
+        end = time.time() + 600                       # wait until it is new)
+        while time.time() < end and os.path.getmtime(img) < t0:
+            if not emu.alive():
+                raise Fail("the emulator ended")
+            time.sleep(2)
+        secs = ready(emu, 300)
+        old = [n for n in names if not os.path.exists(os.path.join(d, n))
+               or os.path.getmtime(os.path.join(d, n)) < t0]
+        if os.path.getmtime(os.path.join(d, "dev.img")) < t0:
+            raise Fail("dev.img not made again")
+        if old:
+            raise Fail("not made again: " + " ".join(old))
+    finally:
+        emu.stop()
+        session.pop("emu", None)
+    return "dev.img and the %d overlays made again; ready in %.0f s" % (len(set(names)), secs)
+
+
 def in_session(fn):
     def run():
         emu = dev_session()
@@ -798,9 +844,19 @@ def check_update(emu):
     for n in ovls:
         if not os.path.exists(spath(emu, n)):
             raise Fail("no %s before update (dev-scratch)" % n)
-    keep = {n: read(emu, n) for n in ovls}            # made by the start-up: put
-    gone(emu, "sa-core.fs")                           # back after (the new ones
-    open(spath(emu, "padtest.fs"), "wb").write(old)          # sit on the test words)
+    # a start-up file renewed (sound.fs is in dev.img): dev.img and the
+    # overlays go, but update.ovl.  All put back after: the start-up's ones
+    # (those made here sit on the test words)
+    old_sound = old_version("sound.fs")
+    if old_sound is None:
+        raise Fail("no older sound.fs in git")
+    keep = {n: read(emu, n) for n in os.listdir(emu.store)
+            if n.endswith(".ovl") or n == "dev.img"}
+    listed = [l.split()[0][:-3] for l in open(os.path.join(EX, "files.txt"))
+              if l.split() and l.split()[0].endswith(".fs")]
+    open(spath(emu, "sound.fs"), "wb").write(old_sound)
+    gone(emu, "sa-core.fs")
+    open(spath(emu, "padtest.fs"), "wb").write(old)
     mine = read(emu, "life.fs") + b"\\ changed here\n"
     open(spath(emu, "life.fs"), "wb").write(mine)
     out = logged(emu, "update", k("need update\n", 'log{ update s" update" }log\n'), 300)
@@ -814,10 +870,17 @@ def check_update(emu):
         why.append("fload.fs not fetched")
     if read(emu, "life.fs") != mine or "life.fs kept, changed here" not in out:
         why.append("life.fs not kept")
-    if "3 files fetched" not in out:
+    if "4 files fetched" not in out:
         why.append("it says: %r" % out.strip()[-40:])
     if not os.path.exists(spath(emu, "sa-core.fs")) or read(emu, "sa-core.fs") != cur("sa-core.fs"):
         why.append("sa-core.fs not fetched")
+    if os.path.exists(spath(emu, "dev.img")) or "dev.img and the overlays deleted" not in out:
+        why.append("sound.fs renewed, but dev.img not deleted")
+    left = [n + ".ovl" for n in listed if n != "update" and os.path.exists(spath(emu, n + ".ovl"))]
+    if left:
+        why.append("sound.fs renewed, but %s still there" % " ".join(left))
+    if not os.path.exists(spath(emu, "update.ovl")):
+        why.append("update.ovl deleted")
     left = [n for n in ovls if os.path.exists(spath(emu, n))]
     if left:
         why.append("sa-core.fs fetched, but %s still there" % " ".join(left))
@@ -827,10 +890,12 @@ def check_update(emu):
     open(spath(emu, "life.fs"), "wb").write(cur("life.fs"))
     for n, data in keep.items():
         open(spath(emu, n), "wb").write(data)
+    open(spath(emu, "sound.fs"), "wb").write(cur("sound.fs"))
     if why:
         raise Fail("; ".join(why))
     return ("an old file renewed (.old kept), a missing one fetched, a changed one kept; "
-            "sa-core.fs fetched: both parts of save-app deleted and made again")
+            "sa-core.fs fetched: both parts of save-app deleted and made again; "
+            "sound.fs renewed: dev.img and the overlays deleted, but update.ovl")
 
 
 @in_session
@@ -1291,6 +1356,7 @@ CHECKS = [
     ("suite-lean", lambda: check_suite(LEAN, "suite-lean", SUITE, LEAN_PRELUDE)),
     ("dev-scratch", check_dev_scratch),
     ("dev-image", check_dev_image),
+    ("dev-stale", check_dev_stale),
     ("picture", check_picture),
     ("backspace", check_backspace),
     ("editor", check_editor),

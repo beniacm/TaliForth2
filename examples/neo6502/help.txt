@@ -3654,7 +3654,7 @@ It is an overlay (  need update  once makes update.ovl, with the words of fetch.
     (help.txt.old) and fetched
   - one that is here as no version (changed here) stays as it is:
     "kept, changed here"
-Files that are not in the list are not looked at.  An overlay of a .fs that changed is made again when it is used next; when the size stayed the same (which the overlay would not see) the .ovl is deleted, and need name  makes it again (both of save-app's when sa-core.fs changed).  A change to the words in dev.img takes dev.img (made again at the next start).  neo-min.fs and the other files of the start-up count from the next start: until then  name.old  is the way back.
+Files that are not in the list are not looked at.  An overlay of a .fs that changed is made again when it is used next; when the size stayed the same (which the overlay would not see) the .ovl is deleted, and need name  makes it again (both of save-app's when sa-core.fs changed).  A change to the words in dev.img takes dev.img and all overlays but update.ovl (made again at the next start).  neo-min.fs and the other files of the start-up count from the next start: until then name.old  is the way back.
 From update.fs: an overlay, it comes in when used.
 
 locate  ( "name" -- )

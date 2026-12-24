@@ -13,9 +13,11 @@
 \ Files that are not in the list are not looked at.  An overlay of a .fs
 \ that changed is made again when it is used next; when the size stayed
 \ the same (which the overlay would not see) the .ovl is deleted, and
-\ need name  makes it again (both of save-app's when sa-core.fs changed).  A change to the words in dev.img takes
-\ dev.img (made again at the next start).  neo-min.fs and the other files of the
-\ start-up count from the next start: until then  name.old  is the way back.
+\ need name  makes it again (both of save-app's when sa-core.fs
+\ changed).  A change to the words in dev.img takes dev.img and all
+\ overlays but update.ovl (made again at the next start).  neo-min.fs and
+\ the other files of the start-up count from the next start: until then
+\ name.old  is the way back.
 decimal
 s" get-as" find-name 0=  s" fload fetch.fs" rot and  evaluate
 variable upd-nc   nc-limit @ upd-nc !   0 nc-limit !
@@ -61,6 +63,12 @@ variable u-dev   variable u-new          \ dev.img goes; how many fetched
 : u-core ( -- )                          \ sa-core.fs is in both parts of
   s" sa-core.fs" u-is 0= if exit then     \ save-app, which do not see it:
   s" save-app.ovl" file-delete drop  s" sa-write.ovl" file-delete drop ;  \ made again
+: u-ovls ( -- )                          \ every name.ovl of files.txt goes
+  s" files.txt" 0 5 u-open if exit then   \ (the start-up makes them again),
+  begin u-line while                      \ but update.ovl: nothing would
+    u-word 46 min dup u-name c!  u-name 1+ swap move  2drop
+    s" update.fs" u-is 0= if u-ovl then
+  repeat  5 u-close drop ;
 : u-get ( -- f )                         \ fetch it; true: done
   u-name count type space
   u-name count server+  u-name count get-as
@@ -85,7 +93,7 @@ variable u-dev   variable u-new          \ dev.img goes; how many fetched
   0 u-dev !  0 u-new !
   begin u-line while u-file repeat
   5 u-close drop
-  u-dev @ if s" dev.img" file-delete drop
-    ." dev.img deleted: it is made again at the next start" cr then
+  u-dev @ if s" dev.img" file-delete drop  u-ovls
+    ." dev.img and the overlays deleted: made again at the next start" cr then
   u-new @ . ." files fetched" cr ;
 upd-nc @ nc-limit !

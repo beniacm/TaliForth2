@@ -41,6 +41,7 @@ USB port. The examples:
 | `ovlmake.fs`, `overlays.fs` | make an overlay; make those that are missing (see "Overlays") |
 | `new.fs`, `skel.fs` | `new name` writes `name.fs`, a small game to start from |
 | `dev-make.fs` | compiles the game words and saves them as the image `dev.img` |
+| `ovl-new.fs` | (from `dev-make.fs`) the overlays deleted and made again when `dev.img` was made on another start-up |
 | `see.fs`    | `see` with a disassembler, written in Forth, as an overlay   |
 | `load-image.fs`, `save-image.fs` | save what is compiled as a file and load it again in a moment |
 | `con80.fs`  | Forth's console with 80 x 60 characters: 400 characters in 0.09 s on the board, with the remote console on |
@@ -635,8 +636,9 @@ What to know:
   changed `name.fs` it is made again by itself, which needs `ovlmake.fs`
   on the storage. One made at `image0`, as the start-up file does, fits
   whatever is loaded later. After another Tali or a change to
-  `neo-min.fs` or `con80.fs` delete the `.ovl` files and `dev.img`
-  (`s" see.ovl" file-delete .`): the next start makes them again.
+  `neo-min.fs` or `con80.fs` the start finds `dev.img` "made on another
+  start-up" and makes it again, and all overlays with it (`ovl-new.fs`):
+  nothing to delete by hand.
 - With too little memory left it says "No room for name" and the word
   stays unknown. The editor keeps the place while it is on the screen:
   no other overlay comes in then. In both cases `opt:` compiles as `:`
@@ -1524,8 +1526,8 @@ overlay of a `.fs` file that was fetched is made again when it is next
 used; if the new file has the same size as the old one, which the
 overlay would not notice, the `.ovl` is deleted and `need name` makes it
 again. When a file of the words in `dev.img` is (`neo-min.fs`, `con80.fs`,
-`layers.fs`, `game.fs`, `sound.fs`, `dev-make.fs`), `dev.img` goes and is
-made again at the next start. A start-up file (`neo-min.fs`, `wifi.fs`
+`layers.fs`, `game.fs`, `sound.fs`, `dev-make.fs`), `dev.img` and all
+overlays but `update.ovl` go and are made again at the next start. A start-up file (`neo-min.fs`, `wifi.fs`
 ...) counts from the next start: `name.old` is the way back. Summing the
 files takes most of the time (help.txt is 155 KB).
 
@@ -1559,6 +1561,7 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | suite-full, suite-lean | Tali's own test suite (`tests/` in the repository root) on each kernel alone, against the results of the kernels before the search changes (`tests/expect/suite-*.txt`) |
 | dev-scratch | `autoexec-dev.fs` on an empty storage: `dev.img` and the overlays are made, WiFi and the remote come up; the 65C02 time of the start-up |
 | dev-image | the same storage again: the start-up loads the image |
+| dev-stale | a `dev.img` made on another start-up (another kernel-id in it): the start makes it again, and all overlays of `overlays.fs` with it |
 | picture | the screen of `tests/scr.fs` is the expected one (characters, colours, cursor) |
 | backspace | backspace over wrapped lines, in the middle and at the bottom of the screen |
 | editor | `edit`, a line changed, `:w`, `:q`, the file as expected |
@@ -1566,7 +1569,7 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | opt | `opt-bench.fs`: `opt:` words give the results of the `:` words |
 | padtest | held keys (the keyboard as a controller) are shown |
 | remote | a line sent over UDP to the fake ESP32 is run, the answer comes back |
-| fetch, update | against the fake ESP32: a file fetched; an old file renewed, a missing one fetched, a changed one kept |
+| fetch, update | against the fake ESP32: a file fetched; an old file renewed, a missing one fetched, a changed one kept; `sa-core.fs` fetched: both parts of save-app made again; `sound.fs` renewed: `dev.img` and all overlays but `update.ovl` deleted |
 | fload | FLOAD's cases: a nested FLOAD in the middle of a line (the rest of the line runs after it), CR LF, a line cut at 255 characters, a last line without a line end, `[if]` over lines; after an error the file stands just after the line that failed (the editor shows that line), and the next FLOAD works |
 | load-time | `stars-art.fs`, `stars-big.fs` and `stars.fs` loaded: the 65C02 time it takes |
 | save-app | `new ball` (run, then Esc) made into `ball.neo`, in the start-up without WiFi |
