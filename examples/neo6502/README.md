@@ -1264,10 +1264,10 @@ spare in each part, and when it runs out, in which part, what was left
 and what it needed. Whatever way it ends, it leaves nothing behind, and
 the next save-app in the same session makes the same file from the
 same program. In the emulator, without WiFi (the start-up file without
-`wifi.fs`, `fetch` and `remote.fs`: 29091 bytes free), the shooter
-loads and save-app makes stars.neo with 2563 bytes to spare while it
-follows the program and 7915 while it writes the file (the regression
-command fails below 2 KB). With WiFi loaded (20408 bytes free at the
+`wifi.fs`, `fetch` and `remote.fs`: 28993 bytes free), the shooter
+loads and save-app makes stars.neo with 2453 bytes to spare while it
+follows the program and 7881 while it writes the file (the regression
+command fails below 2 KB). With WiFi loaded (20310 bytes free at the
 start) the first part does not fit beside the shooter: save-app says
 so and names `-wifi` (8.5 KB back); start with it, then load the game
 and save it:
@@ -1303,8 +1303,8 @@ without a run, the shooter is 22372 bytes, see above):
 | the shooter, `hdmi` | 30589 | 3238 | 12883 | 544 | 12032 | 16.7 KB + art |
 
 In the emulator with this version (two-part save-app, the lean kernel
-of 18891 bytes, with the name cache): `ball.neo` 10072 bytes after a run;
-the shooter 22106 bytes plain, 22140 with `hdmi`, 30288 with `hdmi`
+of 18891 bytes, with the name cache): `ball.neo` 10077 bytes after a run;
+the shooter 22037 bytes plain, 22071 with `hdmi`, 30261 with `hdmi`
 after a run.
 
 The art is loaded above the program and copied to the graphics RAM at
@@ -1735,6 +1735,22 @@ stand-ins that do nothing, so that the tests that use them inside
 - Cells are drawn with user-definable character 192 (a rounded block).
   If you prefer plain characters, type `char O to live-char` before
   `life`.
+- Opening a tool (an overlay: `help`, `locate`, `bt`, `debug` ...) and
+  closing it again walk the word list: the overlay's check that the word
+  below it is still there, and `-tools`. In `neo-min.fs` these walks are
+  in code since 24 December 2026; in the dev session (about 440 words)
+  an overlay comes in in 5 ms of 65C02 time (74 ms before) and goes out
+  in 10 to 17 ms (156 to 172 ms), and `help dup` takes 66 ms of 65C02
+  time (286 ms). On the board `help dup` took 1.07 s before; the rest of
+  it is the firmware's file calls, `help.ovl`'s File Load (0.22 s) and
+  the reads in `help.idx` and `help.txt`.
+- Tried and left out: keeping the tools' overlays in the firmware's store
+  after their first use, so that they come from there and not from the
+  stick. Only the File Load (0.22 s on the board for `help.ovl`) would
+  go, the code would be in every start-up (about 200 bytes for one copy,
+  the last tool used; about 400 for all of them), and beside the
+  editor's 17 KB in the store's free part there are 4.4 KB, room for one
+  of them.
 - Speed, random soup in the Neo6502 emulator (6.5 MHz 65C02):
 
   | Word       | Generations/s | CPU cycles per generation    |

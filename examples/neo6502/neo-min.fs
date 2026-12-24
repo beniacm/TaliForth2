@@ -87,9 +87,57 @@ useraddr @ 10 + constant newest          \ here Tali has the newest word
     ." Tools: " here tool0 @ - u. ." bytes are needed" cr abort then
   tool-h @ here!  0 tooling c!  create ;
 : tool? ( nt -- f )   dup tool0 @ u< 0=  swap mem-end u<  and ;
+\ The walks over the word list are in code ($26 $27: the word; Tali's
+\ temporary cells): before, -tools and an overlay's check take a few
+\ milliseconds for a list of 1000 words, not a tenth of a second.
+assembler-wordlist >order
+100 tools
+variable lt
+: t! ( -- )   here lt ! ;   : t@ ( -- a )   lt @ ;
+: >w ( -- a )   here 1- ;   : w> ( a -- )   here over 1+ - swap c! ;
+tools-end walk-tools
+create m-end mem-end ,                  \ (a cell: save-app sees no number)
+: (bef) ( -- )                           \ the word before the one in $26
+  [ $26 lda.zi  1 and.#  0 beq >w
+      2 ldy.#  $26 lda.ziy  pha  iny  $26 lda.ziy  $27 sta.z  pla  $26 sta.z
+      0 bra >w
+    swap w>
+    2 ldy.#  $26 lda.ziy  $26 cmp.z  $26 sta.z  0 bcc >w  $27 dec.z  w>
+    w> ] ;  never-native
+: (tool?) ( -- )                         \ A: 1 if the word in $26 is a tool
+  [ sec  $26 lda.z  tool0 sbc  $27 lda.z  tool0 1+ sbc  0 bcc >w
+    sec  $26 lda.z  m-end sbc  $27 lda.z  m-end 1+ sbc  0 bcs >w
+    1 lda.#  0 bra >w
+    rot w> swap w>  0 lda.#
+    w> ] ;  never-native
 : before ( nt -- nt' )                   \ the word before it in its list
-  dup c@ 1 and if 2 + @ exit then
-  dup 2 + c@  over 255 and over > 0= if 256 - then  swap $FF00 and + ;
+  [ 0 lda.zx  $26 sta.z  1 lda.zx  $27 sta.z  ' (bef) jsr
+    $26 lda.z  0 sta.zx  $27 lda.z  1 sta.zx ] ;  never-native
+: (seek) ( nt1 nt -- f )                 \ nt1 is nt or a word before it
+  [ 0 lda.zx  $26 sta.z  1 lda.zx  $27 sta.z  inx inx
+    t!
+    $26 lda.z  0 cmp.zx  0 bne >w  $27 lda.z  1 cmp.zx  0 bne >w
+      $FF lda.#  0 sta.zx  1 sta.zx  0 bra >w
+    rot w> swap w>
+    $26 lda.z  $27 ora.z  0 bne >w
+      0 stz.zx  1 stz.zx  0 bra >w
+    swap w>
+    ' (bef) jsr  t@ jmp
+    w> w> ] ;  never-native
+: (untool) ( nt -- )                     \ the tools out of the list below nt
+  [ 0 lda.zx  $24 sta.z  1 lda.zx  $25 sta.z  inx inx
+    t!
+    $24 lda.z  $25 ora.z  0 beq >w
+    sec  $24 lda.z  m-end sbc  $25 lda.z  m-end 1+ sbc
+    0 bcs >w
+    $24 lda.z  $26 sta.z  $25 lda.z  $27 sta.z  ' (bef) jsr  ' (tool?) jsr
+    0 bne >w
+      $26 lda.z  $24 sta.z  $27 lda.z  $25 sta.z  t@ jmp
+    w>
+    here  ' (bef) jsr  ' (tool?) jsr  0 beq >w  swap jmp  w>
+    2 ldy.#  $26 lda.z  $24 sta.ziy  iny  $27 lda.z  $24 sta.ziy  t@ jmp
+    w> w> ] ;  never-native
+previous
 \ The kernel's name cache must hear of words taken out of the middle of a
 \ word list (an older kernel has none).
 s" rehash" find-name 0=  s" : rehash ( -- ) ;" rot and  evaluate
@@ -97,11 +145,7 @@ s" rehash" find-name 0=  s" : rehash ( -- ) ;" rot and  evaluate
   tooling c@ if tool-h @ here! then  0 tooling c!    \ left in the middle
   tool0 @ 0= if exit then
   newest @ begin dup tool? while before repeat  dup newest !
-  begin dup mem-end u< over 0<> and while
-    dup before dup tool? if
-      begin before dup tool? 0= until  over 2 + !
-    else nip then
-  repeat drop  stay @ tool0 !  rehash ;
+  (untool)  stay @ tool0 !  rehash ;
 \ What MARKER keeps of the word list must not have tools in it: they go.
 : marker ( "name" -- )   -tools postpone marker ;
 
@@ -144,8 +188,7 @@ create o-name 18 allot   variable o-src
   mem-end swap - >r
   o-name count s" .ovl" +ext r@ file-load
   r@ @  o-src @ r@ +  <> or 0= if
-    r@ 6 + @  newest @  begin 2dup <> over 0<> and while before repeat
-    = if
+    r@ 6 + @  newest @ (seek) if
       newest @  r@ 2 + @ 2 + !  r@ 4 + @ newest !
       r> 8 + tool0 !  -1 exit
     then

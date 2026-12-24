@@ -30,7 +30,7 @@ with both kernels, the files for the stick and the firmware: see
 | lean kernel | 18891 bytes, from $AF00; 42752 bytes free at the start, with the name cache (`find-name` remembers where it found a name) and without seven rarely used words (`hexstore` `execute-parsing` `evaluate*` `havekey` `root-wordlist` `bell` `sliteral`, in the full kernel only); 18953 before (19231 and 42496 before the faster name search) | emulator |
 | full kernel | 23311 bytes, from $9E00; 37376 bytes free at the start (23065 and 37632 before the name cache) | emulator |
 | free after the game start-up (`autoexec-dev.fs`), with WiFi and the remote console | 20442 bytes with the name cache kernel (20418 after a restart); 20565 bytes with the faster 80-column console (20746 before it); the backspace fix and the assembler scroll take 173 and 135 bytes more, the remote's wrapper about 8 (emulator) | board |
-| the same in the emulator, with WiFi and the remote; without WiFi | 20358 bytes; 29091 bytes (29117 before the name cache) | emulator |
+| the same in the emulator, with WiFi and the remote; without WiFi | 20260 bytes; 28993 bytes (20358 and 29091 before the list walks in code, 29117 before the name cache) | emulator |
 | compiling: the shooter's three files loaded (`ticks` around the three `fload`s); the dev start-up on an empty stick (it makes `dev.img` and the overlays) | 11.8 to 11.9 s with the name cache (17.1 to 17.4 s before it, 21.6 s before the faster name search); a restart until the remote answers: about 155 s on an empty stick (`dev.img` and all 27 overlays made; 193 s before the name cache), about 19 s with them there (21 s). FLOAD reading 255 bytes and seeking back for each line was tried and dropped: on the board it took 21.4 s and 193 s, as a File Read and a File Seek a line cost more than reading a byte at a time from the firmware's sector buffer | the board, WiFi and the remote on |
 | the same in the emulator, 65C02 time: the shooter's three files; the dev start-up on an empty stick | 11.3 s and 89 s with the name cache (16.7 s and 144 s before it) | emulator |
 | the 80-column console (`con80.fs`): a character; a new line at the bottom, with the scroll; 100 lines listed; `words` | 275 cycles (6633 before 403fabc); 1853 cycles (was 12889); 216 ms (4791 before 403fabc, 338 before the assembler scroll); 173 ms (3998, 246) | emulator |
@@ -41,7 +41,7 @@ with both kernels, the files for the stick and the firmware: see
 | the same for `x @ 15 and 3 or y !  x @ 1+ x !` | 6.12 s, 2.17 s | board |
 | `opt:` against `:` with Tali's inlining, `opt-bench.fs`, 20000 passes (before the kernel's folding) | 2 to 9 times as fast; `x @ 3 + 7 and y !  1 x +!`: 1.42 s, 0.18 s | board |
 | apps made by `save-app` | `ball.neo` 10133 bytes, `stars.neo` (the shooter) 22372 bytes, saved without a run first (30589 after a run: its star maps) | board |
-| the same with the two-part `save-app` of now | `ball.neo` 10072 bytes after a run, `stars.neo` 22106 bytes (22140 with `hdmi`, 30288 with `hdmi` after a run); 2.6 KB and 7.9 KB to spare in its two parts | emulator |
+| the same with the two-part `save-app` of now | `ball.neo` 10077 bytes after a run, `stars.neo` 22037 bytes (22071 with `hdmi`, 30261 with `hdmi` after a run); 2.5 KB and 7.9 KB to spare in its two parts | emulator |
 | `timeit` on a small test word | 1280 cycles, 179 µs | board |
 | the editor while it is open, with the store firmware | 2400 bytes of Forth's memory | board |
 | free beside the open editor, with the shooter and WiFi loaded, store firmware | 9.2 KB | board |

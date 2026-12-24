@@ -1549,6 +1549,7 @@ CHECKS = [
     ("files.txt", check_files_txt),
     ("suite-full", lambda: check_suite(FULL, "suite-full", SUITE + ["block"])),
     ("suite-lean", lambda: check_suite(LEAN, "suite-lean", SUITE, LEAN_PRELUDE)),
+    ("store", check_store),             # (an emulator of its own: before the session)
     ("dev-scratch", check_dev_scratch),
     ("dev-image", check_dev_image),
     ("dev-stale", check_dev_stale),
@@ -1557,7 +1558,6 @@ CHECKS = [
     ("editor", check_editor),
     ("tools", check_tools),
     ("fload", check_fload),
-    ("store", check_store),
     ("cache", check_cache),
     ("opt", check_opt),
     ("padtest", check_padtest),
