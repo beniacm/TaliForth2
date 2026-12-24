@@ -70,7 +70,8 @@ TOPICS = [
     (26, 'struct', '[if].fs', ['[if]', '[else]', '[then]'], 'an overlay, it comes in when used'),
 ]
 # full-kernel words that the lean one left out later: their entries stay
-FULL_ONLY = ['environment?']
+FULL_ONLY = ['environment?', 'hexstore', 'execute-parsing', 'evaluate*', 'havekey',
+             'root-wordlist', 'bell', 'sliteral']
 NAMELEN = 18
 MAXTEXT = 14            # comment lines taken for a word
 

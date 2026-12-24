@@ -40,7 +40,9 @@ ram_end = tali_start-1          ; RAM for Tali's dictionary etc. ends here
 ; work that needs the memory, a game with its tools: it leaves out the line
 ; editor ED, the block words with the block editor and the RAM drive,
 ; the disassembler with SEE, and ENVIRONMENT? (with its tables, 300 bytes:
-; room for the faster name search).  That is 4.1 KB less code and no 1 KB block
+; room for the faster name search), and seven words rarely used ("rare":
+; hexstore execute-parsing evaluate* havekey root-wordlist bell sliteral,
+; room for the name cache).  That is 4.1 KB less code and no 1 KB block
 ; buffer: 5 KB more for the dictionary.  SEE is in examples/neo6502/see.fs
 ; instead, written in Forth and loaded from a file when the word is used
 ; ("nosee" takes the kernel's own, which could only dump, out).
@@ -72,6 +74,10 @@ kernel_init:
                 lda #1                  ; the first FLOAD, of autoexec.fs at
                 sta fload_quiet         ; start-up, is silent if there is none
                 stz fload_depth         ; no FLOAD running
+                ldx #127                ; the name cache is empty
+-               stz cache_tab,x
+                dex
+                bpl -
 .if VARIANT != "lean"
                 jsr neo_install_blocks  ; blocks in files (platform_blocks.asm)
 .endif
@@ -141,6 +147,10 @@ neo_ansi_x   = fload_buf + $105    ; a digit
 fload_quiet  = fload_buf + $106    ; non-zero: no "can't open" (autoexec.fs)
 fload_depth  = fload_buf + $107    ; files being loaded = channel of the last
 fload_pos    = fload_buf + $108    ; 6 x 4 bytes: where each file's line starts
+cache_tab    = fload_buf + $120    ; FIND-NAME's name cache: 64 nt (cache_sync)
+cache_snap   = fload_buf + $1a0    ; the word lists and the search order it knew
+cache_snap_n = marker_end_offset - wordlists_offset
+.cerror cache_snap + cache_snap_n > fload_buf + $200, "the name cache is too large"
 neo_strbuf   = fload_buf + $200
 .cerror neo_strbuf + $ff >= neo_kernel, "buffers overlap the Neo6502 kernel"
 

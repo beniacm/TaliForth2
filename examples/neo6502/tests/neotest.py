@@ -377,12 +377,12 @@ def check_plain(kernel, tag):
 #   ed.fs      writes its texts to the fixed address 10000, which on the Neo
 #              is in the dictionary by then (and ed is not in the lean kernel)
 #   block.fs   on the full kernel only: the lean one has no block words
-# On the lean kernel SEE and DISASM are not there; tools.fs and asm.fs use
-# them between CAPTURE-OUTPUT and RESTORE-OUTPUT, and after the error the
+# On the lean kernel SEE, DISASM and BELL are not there; tools.fs, asm.fs
+# and tali.fs use them between CAPTURE-OUTPUT and RESTORE-OUTPUT, and after the error the
 # output would stay in the capture buffer (2 KB, overrun later).  Stand-ins
 # that do nothing come first: those tests fail, the rest of the files run.
-LEAN_PRELUDE = ("\\ the lean kernel: SEE and DISASM do nothing (neotest.py)\n"
-                ": see parse-name 2drop ;  : disasm 2drop ;\n")
+LEAN_PRELUDE = ("\\ the lean kernel: SEE, DISASM and BELL do nothing (neotest.py)\n"
+                ": see parse-name 2drop ;  : disasm 2drop ;  : bell ;\n")
 #   benchmarks.fs  is not a test (talitest.py leaves it out too)
 SUITE = ["core_a", "core_b", "core_c", "string", "double", "facility",
          "search", "tools", "user", "asm", "tali"]
@@ -681,6 +681,63 @@ def check_fload(emu):
         raise Fail("; ".join(why))
     return "nested on a line, CR LF, a line cut at 255, no last line end, [if]; " \
            "after an error the file stands after its line, the next load works"
+
+
+def cache_file():
+    """cache-t.fs: the cases of FIND-NAME's name cache, one result byte
+    each ($FF right) in the file cres."""
+    L = ["marker -ct",
+         "create ct-r 64 allot  ct-r 64 erase  variable ct-n  0 ct-n !",
+         ": ct ( f -- )   0<> ct-r ct-n @ + c!  1 ct-n +! ;",
+         # 1-4: a word made again is found, the old one inside the new one, the case
+         ": ct-a 1 ;  ct-a 1 = ct",
+         ": ct-a 2 ;  ct-a 2 = ct",
+         ": ct-b 10 ;  ct-b drop  : ct-b ct-b 1+ ;  ct-b 11 = ct",
+         "CT-A 2 = ct",
+         # 5-6: a marker takes the words, the same name made again after it
+         "marker -cm  : ct-c 5 ;  ct-c drop  -cm  s\" ct-c\" find-name 0= ct",
+         "marker -cm  : ct-c 6 ;  ct-c drop  -cm  : ct-c 7 ;  ct-c 7 = ct"]
+    n = 150                                       # more names than slots
+    L += [": cw%d %d ;" % (i, i) for i in range(n)]
+    calls = ["cw%d +" % i for i in range(n)]
+    for rep in (0, 100):
+        if rep:
+            L += [": cw%d %d ;" % (i, i + rep) for i in range(n)]
+        L.append("0")
+        L += [" ".join(calls[i:i + 10]) for i in range(0, n, 10)]
+        L.append("%d = ct" % (sum(range(n)) + n * rep))
+    L += [  # word lists and the search order; the same name in two lists
+         "1 dup + 2 = ct",
+         "wordlist constant ct-wl  ct-wl >order  ct-wl set-current",
+         ": ct-d 8 ;  : dup ( x -- x 99 ) 99 ;",
+         "forth-wordlist set-current",
+         "ct-d 8 = ct  1 dup 99 = ct drop",
+         "previous  s\" ct-d\" find-name 0= ct  1 dup + 2 = ct",
+         "ct-wl >order  ct-d 8 = ct  previous",
+         # tools: words in the middle of the list taken out
+         "200 tools  : ct-g 5 ;  tools-end ct-tset",
+         ": ct-h 6 ;  ct-g 5 = ct  ct-h 6 = ct",
+         "-tools  s\" ct-g\" find-name 0= ct  ct-h 6 = ct",
+         "ct-r ct-n @ s\" cres\" file-save drop",
+         "-ct"]
+    return "\n".join(L) + "\n"
+
+
+@in_session
+def check_cache(emu):
+    """FIND-NAME's name cache (the kernel remembers where it found a name):
+    words made again, markers, more names than slots, word lists and the
+    search order, tools taken out of the middle of the list."""
+    open(spath(emu, "cache-t.fs"), "w").write(cache_file())
+    if not feed(emu, k("fload cache-t.fs\n", 's" ct1" mark\n'), "ct1", 60, ["cres"]):
+        raise Fail("cache-t.fs did not end")
+    if not os.path.exists(spath(emu, "cres")):
+        raise Fail("no results (an error in cache-t.fs?)")
+    r = read(emu, "cres")
+    bad = [str(i + 1) for i, b in enumerate(r) if b != 0xFF]
+    if len(r) != 18 or bad:
+        raise Fail("%d results, wrong: %s" % (len(r), " ".join(bad) or "-"))
+    return "18 cases right: words made again, markers, 150 names, word lists, tools"
 
 
 T_ED = (": t-ed1 ( -- n )   1 ;\n"
@@ -1428,6 +1485,7 @@ CHECKS = [
     ("editor", check_editor),
     ("tools", check_tools),
     ("fload", check_fload),
+    ("cache", check_cache),
     ("opt", check_opt),
     ("padtest", check_padtest),
     ("remote", check_remote),

@@ -515,6 +515,7 @@ slash_string_1:       ; ( addr u -- addr+1 u-1)
 
 
 
+.if "rare" in TALI_OPTIONAL_WORDS
 ; ## SLITERAL (C: addr u -- ) ( -- addr u ) "Compile a string for runtime"
 ; ## "sliteral" auto  ANS string
         ; """https://forth-standard.org/standard/string/SLITERAL
@@ -550,3 +551,4 @@ w_sliteral:
                 jsr w_move              ; .text < u bytes >
 
 z_sliteral:     rts
+.endif

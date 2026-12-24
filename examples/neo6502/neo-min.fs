@@ -90,6 +90,9 @@ useraddr @ 10 + constant newest          \ here Tali has the newest word
 : before ( nt -- nt' )                   \ the word before it in its list
   dup c@ 1 and if 2 + @ exit then
   dup 2 + c@  over 255 and over > 0= if 256 - then  swap $FF00 and + ;
+\ The kernel's name cache must hear of words taken out of the middle of a
+\ word list (an older kernel has none).
+s" rehash" find-name 0=  s" : rehash ( -- ) ;" rot and  evaluate
 : -tools ( -- )
   tooling c@ if tool-h @ here! then  0 tooling c!    \ left in the middle
   tool0 @ 0= if exit then
@@ -98,7 +101,7 @@ useraddr @ 10 + constant newest          \ here Tali has the newest word
     dup before dup tool? if
       begin before dup tool? 0= until  over 2 + !
     else nip then
-  repeat drop  stay @ tool0 ! ;
+  repeat drop  stay @ tool0 !  rehash ;
 \ What MARKER keeps of the word list must not have tools in it: they go.
 : marker ( "name" -- )   -tools postpone marker ;
 

@@ -16,13 +16,16 @@ core_c: T{ s" STACK-CELLS" environment? -> 20 <true> }T >environment?< Undefined
 core_c: T{ s" WORDLISTS" environment? -> 9 <true> }T >environment?< Undefined word or invalid number
 core_c: T{ s" MAX-D" environment? -> 7FFFFFFF. <true> }T >environment?< Undefined word or invalid number
 core_c: T{ s" MAX-UD" environment? -> FFFFFFFF. <true> }T >environment?< Undefined word or invalid number
+string: T{ : s14 [ s1 ] sliteral ; -> }T >sliteral< Undefined word or invalid number
+string: T{ s1 s14 compare -> 0 }T >s14< Undefined word or invalid number
+string: T{ s1 s14 rot = rot rot = -> -1 ( <true> ) 0 ( <false> ) }T >s14< Undefined word or invalid number
 tools: T{ capture-output words restore-output nip 1024 2048 within -> true }T INCORRECT RESULT: T{ capture-output words restore-output nip 1024 2048 within -> true }T ACTUAL RESULT: { 0 } ok
 tools: :noname blkbuffer 32 bounds do i i c! loop ; execute >blkbuffer< Undefined word or invalid number
 tools: T{ blkbuffer 0 capture-output dump restore-output s\" \n" compare -> 0 }T >blkbuffer< Undefined word or invalid number
 tools: T{ blkbuffer 3 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number
 tools: 0400 00 01 02 ...\n" >...\n"< Undefined word or invalid number
 tools: compare -> 0 }T Data stack underflow
-tools: Return stack: D8 D8 37 F7 CE B8
+tools: Return stack: 68 D8 F9 F6 D6 B8
 tools: T{ blkbuffer 11 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number
 tools: 0400 00 01 02 03 04 05 06 07 08 09 0A ........ ...\n" >0A< Undefined word or invalid number
 tools: T{ blkbuffer 32 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number
@@ -36,3 +39,22 @@ tools: T{ capture-output see saw restore-output 2dup type see-saw-output compare
 tools: T{ capture-output see life restore-output see-life-output compare-glob -> 0 }T INCORRECT RESULT: T{ capture-output see life restore-output see-life-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok
 tools: disasm-test-output compare-glob -> 0 }T INCORRECT RESULT: disasm-test-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok
 asm: T{ capture-output see cword restore-output s" NN 1 " search -rot 2drop -> true }T INCORRECT RESULT: T{ capture-output see cword restore-output s" NN 1 " search -rot 2drop -> true }T ACTUAL RESULT: { 0 } ok
+tali: T{ s" 1 2 3 4 5" hs-test hexstore hs-test swap hs-want-dec 5 compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" 1" hs-test hexstore hs-test swap hs-want-dec 1 compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" 0A 0B 0C 0D 0E" hs-test hexstore hs-test swap hs-want-hex 5 compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" 0A" hs-test hexstore hs-test swap hs-want-hex 1 compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" " hs-test hexstore hs-test swap s" " compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" emergency" hs-test hexstore hs-test swap s" " compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" emergency induction port" hs-test hexstore hs-test swap s" " compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" 01 HONK! 02" hs-test hexstore hs-test swap hs-want-dec-path 2 compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" HONK! 01 02" hs-test hexstore hs-test swap hs-want-dec-path 2 compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ s" 01 02 HONK!" hs-test hexstore hs-test swap hs-want-dec-path 2 compare -> 0 }T >hexstore< Undefined word or invalid number
+tali: T{ capture-output BELL restore-output s\" \a" compare -> 0 }T INCORRECT RESULT: T{ capture-output BELL restore-output s\" \a" compare -> 0 }T ACTUAL RESULT: { -1 } ok
+tali: T{ s" 0" ' parse-name execute-parsing evaluate -> 0 }T \ built-in word >execute-parsing< Undefined word or invalid number
+tali: T{ s" 10" ' parse-name execute-parsing evaluate -> 10 }T \ number >execute-parsing< Undefined word or invalid number
+tali: T{ char + s" 0+" ' parse execute-parsing evaluate -> 0 }T >execute-parsing< Undefined word or invalid number
+tali: T{ s" myvar" ' variable execute-parsing -> }T >execute-parsing< Undefined word or invalid number
+tali: T{ 2 myvar ! myvar @ -> 2 }T >myvar< Undefined word or invalid number
+tali: T{ 0 sp3 evaluate* -> 3 }T >evaluate*< Undefined word or invalid number
+tali: T{ 0 sp7 evaluate -> 3 }T >evaluate*< Undefined word or invalid number
+tali: T{ 0 sp7 evaluate* -> 7 }T >evaluate*< Undefined word or invalid number

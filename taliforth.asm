@@ -14,7 +14,9 @@
 ; including this file.
 
 ; Assemble all words unless overridden in the platform file.
-TALI_OPTIONAL_WORDS :?= [ "ed", "editor", "ramdrive", "block", "facility", "environment?", "assembler", "disassembler", "wordlist" ]
+; ("rare": hexstore execute-parsing evaluate* havekey root-wordlist bell
+; sliteral, left out of the Neo6502's lean kernel to make room.)
+TALI_OPTIONAL_WORDS :?= [ "ed", "editor", "ramdrive", "block", "facility", "environment?", "assembler", "disassembler", "wordlist", "rare" ]
 
 ; Default line ending is line feed.
 TALI_OPTION_CR_EOL :?= [ "lf" ]
@@ -476,6 +478,149 @@ _two:
                 bra _done
 
 _maybe:
+                jsr name_same_tail      ; (also the name cache's check)
+                beq _next_nt
+                ; success: A nonzero
+
+_done:
+                rts
+
+
+;  The name cache (neo6502 fork).  FIND-NAME remembers in 64 slots
+;  (cache_tab, by a hash of the name) the nt that its search found, and
+;  takes it from there the next time, after checking the name.  An entry
+;  stays right as long as no word list changes but by a word put on top of
+;  CURRENT by the kernel (cache_link clears that name's slot); anything
+;  else (MARKER, the search order, a word list written from Forth: images,
+;  overlays) changes the word list heads or the search order, which
+;  cache_sync sees before every search: then it forgets them all.  Code
+;  that changes a word list in its middle runs REHASH.
+
+cache_sync:
+        ; """The word lists and the search order as the cache knew them? If
+        ; not, empty the cache and take them as they are.  Keeps X; uses A, Y.
+        ; """
+                phx
+                ldy #wordlists_offset
+                ldx #0
+-               lda (up),y
+                cmp cache_snap,x
+                bne cache_reset
+                iny
+                inx
+                cpx #cache_snap_n
+                bne -
+                plx
+                rts
+
+; ## REHASH ( -- ) "Forget the names FIND-NAME remembers"
+; ## "rehash"  auto  Tali Forth
+xt_rehash:
+        ; """Forget the names FIND-NAME remembers (for code that unlinks
+        ; words in the middle of a word list)."""
+w_rehash:
+                phx
+cache_reset:
+                ldy #wordlists_offset
+                ldx #0
+-               lda (up),y
+                sta cache_snap,x
+                iny
+                inx
+                cpx #cache_snap_n
+                bne -
+                ldx #127
+                lda #0
+-               sta cache_tab,x
+                dex
+                bpl -
+                plx
+z_rehash:       rts
+
+cache_name:
+        ; """Y = the slot (times 2) of the name at tmp2, A long, from its
+        ; length and its first and last letters (the case left out)."""
+                sta tmptos
+                ldy #0
+                lda (tmp2),y
+                and #%11011111
+                sta tmptos+1
+                ldy tmptos
+                dey
+                lda (tmp2),y
+                and #%11011111
+                asl
+                eor tmptos+1
+                clc
+                adc tmptos
+                asl
+                and #$7e
+                tay
+                rts
+
+cache_link:
+        ; """dp_to_current is to make dp the head of the CURRENT word list
+        ; (Y: where it is in the user area).  If the head is now as the
+        ; cache knows it, dp is a word put on top (CREATE, ";"): only its
+        ; name is new, its slot is emptied and the cache follows.  Else
+        ; (MARKER has put the heads back) the next search empties it.
+        ; Keeps X and Y."""
+                phx
+                phy
+                lda tmp2+1
+                pha
+                lda tmp2
+                pha
+                tya
+                sec
+                sbc #wordlists_offset
+                tax
+                lda (up),y              ; the head as it is now
+                cmp cache_snap,x
+                bne _out
+                iny
+                lda (up),y
+                cmp cache_snap+1,x
+                bne _out
+                lda dp
+                sta cache_snap,x
+                sta tmp2
+                lda dp+1
+                sta cache_snap+1,x
+                sta tmp2+1
+                lda (tmp2)              ; tmp2 = its name
+                and #DC+LC+FP
+                lsr
+                adc #4
+                adc tmp2
+                sta tmp2
+                bcc +
+                inc tmp2+1
++               ldy #1
+                lda (dp),y
+                jsr cache_name
+                lda #0
+                sta cache_tab,y
+                sta cache_tab+1,y
+_out:
+                pla
+                sta tmp2
+                pla
+                sta tmp2+1
+                ply
+                plx
+                rts
+
+cache_same:
+        ; """Is the word at tmp1 the string ( addr u ) on the stack (u at
+        ; most 31)? A nonzero and Z=0 if so.  Uses A, Y, tmp2, tmptos."""
+                ldy #1
+                lda (tmp1),y
+                cmp 0,x
+                bne name_same_no
+name_same_tail:
+        ; """The rest of cache_same: the name's letters (find_nt_by_name
+        ; has compared the length)."""
                 ; second quick test: could first characters be equal?
                 ; Use header status flags to calculate offset to name (header size)
                 lda (tmp1)              ; Fetch status flags
@@ -487,7 +632,7 @@ _maybe:
                 lda (tmp1),y            ; first character of candidate
                 eor (2,x)               ; flag any mismatched bits
                 and #%11011111          ; but ignore upper/lower case bit
-                bne _next_nt            ; definitely not equal if any bits differ
+                bne name_same_no            ; definitely not equal if any bits differ
 
                 ; Same length and probably same first character
                 ; (though we still have to check properly).
@@ -511,29 +656,30 @@ _maybe:
                 tay
                 dey
 
-_next_char:
+_char:
                 lda (tmp2),y            ; last char of mystery string
                 ; Lowercase the incoming charcter.
                 cmp #'Z'+1
-                bcs _check_char
+                bcs _check
                 cmp #'A'
-                bcc _check_char
+                bcc _check
 
                 ; Convert uppercase letter to lowercase.
                 ora #$20
 
-_check_char:
+_check:
                 cmp (tmp1),y            ; last char of word we're testing against
-                bne _next_nt
+                bne name_same_no
 
                 dey
                 dec tmptos+1
-                bne _next_char
+                bne _char
 
                 ; fall through on success with non-zero result
                 lda #$ff
-
-_done:
+                rts
+name_same_no:
+                lda #0
                 rts
 
 
@@ -602,6 +748,7 @@ dp_to_current:
                 clc
                 adc #wordlists_offset   ; add offset to wordlists base.
                 tay
+                jsr cache_link          ; (the name cache follows)
                 lda dp
                 sta (up),y              ; get the dp for that wordlist.
                 iny

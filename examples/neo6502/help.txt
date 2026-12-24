@@ -303,7 +303,7 @@ begin  ( -- addr )
 Mark entry point for loop.  (ANS core, in the kernel)
 
 bell  ( -- )
-Emit ASCII BELL.  (Tali Forth, in the kernel)
+Emit ASCII BELL.  (Tali Forth, in the full kernel, not in the lean one)
 
 bl  ( -- c )
 Push ASCII value of SPACE to stack.  (ANS core, in the kernel)
@@ -523,7 +523,7 @@ Execute a string.  (ANS core, in the kernel)
 Set SOURCE-ID to -1, make addr u the input source, set >IN to zero. After processing the line, revert to old input source. We use this to compile high-level Forth words and user-defined words during start up and cold boot. In contrast to ACCEPT, we need to, uh, accept more than 255 characters here, even though it's a pain in the 8-bit.  Also see EVALUATE* for multi-line commment handling.
 
 evaluate*  ( addr u -- )
-Separately EVALUATE each line of a multi-line string.  (ANS  file, in the kernel)
+Separately EVALUATE each line of a multi-line string.  (ANS  file, in the full kernel, not in the lean one)
 EVALUATE* is handy for running multi-line code containing comments. The normal EVALUATE treats line breaks as whitespace which can cause problems with backslash comments, see https://github.com/SamCoVT/TaliForth2/issues/35
 
 execute  ( xt -- )
@@ -531,7 +531,7 @@ Jump to word based on execution token.  (ANS core, in the kernel)
 This word is never natively compiled so that the return from the xt will always return to the caller of EXECUTE
 
 execute-parsing  ( addr u xt -- )
-Pass a string to a parsing word.  (Gforth, in the kernel)
+Pass a string to a parsing word.  (Gforth, in the full kernel, not in the lean one)
 Execute the parsing word defined by the execution token (xt) on the string as if it were passed on the command line. See the file tests/tali.fs for examples.
 
 exit  ( -- )
@@ -589,7 +589,7 @@ get-order  ( -- wid_n .. wid_1 n)
 Get the current search order.  (ANS search, in the kernel)
 
 havekey  ( -- addr )
-Return address of key? vector.  (Tali Forth, in the kernel)
+Return address of key? vector.  (Tali Forth, in the full kernel, not in the lean one)
 
 here  ( -- addr )
 Put Compiler Pointer on Data Stack.  (ANS core, in the kernel)
@@ -599,7 +599,7 @@ hex  ( -- )
 Change base radix to hexadecimal.  (ANS core ext, in the kernel)
 
 hexstore  ( addr1 u1 addr2 -- u2 )
-Store a list of numbers.  (Tali, in the kernel)
+Store a list of numbers.  (Tali, in the full kernel, not in the lean one)
 Given a string addr1 u1 with numbers in the current base seperated by spaces, store the numbers at the address addr2, returning the number of elements. Non-number elements are skipped, an zero-length string produces a zero output.
 
 hold  ( char -- )
@@ -846,11 +846,15 @@ refill  ( -- f )
 Refill the input buffer.  (ANS core ext, in the kernel)
 Attempt to fill the input buffer from the input source, returning a true flag if successful. When the input source is the user input device, attempt to receive input into the terminal input buffer. If successful, make the result the input buffer, set >IN to zero, and return true. Receipt of a line containing no characters is considered successful. If there is no input available from the current input source, return false. When the input source is a string from EVALUATE, return false and perform no other action." See and Conklin & Rather p. 156. Note we don't have to care about blocks because REFILL is never used on blocks - Tali is able to evaluate the entire block as a 1024 byte string.
 
+rehash  ( -- )
+Forget the names FIND-NAME remembers.  (Tali Forth, in the kernel)
+(neo6502 fork) FIND-NAME remembers in 64 slots where it found a name and looks there first the next time.  It sees by itself a word put on top of a word list, MARKER, a change to a word list head or to the search order. Code that takes words out of the middle of a word list (the tools of neo-min.fs do) runs REHASH afterwards.
+
 repeat  (C: orig dest -- )
 ( -- ) "Loop flow control.  (ANS core, in the kernel)
 
 root-wordlist  ( -- u )
-WID for the Root (minimal) wordlist.  (Tali Editor, in the kernel)
+WID for the Root (minimal) wordlist.  (Tali Editor, in the full kernel, not in the lean one)
 
 rot  ( a b c -- b c a )
 Rotate first three stack entries downwards.  (ANS core, in the kernel)
@@ -893,7 +897,7 @@ sign  ( n -- )
 Add minus to pictured output.  (ANS core, in the kernel)
 
 sliteral  (C: addr u -- )
-( -- addr u ) "Compile a string for runtime.  (ANS string, in the kernel)
+( -- addr u ) "Compile a string for runtime.  (ANS string, in the full kernel, not in the lean one)
 Add the runtime for an existing string.
 
 sm/rem  ( d n1 -- n2 n3 )

@@ -945,6 +945,13 @@ and Conklin & Rather p. 156. Note we don't have to care about blocks
 because REFILL is never used on blocks - Tali is able to evaluate the
 entire block as a 1024 byte string.
 
+`rehash`:: _Tali Forth_ ( -- ) "Forget the names FIND-NAME remembers"
+(neo6502 fork) FIND-NAME remembers in 64 slots where it found a name and
+looks there first the next time.  It sees by itself a word put on top of
+a word list, MARKER, a change to a word list head or to the search order.
+Code that takes words out of the middle of a word list (the tools of
+neo-min.fs do) runs REHASH afterwards.
+
 `repeat`:: _ANS core_ (C: orig dest -- ) ( -- ) "Loop flow control"
 http://forth-standard.org/standard/core/REPEAT
 

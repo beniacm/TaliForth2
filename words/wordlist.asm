@@ -265,6 +265,7 @@ z_previous:     rts
 
 
 
+.if "rare" in TALI_OPTIONAL_WORDS
 ; ## ROOT_WORDLIST ( -- u ) "WID for the Root (minimal) wordlist"
 ; ## "root-wordlist"  tested  Tali Editor
 xt_root_wordlist:
@@ -273,6 +274,7 @@ w_root_wordlist:
                 .byte 3         ; The WID for the Root wordlist is 3.
 
 z_root_wordlist:
+.endif
                 rts
 
 

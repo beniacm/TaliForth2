@@ -25,6 +25,7 @@ z_always_native:
 
 
 
+.if "rare" in TALI_OPTIONAL_WORDS
 ; ## BELL ( -- ) "Emit ASCII BELL"
 ; ## "bell"  auto  Tali Forth
 xt_bell:
@@ -33,6 +34,7 @@ w_bell:
                 jsr emit_a
 
 z_bell:         rts
+.endif
 
 
 
@@ -154,6 +156,7 @@ z_digit_question:
 
 
 
+.if "rare" in TALI_OPTIONAL_WORDS
 ; ## EXECUTE_PARSING ( addr u xt -- ) "Pass a string to a parsing word"
 ; ## "execute-parsing"  auto  Gforth
         ; """https://www.complang.tuwien.ac.at/forth/gforth/Docs-html/The-Input-Stream.html
@@ -190,6 +193,7 @@ w_execute_parsing:
                 jsr w_r_to_input
 
 z_execute_parsing:
+.endif
                 rts
 
 
@@ -219,6 +223,25 @@ w_find_name:
                 .byte 31
                 jsr w_min
 
+                ; The name cache (neo6502 fork, see cache_sync): the nt
+                ; found the last time, if the word lists are as then and it
+                ; is still this name.
+                jsr cache_sync
+                lda 2,x
+                sta tmp2
+                lda 3,x
+                sta tmp2+1
+                lda 0,x
+                jsr cache_name
+                phy                     ; (the slot, for after the search)
+                lda cache_tab+1,y
+                beq +
+                sta tmp1+1
+                lda cache_tab,y
+                sta tmp1
+                jsr cache_same
+                bne _known
++
                 ; Set up for traversing the wordlist search order.
                 stz tmp3                ; Start at the beginning
 
@@ -228,7 +251,7 @@ _wordlist_loop:
                 cmp (up),y              ; Check to see if we are done
 
                 ; We ran out of wordlists to search.
-                beq _fail_done
+                beq _not_found
 
                 ; set up first loop iteration
 
@@ -253,6 +276,15 @@ _wordlist_loop:
                 bra _wordlist_loop
 
 _success:
+                ply                     ; remembered in its slot
+                lda tmp1
+                sta cache_tab,y
+                lda tmp1+1
+                sta cache_tab+1,y
+                bra _put
+_known:
+                ply
+_put:
                 ; The strings match. Put correct nt NOS, because we'll drop
                 ; TOS before we leave
                 lda tmp1
@@ -262,6 +294,8 @@ _success:
 
                 bra _done
 
+_not_found:
+                ply
 _fail_done:
                 stz 2,x         ; failure flag
                 stz 3,x
@@ -272,6 +306,7 @@ _done:
 z_find_name:    rts
 
 
+.if "rare" in TALI_OPTIONAL_WORDS
 ; ## HAVEKEY ( -- addr ) "Return address of key? vector"
 ; ## "havekey" tested Tali Forth
 
@@ -280,8 +315,10 @@ w_havekey:
                 jsr push_inline_literal
                 .word havekey
 z_havekey:      rts
+.endif
 
 
+.if "rare" in TALI_OPTIONAL_WORDS
 ; ## HEXSTORE ( addr1 u1 addr2 -- u2 ) "Store a list of numbers"
 ; ## "hexstore"  auto  Tali
         ; """Given a string addr1 u1 with numbers in the current base seperated
@@ -353,8 +390,10 @@ _done:
                 jsr w_minus            ; ( n )
 
 z_hexstore:     rts
+.endif
 
 
+.if "rare" in TALI_OPTIONAL_WORDS
 ; ## EVALUATE_LINES ( addr u -- ) "Separately EVALUATE each line of a multi-line string"
 ; ## "evaluate*" auto  ANS  file
         ; EVALUATE* is handy for running multi-line code containing comments.
@@ -389,6 +428,7 @@ _test:
                 inx
                 inx
 z_evaluate_lines:
+.endif
                 rts
 
 ; ## INPUT ( -- addr ) "Return address of input vector"

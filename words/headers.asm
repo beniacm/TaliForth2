@@ -222,7 +222,9 @@ prev_nt :?= 0
 .endif
 
 .if "wordlist" in TALI_OPTIONAL_WORDS
+.if "rare" in TALI_OPTIONAL_WORDS
 #nt_header root_wordlist, "root-wordlist"
+.endif
 #nt_header get_order, "get-order"
 #nt_header set_order, "set-order"
 #nt_header get_current, "get-current"
@@ -298,7 +300,9 @@ prev_nt :?= 0
 #nt_header compare
 #nt_header dot_s, ".s"
 #nt_header dump
+.if "rare" in TALI_OPTIONAL_WORDS
 #nt_header bell
+.endif
 #nt_header align
 #nt_header aligned
 #nt_header wordsize
@@ -309,8 +313,12 @@ prev_nt :?= 0
 #nt_header page
 .endif
 #nt_header cr
+.if "rare" in TALI_OPTIONAL_WORDS
 #nt_header havekey
+.endif
+.if "rare" in TALI_OPTIONAL_WORDS
 #nt_header evaluate_lines, "evaluate*"
+.endif
 #nt_header input
 #nt_header output
 #nt_header sign
@@ -321,7 +329,9 @@ prev_nt :?= 0
 #nt_header less_number_sign, "<#"
 #nt_header to_in, ">in"
 #nt_header within
+.if "rare" in TALI_OPTIONAL_WORDS
 #nt_header hexstore
+.endif
 #nt_header cleave
 #nt_header pad
 #nt_header cmove
@@ -376,7 +386,9 @@ nt_unloop:
 #nt_header s_backslash_quote, 's\"', IM
 #nt_header s_quote, 's"', IM+NN
 #nt_header dot_quote, '."', CO+IM
+.if "rare" in TALI_OPTIONAL_WORDS
 #nt_header sliteral, "sliteral", CO+IM
+.endif
 #nt_header literal, "literal", IM+CO
 #nt_header right_bracket, "]", IM
 #nt_header left_bracket, "[", IM+CO
@@ -386,7 +398,9 @@ nt_unloop:
 #nt_header colon, ":"
 #nt_header source_id, "source-id"
 #nt_header source
+.if "rare" in TALI_OPTIONAL_WORDS
 #nt_header execute_parsing, "execute-parsing"
+.endif
 #nt_header parse
 #nt_header parse_name, "parse-name", NN
 #nt_header latestnt
@@ -399,6 +413,7 @@ nt_unloop:
 #nt_header bracket_tick, "[']", CO+IM
 #nt_header tick, "'"
 #nt_header find_name, "find-name"
+#nt_header rehash
 #nt_header fill
 #nt_header blank
 #nt_header erase

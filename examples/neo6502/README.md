@@ -74,8 +74,10 @@ USB port. The examples:
   For a game with its tools in memory there is a lean build,
   `taliforth-neo6502-lean.neo` (`make taliforth-neo6502-lean.neo
   VARIANT=lean`): without the line editor `ed`, the block words, the
-  disassembler, `see` and `environment?` it leaves 5.1 KB more for your program (42.8 KB
-  instead of 37.6 KB at the start). Everything in "Making a game" runs
+  disassembler, `see`, `environment?` and seven rarely used words
+  (`hexstore` `execute-parsing` `evaluate*` `havekey` `root-wordlist`
+  `bell` `sliteral`) it leaves 5.4 KB more for your program (42.8 KB
+  instead of 37.4 KB at the start). Everything in "Making a game" runs
   on it, and `see` comes back from a file when it is used (`see.fs`);
   `fs2blk.fs` and the block words below need the full build.
 - For WiFi only: an ESP32 board and the Neo6502 firmware with USB serial
@@ -564,7 +566,7 @@ stars
 fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
 
-What fits: Tali has 37.6 KB for all of it, the lean build 42.8 KB. After
+What fits: Tali has 37.4 KB for all of it, the lean build 42.8 KB. After
 the start-up of `autoexec-dev.fs` 20.7 KB are free: `neo-min.fs` and the
 80 column console take 5.0 KB, `layers.fs`, `game.fs` and `sound.fs`
 7.9 KB, WiFi and the remote console 8.7 KB. `-wifi` gives those back
@@ -1212,10 +1214,10 @@ spare in each part, and when it runs out, in which part, what was left
 and what it needed. Whatever way it ends, it leaves nothing behind, and
 the next save-app in the same session makes the same file from the
 same program. In the emulator, without WiFi (the start-up file without
-`wifi.fs`, `fetch` and `remote.fs`: 29117 bytes free), the shooter
-loads and save-app makes stars.neo with 2589 bytes to spare while it
-follows the program and 8009 while it writes the file (the regression
-command fails below 2 KB). With WiFi loaded (20434 bytes free at the
+`wifi.fs`, `fetch` and `remote.fs`: 29091 bytes free), the shooter
+loads and save-app makes stars.neo with 2563 bytes to spare while it
+follows the program and 7915 while it writes the file (the regression
+command fails below 2 KB). With WiFi loaded (20408 bytes free at the
 start) the first part does not fit beside the shooter: save-app says
 so and names `-wifi` (8.5 KB back); start with it, then load the game
 and save it:
@@ -1251,8 +1253,9 @@ without a run, the shooter is 22372 bytes, see above):
 | the shooter, `hdmi` | 30589 | 3238 | 12883 | 544 | 12032 | 16.7 KB + art |
 
 In the emulator with this version (two-part save-app, the lean kernel
-of 18953 bytes): `ball.neo` 10024 bytes after a run; the shooter 22007
-bytes plain, 22041 with `hdmi`, 30231 with `hdmi` after a run.
+of 18891 bytes, with the name cache): `ball.neo` 10072 bytes after a run;
+the shooter 22106 bytes plain, 22140 with `hdmi`, 30288 with `hdmi`
+after a run.
 
 The art is loaded above the program and copied to the graphics RAM at
 the start; after that its room is free for the game. In the Forth
@@ -1592,6 +1595,7 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | remote | a line sent over UDP to the fake ESP32 is run, the answer comes back |
 | fetch, update | against the fake ESP32: a file fetched; an old file renewed, a missing one fetched, a changed one kept; `sa-core.fs` fetched: both parts of save-app made again; `sound.fs` renewed: `dev.img` and all overlays but `update.ovl` deleted |
 | fload | FLOAD's cases: a nested FLOAD in the middle of a line (the rest of the line runs after it), CR LF, a line cut at 255 characters, a last line without a line end, `[if]` over lines; after an error the file stands just after the line that failed (the editor shows that line), and the next FLOAD works |
+| cache | the kernel's name cache (FIND-NAME remembers where it found a name, in 64 slots): words made again, an old word inside a new one, case, markers, 150 names (more than slots) made again, a word list with its own `dup`, the search order, tools taken out of the middle of the list (`rehash`) |
 | load-time | `stars-art.fs`, `stars-big.fs` and `stars.fs` loaded: the 65C02 time it takes |
 | save-app | `new ball` (run, then Esc) made into `ball.neo`, in the start-up without WiFi |
 | save-app-hdmi, save-app-wifi, save-app-stars, save-app-run | the shooter made into `stars.neo` in a start of its own: with `hdmi`, with WiFi loaded (where it may refuse, naming `-wifi`), plain (it fails with less than 2 KB to spare in either part of save-app), and with `hdmi` after a run of the game; what save-app said, and the memory it had to spare |
