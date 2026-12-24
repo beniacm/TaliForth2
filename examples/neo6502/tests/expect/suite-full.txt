@@ -1,6 +1,6 @@
 tester: s" INCORRECT RESULT: " error leave compiled
 tester: s" WRONG NUMBER OF RESULTS: " error compiled
-core_b: T{ here unused + 3FF + -> 7FFF }T INCORRECT RESULT: T{ here unused + 3FF + -> 7FFF }T ACTUAL RESULT: { -6101 } ok
+core_b: T{ here unused + 3FF + -> 7FFF }T INCORRECT RESULT: T{ here unused + 3FF + -> 7FFF }T ACTUAL RESULT: { -6201 } ok
 core_b: INCORRECT RESULT: s\" \a\b\e\f\l\m\n\q\r\t\v\z\"\x41\\" 2dup dump compare -> 0 }T ACTUAL RESULT: { -1 } ok
 tools: T{ capture-output words restore-output nip 1024 2048 within -> true }T INCORRECT RESULT: T{ capture-output words restore-output nip 1024 2048 within -> true }T ACTUAL RESULT: { 0 } ok
 tools: disasm-test-output compare-glob -> 0 }T INCORRECT RESULT: disasm-test-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok

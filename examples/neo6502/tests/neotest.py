@@ -573,6 +573,70 @@ def check_padtest(emu):
     return "Left and A held are shown as a game reads them ($0011)"
 
 
+FL_FILES = {
+    # nested on a line (the rest of the line runs after), a line cut at 255
+    # (the rest must not run), [if] reading the file itself, the last line
+    # without a line end
+    "fl-a.fs": ("variable fa1  variable fa2  variable fa3  variable fa4\n"
+                "1 fa1 !  fload fl-b.fs  2 fa2 !\n"
+                + ("4 fa4 !" + " " * 248 + "fl-not-cut\n")
+                + "\\ " + "x" * 400 + "\n"
+                "3 fa3 !\n"
+                ": fl-last 42 ;"),
+    "fl-b.fs": "variable fb1\r\n\r\n5 fb1 !\r\n",       # CR LF
+    "fl-c.fs": ("variable fc1\n"
+                "0 [if]\n"
+                "  fl-not-skipped\n"
+                "[else] 7 fc1 !\n"
+                "[then]\n"),
+    "fl-e.fs": ("variable fe1\n"                      # 13 bytes
+                "fl-undefined 1 fe1 !\n"              # 21: it stops here
+                "2 fe1 !\n"),
+}
+
+
+@in_session
+def check_fload(emu):
+    """FLOAD's cases: a nested FLOAD in the middle of a line, CR LF, a
+    line longer than 255 characters, a last line without a line end, [if]
+    over lines; an error in a file: the file stands just after the line
+    that failed (the editor's Esc R finds the line so), and the next FLOAD
+    works."""
+    for n, t in FL_FILES.items():
+        open(spath(emu, n), "wb").write(t.encode())
+    res = ('fa1 @ pad !  fa2 @ pad 2 + !  fa3 @ pad 4 + !  fa4 @ pad 6 + !  fb1 @ pad 8 + ! '
+           ' fc1 @ pad 10 + !  fl-last pad 12 + !  pad 14 s" %s" file-save drop  s" %s" mark\n')
+    want = [1, 2, 3, 4, 5, 7, 42]
+    why = []
+
+    def vals(name):
+        d = read(emu, name)
+        return [d[i] | d[i + 1] << 8 for i in range(0, 14, 2)]
+    tell = "3 7 api: fl-tell ( ch -- d ior )   0 b, ;in 1 d, ior, ;api\n"   # (as ide.fs)
+    if not feed(emu, k("marker -fltest\n", tell, "fload fl-a.fs\n", "fload fl-c.fs\n",
+                       res % ("flres", "fl1")), "fl1", 60):
+        raise Fail("the files did not load")
+    if vals("flres") != want:
+        why.append("got %s, want %s" % (vals("flres"), want))
+    if not feed(emu, k("fload fl-e.fs\n",
+                       '1 fl-tell  pad 4 + !  pad 2 + !  pad !  pad 6 s" flpos" file-save drop'
+                       '  s" fl2" mark\n'), "fl2", 30):
+        raise Fail("no answer after the error in fl-e.fs")
+    d = read(emu, "flpos")
+    pos, ior = d[0] | d[1] << 8 | d[2] << 16 | d[3] << 24, d[4] | d[5] << 8
+    if ior or pos != 34:
+        why.append("after the error the file stood at %d (ior %d), not 34" % (pos, ior))
+    if not feed(emu, k("-fltest marker -fltest\n", tell, "fload fl-a.fs\n", "fload fl-c.fs\n",
+                       res % ("flres2", "fl3"), "-fltest\n", 's" fl4" mark\n'), "fl4", 60):
+        raise Fail("no answer to the second load")
+    if vals("flres2") != want:
+        why.append("after the error, got %s" % vals("flres2"))
+    if why:
+        raise Fail("; ".join(why))
+    return "nested on a line, CR LF, a line cut at 255, no last line end, [if]; " \
+           "after an error the file stands after its line, the next load works"
+
+
 T_ED = (": t-ed1 ( -- n )   1 ;\n"
         ": t-ed2 ( -- n )   2 ;\n"
         ": t-ed3 ( -- n )   3 ;\n")
@@ -1226,6 +1290,7 @@ CHECKS = [
     ("backspace", check_backspace),
     ("editor", check_editor),
     ("tools", check_tools),
+    ("fload", check_fload),
     ("opt", check_opt),
     ("padtest", check_padtest),
     ("remote", check_remote),

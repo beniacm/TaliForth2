@@ -7,7 +7,10 @@
 ; endings are accepted; lines are cut at 255 characters.  A file that
 ; cannot be opened prints "can't open".  Loading stops at the first error
 ; (the next FLOAD typed at the keyboard closes the file).  A file may
-; FLOAD others, 6 files deep (on file channels 1-6).  All files share one
+; FLOAD others, 6 files deep (on file channels 1-6).  A line is read with
+; one File Read of 255 bytes and a File Seek back to its end (see
+; fload_read), so the file stands after each line as if it had been read
+; byte by byte.  All files share one
 ; line buffer: FLOAD keeps where each line starts (File Tell, in
 ; fload_pos), and a nested FLOAD reads the outer file's line again when it
 ; is done (File Seek), so the rest of that line still runs: several
@@ -117,36 +120,103 @@ fload_read:
                 ; Read a line into fload_buf and fload_len: CR dropped,
                 ; cut at 255 characters.  C set: it ended with LF; C
                 ; clear: the end of the file (or an error).
+                ; One File Read of 255 bytes into fload_buf, the line
+                ; taken from it, then a File Seek to just after its LF:
+                ; the file then stands where reading it byte by byte
+                ; would leave it, for Forth code that reads the file
+                ; itself ([if].fs), for a nested FLOAD and for the
+                ; editor, which finds the line of an error by File Tell.
+                ; Three calls of the firmware a line (with File Tell)
+                ; instead of one a byte.  A longer line goes on a byte
+                ; at a time.
                 stz fload_len
-_char:
-                jsr fload_channel       ; File Read: our channel, 1 byte
-                lda #<fload_ch
-                sta neo_params+1
-                lda #>fload_ch
-                sta neo_params+2
-                lda #1
-                sta neo_params+3
-                stz neo_params+4
-                lda #8
+                ldy #0
+                lda #$ff
+                jsr fload_get           ; 255 bytes at fload_buf
+                beq +
+                clc                     ; an error, or 2 = the end of the
+                rts                     ; file
++
+                phx
+                ldx #0                  ; X: where the next byte is kept,
+_scan:                                  ; Y: the next byte read
+                cpy neo_params+3        ; all that was read, and no LF
+                beq _no_lf
+                lda fload_buf,y
+                iny
+                cmp #AscCR
+                beq _scan               ; drop CR (CR/LF line endings)
+                cmp #AscLF
+                beq _lf
+                sta fload_buf,x
+                inx
+                bra _scan
+_lf:
+                stx fload_len
+                sty tmp3                ; the bytes of the line, with its LF
+                jsr fload_channel       ; File Seek: the line's start, kept
+                lda fload_depth         ; in fload_pos, + those bytes
+                asl
+                asl
+                tay
+                ldx #0
+                lda tmp3
+                clc
+-               adc fload_pos-4,y       ; (tya, and, lda, inx, iny keep C)
+                sta neo_params+1,x
+                inx
+                iny
+                tya
+                and #3
+                beq +
+                lda #0
+                bra -
++
+                plx
+                lda #6
                 jsr fload_call
+                sec
+                rts
+_no_lf:
+                stx fload_len
+                plx
+                cpy #$ff                ; fewer than 255: the last line, it
+                bne _eof                ; has no LF
+_char:
+                ldy fload_len           ; a long line: File Read, 1 byte, at
+                lda #1                  ; its end (in the buffer's last byte
+                jsr fload_get           ; when the line is full)
                 bne _eof                ; error, or 2 = end of file
                 lda neo_params+3
                 beq _eof                ; nothing read
-                lda fload_ch
+                ldy fload_len
+                lda fload_buf,y
                 cmp #AscCR
-                beq _char               ; drop CR (CR/LF line endings)
+                beq _char               ; drop CR
                 cmp #AscLF
                 beq _ret                ; (C set)
-                ldy fload_len
                 cpy #$ff
                 beq _char               ; line too long: drop the rest
-                sta fload_buf,y
                 inc fload_len
                 bra _char
 _eof:
                 clc
 _ret:
                 rts
+
+fload_get:
+                ; File Read on our channel: A bytes to fload_buf + Y
+                ; (fload_buf starts a page).  Z set: done.
+                pha
+                jsr fload_channel
+                sty neo_params+1
+                lda #>fload_buf
+                sta neo_params+2
+                pla
+                sta neo_params+3
+                stz neo_params+4
+                lda #8
+                jmp fload_call
 
 fload_swap:
                 ; Swap the parameters 1-4 with the slot of our channel in
