@@ -17,9 +17,10 @@
 \                                          the two parts must not overlap)
 \ Ranges that leave the store or the 6502's memory, or meet the firmware's
 \ control block ($FF00 up), are refused, and nothing is changed.
-\ The editor (edit.fs) keeps its code at the start of range 2 (17 KB):
-\ use range 2 from its end, and a program that writes over the editor's
-\ copy costs the next  edit  a load from the stick, nothing else.
+\ The editor (edit.fs) keeps its copy at the start of range 2: ide.img's
+\ size and 2 bytes (about 17.1 KB), so about 4.3 KB at the end of range 2
+\ are free beside it.  Use range 2 from its end; a program that writes
+\ over the editor's copy costs the next  edit  a load from the stick.
 \ What is in the store stays there while the Neo runs, not after power
 \ off.  An example: store-demo.fs.  Needs neo-min.fs (or neo-more.fs).
 \ Remove it again with:  -store

@@ -541,13 +541,17 @@ Store addresses are double numbers. A range that leaves the store or the
 6502's memory, or meets the firmware's control block ($FF00 up), is
 refused with an abort and nothing changes. With an older firmware
 `store?` is false and every other word aborts with "No store in this
-firmware". The editor keeps its code at the start of range 2 (17 KB): a
-program that writes there costs the next `edit` a load from `ide.img`,
-nothing else, so use range 2 from its end. What is in the store stays
-while the Neo runs, not through power off.
+firmware". The editor keeps its copy at the start of range 2: the size of
+`ide.img` and 2 bytes more, about 17.1 KB of the 21 KB (109568 to about
+126700), so about 4.3 KB at the end of range 2 are free beside it. A
+program that writes over the editor's copy costs the next `edit` a load
+from `ide.img`, nothing else, so use range 2 from its end. What is in the
+store stays while the Neo runs, not through power off.
 
-`store-demo.fs` keeps a game's eight rooms of 1 KB in the last 8 KB of
-range 2 and has one at a time in Forth's memory:
+`store-demo.fs` keeps a game's four rooms of 1 KB in the last 4 KB of
+range 2, beside the editor's copy, and has one at a time in Forth's
+memory. When the editor's copy would reach the rooms (a larger
+`ide.img`), it says so and writes nothing:
 
 ```
 fload store.fs  fload store-demo.fs  store-demo
@@ -1649,7 +1653,7 @@ says so).
 | fetch, update | against the fake ESP32: a file fetched; an old file renewed, a missing one fetched, a changed one kept; `sa-core.fs` fetched: both parts of save-app made again; `sound.fs` renewed: `dev.img` and all overlays but `update.ovl` deleted |
 | fload | FLOAD's cases: a nested FLOAD in the middle of a line (the rest of the line runs after it), CR LF, a line cut at 255 characters, a last line without a line end, `[if]` over lines; after an error the file stands just after the line that failed (the editor shows that line), and the next FLOAD works |
 | cache | the kernel's name cache (FIND-NAME remembers where it found a name, in 64 slots): words made again, an old word inside a new one, case, markers, 150 names (more than slots) made again, a word list with its own `dup`, the search order, tools taken out of the middle of the list (`rehash`) |
-| store | `store.fs` and `store-demo.fs` on a plain lean kernel: the four ranges, the demo's rooms, a write past the store, a move past its end and a read into the control block refused; with `NEO_EMU_OLD` set (an emulator without the store) also the clean refusal there |
+| store | `store.fs` and `store-demo.fs` on a plain lean kernel: the four ranges, the demo's rooms, the demo beside an editor's copy (17136 bytes as on the board: all of it and the gap after it as they were) and its refusal when the copy is larger, a write past the store, a move past its end and a read into the control block refused; with `NEO_EMU_OLD` set (an emulator without the store) also the clean refusal there |
 | load-time | `stars-art.fs`, `stars-big.fs` and `stars.fs` loaded: the 65C02 time it takes |
 | save-app | `new ball` (run, then Esc) made into `ball.neo`, in the start-up without WiFi |
 | save-app-hdmi, save-app-wifi, save-app-stars, save-app-run | the shooter made into `stars.neo` in a start of its own: with `hdmi`, with WiFi loaded (where it may refuse, naming `-wifi`), plain (it fails with less than 2 KB to spare in either part of save-app), and with `hdmi` after a run of the game; what save-app said, and the memory it had to spare |

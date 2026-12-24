@@ -102,7 +102,7 @@ variable h-t
   s" help name: a word. help topic name: the words of a topic. " h-out
   s" help apropos text: the words whose names have the text. " h-out
   s" Topics:" h-out h-flush h-nl
-  27 0 do i h-topic h-out bl h-c loop h-flush h-nl ;
+  28 0 do i h-topic h-out bl h-c loop h-flush h-nl ;
 : help ( "name" | "topic name" | "apropos text" | -- )
   h-start  h-files 0= if h-shut
     ." No help.txt and help.idx here:  fetch help.txt  fetch help.idx" cr exit then

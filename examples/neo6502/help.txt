@@ -1287,8 +1287,28 @@ tool?  ( nt -- f )
 (no comment in neo-min.fs)
 From neo-min.fs: fload neo-min.fs (in the start-up file).
 
+m-end
+(a cell: save-app sees no number)
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+(bef)  ( -- )
+the word before the one in $26
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+(tool?)  ( -- )
+A: 1 if the word in $26 is a tool
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
 before  ( nt -- nt' )
 the word before it in its list
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+(seek)  ( nt1 nt -- f )
+nt1 is nt or a word before it
+From neo-min.fs: fload neo-min.fs (in the start-up file).
+
+(untool)  ( nt -- )
+the tools out of the list below nt
 From neo-min.fs: fload neo-min.fs (in the start-up file).
 
 -tools  ( -- )

@@ -379,17 +379,30 @@ def check_plain(kernel, tag):
 # refuses.
 STORE_T = """fload neo-min.fs  fload store.fs  fload store-demo.fs
 create sr 80 allot  sr 80 erase  variable sr#  0 sr# !
-variable sf   variable sok  0 sok !
+variable sf   variable sok  0 sok !  variable sed  0 sed !  variable sbig  0 sbig !
 : sv, ( x -- )   sr sr# @ + !  2 sr# +! ;
 : try ( xt -- )   -1 sf !  execute  0 sf ! ;
 : t-ranges ( -- )   4 0 do i store-range sv, sv, sv, sv, loop ;
-: t-rooms ( -- )   5 room> 5 r-is?  2 room> 0 r-is? and  7 room> 0 r-is? and  sok ! ;
+: t-rooms ( -- )   1 room> 1 r-is?  2 room> 0 r-is? and  3 room> 0 r-is? and  sok ! ;
 : t-out ( -- )   here 131070. 4 >store ;
 : t-far ( -- )   0. 140000. 4 store-move ;
 : t-cb ( -- )   109568. $FFF8 16 store> ;
+\ An editor's copy as on the board (ide.img 17136 bytes): a pattern over it
+\ and the gap after it up to the rooms (17 KB from 109568), checked after
+\ the demo; then a larger ide.img: no room, nothing written
+create pb 1024 allot   create pb2 1024 allot
+: p-fill ( k -- )   1024 0 do  i 7 *  over 13 * +  pb i + c!  loop drop ;
+: p-at ( k -- d )   1024 um* 109568. d+ ;
+: t-ed ( -- )   here 17136 s" ide.img" file-save drop
+  17 0 do  i p-fill  pb i p-at 1024 >store  loop ;
+: t-edok ( -- )   true  17 0 do  i p-fill  i p-at pb2 1024 store>
+  pb 1024 pb2 1024 compare 0= and  loop  sed ! ;
+: t-big ( -- )   here 18000 s" ide.img" file-save drop
+  r-place 0= sbig !  s" ide.img" file-delete drop ;
 store? sv,
 """
-STORE_CASES = ["store-demo", "t-rooms", "t-out", "t-far", "t-cb", "t-ranges"]
+STORE_CASES = ["t-ed", "store-demo", "t-rooms", "t-edok", "t-big", "t-out", "t-far",
+               "t-cb", "t-ranges"]
 
 
 def store_run(emu_bin, tag):
@@ -403,7 +416,7 @@ def store_run(emu_bin, tag):
         for c in STORE_CASES:
             xtype("' %s try\n" % c)
             xtype("sf @ sv,\n")
-        xtype('sok @ sv,  sr sr# @ s" sres" file-save drop\n')
+        xtype('sok @ sv,  sed @ sv,  sbig @ sv,  sr sr# @ s" sres" file-save drop\n')
         if not wait_file(emu, "sres", 30):
             state["shot"] = shot("fail-" + tag)
             raise Fail("%s: no results" % tag)
@@ -419,22 +432,24 @@ def store_run(emu_bin, tag):
 def check_store():
     v = store_run(EMU, "store")
     # store?, then per case 0 (ran) or -1 (aborted); t-ranges' 16 numbers
-    # come before its own; the rooms' flag last
-    names = ["store?"] + STORE_CASES[:5]
-    want = [-1, 0, 0, -1, -1, -1]
-    if v[:6] != want or len(v) != 6 + 16 + 2 or v[22] != 0 or v[23] != -1:
-        raise Fail("with the store: %s (%s), wanted %s, then 16 numbers, 0, -1" %
+    # come before its own; then the flags: the rooms, the editor's copy
+    # whole, the refusal beside a larger copy
+    names = ["store?"] + STORE_CASES[:8]
+    want = [-1, 0, 0, 0, 0, 0, -1, -1, -1]
+    if v[:9] != want or len(v) != 9 + 16 + 4 or v[25] != 0 or v[26:] != [-1, -1, -1]:
+        raise Fail("with the store: %s (%s), wanted %s, then 16 numbers, 0, -1 -1 -1" %
                    (v, " ".join(names), want))
-    w = [x & 0xFFFF for x in v[6:22]]
+    w = [x & 0xFFFF for x in v[9:25]]
     ends = [(w[4 * i + 2] << 16 | w[4 * i + 3], w[4 * i] << 16 | w[4 * i + 1]) for i in range(4)]
     if ends[0] != (0, 131072) or ends[2] != (109568, 131072) or ends[3][1] > 76800:
         raise Fail("the ranges: %s" % ends)
-    out = "with the store: the demo's rooms right, 3 refusals, ranges %s" % \
-        " ".join("%d-%d" % x for x in ends)
+    out = ("with the store: the demo's rooms right, beside an editor's copy of "
+           "17136 B that stays whole, no room beside a larger one, 3 refusals, ranges %s" %
+           " ".join("%d-%d" % x for x in ends))
     if not EMU_OLD:
         return out + "; no NEO_EMU_OLD: the old firmware not tried"
     v = store_run(EMU_OLD, "store-old")
-    want = [0, 0, -1, -1, -1, -1, -1, 0]
+    want = [0, -1, 0, -1, -1, -1, -1, -1, -1, -1, 0, 0, 0]
     if v != want:
         raise Fail("without the store: %s, wanted %s" % (v, want))
     return out + "; without it (NEO_EMU_OLD): store? false, the demo ends, all refuse"
