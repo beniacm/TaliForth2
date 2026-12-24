@@ -20,6 +20,10 @@
 \     (to end in NeoBASIC instead:  app-basic name  afterwards,
 \     app-basic.fs)
 \     ?          list the words that are kept
+\ Anything else on the line (a word that is no option, a +name or -name
+\ of no word) is refused before anything is made: "What is 7? Nothing
+\ was made."  save-app takes all the rest of the line: type what is to
+\ come after it on the next line.
 \ How it works.  Tali compiles to 65C02 code, so a program is code that
 \ calls code.  The builder follows it from the start word: every JSR,
 \ JMP and branch, the data behind the kernel's calls that take some (a
@@ -373,6 +377,19 @@ create %roots 16 allot   variable %rn
     %rn @ 8 < if %roots %rn @ cells + !  1 %rn +! else drop then then exit then
   over c@ [char] - = if 1 /string %word ?dup if 0 swap 0 %cut then exit then
   ." What is " type ." ?" cr ;
+: %ok? ( c-addr u -- f )                 \ an option save-app knows
+  2dup s" no-art" compare 0=  >r  2dup s" ?" compare 0=  r> or  >r
+  2dup s" hdmi" compare 0=  r> or  >r  2dup s" reboot" compare 0=  r> or  >r
+  2dup s" restart" compare 0=  r> or  if 2drop true exit then
+  over c@ dup [char] + =  swap [char] - =  or
+  if 1 /string dup if find-name 0<> exit then then  2drop false ;
+: %opts? ( -- f )   \ all the rest of the line is options; else it says
+  >in @ >r                               \ which word is not, before
+  begin parse-name ?dup while            \ anything is made
+    2dup %ok? 0= if ." What is " type ." ? Nothing was made." cr
+      ."   After the start word: +word -word no-art hdmi reboot restart ?" cr
+      r> drop  source nip >in !  false exit then  2drop
+  repeat  drop  r> >in !  true ;
 : %setup ( -- )                          \ the tables, the cut words
   %count %fill
   false %late !  16 %rl %cr !  16 %rl %dr !     \ (%wk last: it grows at the end)
@@ -380,7 +397,7 @@ create %roots 16 allot   variable %rn
   %stand-ins
   0 s" pad-extra" %ovname  0 s" tool0" %ovname  0 s" stay" %ovname
   s" ?break" find-name ?dup if 0 swap name>int 0 %cut then ;
-: %below ( nt -- f )     \ is it in the word list below the tools, as the
+: %linked ( nt -- f )    \ is it in the word list below the tools, as the
   newest @ begin dup tool? while before repeat     \ overlay's link needs?
   begin 2dup <> over 0<> and while before repeat  = ;
 variable %p2n
@@ -393,7 +410,7 @@ variable %p2n
   s" sa-write.ovl" 0 7 %open if drop 1 exit then
   pad 8 7 %read 2drop  7 %close drop
   dup o-src @ +  pad @ <> if drop 2 exit then
-  pad 6 + @ %below 0= if drop 2 exit then
+  pad 6 + @ %linked 0= if drop 2 exit then
   %h @ 64 + u< if 3 exit then  0 ;
 : %nopart2 ( n -- )      \ said before anything else is done, so that the
   dup 4 = if ." The editor's memory is in use" cr then  \ overlay mechanism
@@ -414,6 +431,7 @@ variable %p2n
   parse-name dup 0= over 12 > or if 2drop ." save-app name start-word" cr %end exit then
   dup %fname c!  %fname 1+ swap move
   parse-name %word ?dup 0= if %end exit then  %sxt !
+  %opts? 0= if %end exit then
   0 %cn !  0 %on !  0 %rn !  false %list !  true %art !  false %hdmi !  0 %ending !
   0 %errs !  0 %warns !
   %abort %error 1 %cut   0 %abort 3 %cut   0 %abort 2 + 3 %cut   0 %aq 2 %cut

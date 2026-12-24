@@ -1029,8 +1029,9 @@ def check_save_again():
 
 def check_save_fail():
     """save-app when it cannot: the second part missing or made above words
-    that are gone, too little memory for the first part, the two parts made
-    from different sa-core.fs.  A
+    that are gone, a word after the start word that is no option, too
+    little memory for the first part, the two parts made from different
+    sa-core.fs.  A
     message each time, the system still answers, HERE+320 on erased."""
     src = os.path.join(WORK, "apps")
     if not state.get("apps"):
@@ -1070,9 +1071,9 @@ def check_save_fail():
         txt = read(emu, "sa.scr").decode("latin-1")
         return screen_text(txt)
 
-    def attempt(what, expect):
+    def attempt(what, expect, more=""):
         gone(emu, "ball.neo")
-        xtype("page here h0 !  save-app ball play\n")
+        xtype("page here h0 !  save-app ball play%s\n" % more)
         time.sleep(1)
         typed("", 300)
         typed('h0 @ 320 + 640 s" left.b" file-save drop')    # (said uses that memory)
@@ -1102,6 +1103,10 @@ def check_save_fail():
         if os.path.exists(os.path.join(d, "sa-write.ovl")):
             raise Fail("the sa-write.ovl that did not fit is still there")
         os.rename(os.path.join(d, "sa-write.ovl.x"), os.path.join(d, "sa-write.ovl"))
+        # a word after the start word that is no option: nothing is made
+        told.append(attempt("an unknown option", r"What is 7\? Nothing was made\.", " hdmi 7 $ff01 c!"))
+        told.append(attempt("an unknown +word", r"What is \+no-such-word\? Nothing was made\.",
+                            " +no-such-word"))
         typed("unused %d - allot" % (ovl1 + 300 + 900))
         told.append(attempt("with little memory", r"Not enough memory for save-app: while it "
                                                   r"follows the program, \d+ bytes were left, it needed \d+"))

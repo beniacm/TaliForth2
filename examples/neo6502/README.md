@@ -1068,7 +1068,10 @@ save-app cannot see (below), `-name` leaves a word out (in the app it
 does nothing), `no-art` leaves the graphics RAM out, `hdmi` makes the
 app send its sound to the monitor (HDMI) instead of the buzzer: the
 firmware starts with HDMI sound off, and an app has no console to switch
-it on (`sound>hdmi` in the Forth system).
+it on (`sound>hdmi` in the Forth system). save-app takes all the rest of its line: a
+word there that is none of these (or a `+name`/`-name` of no word) is
+refused before anything is made ("What is 7? Nothing was made."), so
+put what comes after save-app on the next line.
 
 ```
 save-app stars stars hdmi    \ the shooter, its music over HDMI
@@ -1570,7 +1573,7 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | save-app-hdmi, save-app-wifi, save-app-stars, save-app-run | the shooter made into `stars.neo` in a start of its own: with `hdmi`, with WiFi loaded (where it may refuse, naming `-wifi`), plain (it fails with less than 2 KB to spare in either part of save-app), and with `hdmi` after a run of the game; what save-app said, and the memory it had to spare |
 | save-app-40 | the shooter made into `stars.neo` without con80 in the start-up |
 | save-again | save-app five times in one session (the ball twice, the shooter twice, the ball again): the same files, HERE and the newest word as before, nothing left above HERE |
-| save-fail | save-app when it cannot: its second part missing, or made above words that are gone (it is deleted, never made again in the middle of save-app), too little memory, its two parts from different `sa-core.fs`; the message, and nothing left behind |
+| save-fail | save-app when it cannot: its second part missing, or made above words that are gone (it is deleted, never made again in the middle of save-app), a word after the start word that is no option (refused before anything is made), too little memory, its two parts from different `sa-core.fs`; the message, and nothing left behind |
 | app-ball, app-stars | each app alone as `autoexec.neo`: it draws, the picture moves, Esc resets the Neo |
 
 The keys come from a file: `tests/tlib.fs` (loaded after the start-up)
