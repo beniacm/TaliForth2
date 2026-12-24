@@ -793,13 +793,16 @@ def apps_store():
     shutil.copytree(src, d)
     state["apps"] = True
     # a tool changed in the tree since dev-scratch: its source anew, and its
-    # overlay made again by the start-up (overlays.fs)
+    # overlay made again by the start-up (overlays.fs); sa-core.fs is in both
+    # parts of save-app
     for n in os.listdir(d):
-        f = os.path.join(EX, n[:-4] + ".fs")
-        if n.endswith(".ovl") and os.path.exists(f) and \
-                open(f, "rb").read() != open(os.path.join(d, n[:-4] + ".fs"), "rb").read():
+        f = os.path.join(EX, n)
+        if n.endswith(".fs") and n != "autoexec.fs" and os.path.exists(f) and \
+                open(f, "rb").read() != open(os.path.join(d, n), "rb").read():
             shutil.copy(f, d)
-            os.remove(os.path.join(d, n))
+            for o in (["save-app", "sa-write"] if n == "sa-core.fs" else [n[:-3]]):
+                if os.path.exists(os.path.join(d, o + ".ovl")):
+                    os.remove(os.path.join(d, o + ".ovl"))
     start = open(os.path.join(d, "autoexec.fs")).read().split("\n")
     open(os.path.join(d, "autoexec.fs"), "w").write("\n".join(
         l for l in start if not re.match(r"(fload wifi|need fetch|fload remote)", l)))
@@ -830,7 +833,7 @@ def check_save_app():
     for n in ("ball.fs", "ball.neo", "stars.neo", "sa1"):
         gone(emu, n)
     keys = k("new ball\n", "fload ball.fs\n",                   # it runs the ball
-             "save-app ball play\n", 's" sa1" mark\n')
+             "page save-app ball play\n", 's" sa1" mark\n')
     put_keys(emu, keys)
     time.sleep(0.3)
     xtype("kf\n")
@@ -841,16 +844,227 @@ def check_save_app():
     if not wait_file(emu, "sa1.ok", 240) or not os.path.exists(spath(emu, "ball.neo")):
         state["shot"] = shot("fail-save-app")
         raise Fail("save-app ball made no ball.neo")
+    gone(emu, "sa2")                                    # what it said
+    xtype(": sasn 5 0 do  i 160 * $80 here 64 + i 160 * + 0 160 blit drop  loop ;  sasn "
+          ' here 64 + 800 s" sa.scr" file-save drop  here 0 s" sa2" file-save drop\n')
+    told = ""
+    if wait_file(emu, "sa2", 15):
+        m = re.search(r"ball\.neo: \d+ bytes\..*?(?=Memory to spare)",
+                      screen_text(read(emu, "sa.scr").decode("latin-1")))
+        told = ": " + m.group(0).strip() if m else ""
     emu.stop()
     session["broken"] = True                           # memory is full of the game
-    return "ball.neo %d B" % os.path.getsize(spath(emu, "ball.neo"))
+    return "ball.neo %d B%s" % (os.path.getsize(spath(emu, "ball.neo")), told)
 
 
-def stars_app(wifi=False, extra="", run=False):
+def check_save_again():
+    """save-app several times in one session: the ball twice, the shooter
+    twice, the ball again.  Each time nothing may stay behind: the same
+    HERE and newest word afterwards, HERE+320 on erased; the same input
+    gives the same file.  (The lines typed here take no memory: their
+    words are defined first.)"""
+    src = os.path.join(WORK, "apps")
+    if not state.get("apps"):
+        src = apps_store()
+    d = os.path.join(WORK, "again")
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    shutil.copytree(src, d)
+    for n in os.listdir(d):
+        if n.endswith(".neo") and n != "autoexec.neo" or n == "ball.fs":
+            os.remove(os.path.join(d, n))
+    emu = Emu(d, tag="again")
+    session.update(emu=emu, broken=True)
+    marks = iter(range(26))
+
+    def typed(line, timeout=60, retry=False, word="mk"):
+        c = next(marks)
+        name = "g" + chr(65 + c)
+        gone(emu, name)
+        for _ in range(4 if retry else 1):
+            xtype("%s %d %s\n" % (line, 65 + c, word))
+            if wait_file(emu, name, timeout):
+                return
+        state["shot"] = shot("fail-again")
+        raise Fail("no answer to: " + line)
+
+    def save(name, start, keep):
+        gone(emu, name + ".neo")
+        xtype("here h0 !  newest @ n0 !  save-app %s %s\n" % (name, start))
+        time.sleep(1)
+        typed("", 300)
+        if not os.path.exists(spath(emu, name + ".neo")):
+            state["shot"] = shot("fail-again")
+            raise Fail("save-app %s made no %s.neo (%s)" % (name, name, keep))
+        typed("mv")
+        if any(read(emu, "moved")):
+            raise Fail("after save-app %s (%s): HERE or the newest word changed" % (name, keep))
+        if any(read(emu, "left.b")):
+            raise Fail("after save-app %s (%s): HERE+320 on is not erased" % (name, keep))
+        shutil.copy(spath(emu, name + ".neo"), os.path.join(WORK, "again-%s.neo" % keep))
+        return read(emu, name + ".neo")
+    try:
+        for n in ("save-app.ovl", "sa-write.ovl"):
+            if not os.path.exists(os.path.join(d, n)):
+                wait_file(emu, n, 300)
+        end = time.time() + 120
+        while not quiet_for(emu, 6) and time.time() < end:
+            time.sleep(1)
+        gone(emu, "g0")
+        for _ in range(4):
+            xtype('create mkn 2 allot  : mk ( c -- )  [char] g mkn c!  mkn 1+ c!  '
+                  'here 0 mkn 2 file-save drop ;  here 0 s" g0" file-save drop\n')
+            if wait_file(emu, "g0", 25):
+                break
+        else:
+            raise Fail("the start-up did not answer")
+        typed('variable h0  variable n0  : mv ( -- )  here h0 @ - pad !  newest @ n0 @ - pad 2 + ! '
+              ' pad 4 s" moved" file-save drop  h0 @ 320 + 640 s" left.b" file-save drop ;')
+        typed("new ball", 20)
+        xtype("fload ball.fs\n")                      # it runs the ball
+        time.sleep(8)
+        xkey("Escape", hold=0.2)
+        time.sleep(2)
+        typed("", 20, retry=True)
+        b1 = save("ball", "play", "ball1")
+        b1b = save("ball", "play", "ball1b")
+        typed("4660 seed !  fload stars-art.fs")
+        typed("fload stars-big.fs")
+        typed("fload stars.fs")
+        s1 = save("stars", "stars", "stars1")
+        s2 = save("stars", "stars", "stars2")
+        b2 = save("ball", "play", "ball2")
+    finally:
+        emu.stop()
+        session.pop("emu", None)
+    if b1 != b1b:
+        raise Fail("the ball saved twice: two different files")
+    if s1 != s2:
+        raise Fail("the shooter saved twice: two different files")
+    return "ball twice the same (%d B), the shooter twice the same (%d B), ball with the shooter's " \
+        "art loaded %d B" % (len(b1), len(s1), len(b2))
+
+
+def check_save_fail():
+    """save-app when it cannot: the second part missing, too little memory
+    for the first part, the two parts made from different sa-core.fs.  A
+    message each time, the system still answers, HERE+320 on erased."""
+    src = os.path.join(WORK, "apps")
+    if not state.get("apps"):
+        src = apps_store()
+    d = os.path.join(WORK, "safail")
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    shutil.copytree(src, d)
+    marks = iter(range(100))
+    emu = None
+
+    def start():
+        nonlocal emu
+        emu = Emu(d, tag="safail")
+        session.update(emu=emu, broken=True)
+        for n in ("dev.img", "save-app.ovl", "sa-write.ovl"):
+            if not os.path.exists(os.path.join(d, n)):
+                wait_file(emu, n, 300)
+        end = time.time() + 120
+        while not quiet_for(emu, 6) and time.time() < end:
+            time.sleep(1)
+        typed("", 25, retry=True)
+
+    def typed(line, timeout=60, retry=False):
+        name = "f%d" % next(marks)
+        gone(emu, name)
+        for _ in range(4 if retry else 1):
+            xtype(line + ' here 0 s" %s" file-save drop\n' % name)
+            if wait_file(emu, name, timeout):
+                return
+        state["shot"] = shot("fail-safail")
+        raise Fail("no answer to: " + line)
+
+    def said():                                      # the top 10 rows
+        typed(": sasn 5 0 do  i 160 * $80 here 64 + i 160 * + 0 160 blit drop  loop ;  sasn "
+              " here 64 + 800 s\" sa.scr\" file-save drop")
+        txt = read(emu, "sa.scr").decode("latin-1")
+        return screen_text(txt)
+
+    def attempt(what, expect):
+        gone(emu, "ball.neo")
+        xtype("page here h0 !  save-app ball play\n")
+        time.sleep(1)
+        typed("", 300)
+        typed('h0 @ 320 + 640 s" left.b" file-save drop')    # (said uses that memory)
+        out = said()
+        if os.path.exists(spath(emu, "ball.neo")):
+            raise Fail("%s: ball.neo was made all the same" % what)
+        if not re.search(expect, out):
+            state["shot"] = shot("fail-safail")
+            raise Fail("%s: save-app said: %s" % (what, out[:200]))
+        if any(read(emu, "left.b")):
+            raise Fail("%s: HERE+320 on is not erased" % what)
+        return re.search(expect, out).group(0)
+    told = []
+    try:
+        start()
+        typed("new ball", 20)
+        typed("variable h0  : play ; ")               # (the ball need not run)
+        ovl1 = os.path.getsize(os.path.join(d, "save-app.ovl"))
+        os.rename(os.path.join(d, "sa-write.ovl"), os.path.join(d, "sa-write.ovl.x"))
+        told.append(attempt("without sa-write.ovl", r"sa-write\.ovl, the second part[^.]*"))
+        os.rename(os.path.join(d, "sa-write.ovl.x"), os.path.join(d, "sa-write.ovl"))
+        typed("unused %d - allot" % (ovl1 + 300 + 900))
+        told.append(attempt("with little memory", r"Not enough memory for save-app: while it "
+                                                  r"follows the program, \d+ bytes were left, it needed \d+"))
+        emu.stop()
+        # the second part made from another sa-core.fs than the first
+        open(os.path.join(d, "sa-core.fs"), "a").write("\\ (another one)\n")
+        os.remove(os.path.join(d, "sa-write.ovl"))
+        start()
+        typed("variable h0  : play ; ")
+        told.append(attempt("parts of two sa-core.fs", r"made from another sa-core\.fs"))
+    finally:
+        if emu:
+            emu.stop()
+        session.pop("emu", None)
+    return "; ".join(told)
+
+
+def screen_text(txt):
+    """Rows of 80 characters as one text: a full row goes on in the next."""
+    out = ""
+    for i in range(0, len(txt), 80):
+        r = txt[i:i + 80].rstrip()
+        out += r + ("" if len(r) == 80 else " ")
+    return " ".join(out.split())
+
+
+def nocon80_store():
+    """The start-up without WiFi and without the 80-column console (the
+    dev image made again at its first start)."""
+    src = os.path.join(WORK, "apps")
+    if not state.get("apps"):
+        src = apps_store()
+    d = os.path.join(WORK, "apps40")
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    shutil.copytree(src, d)
+    a = open(os.path.join(d, "autoexec.fs")).read().replace("fload con80.fs\ncon80\n", "")
+    open(os.path.join(d, "autoexec.fs"), "w").write(a)
+    for n in os.listdir(d):
+        if n.endswith((".ovl", ".img", ".neo")) and n != "autoexec.neo":
+            os.remove(os.path.join(d, n))
+    return d
+
+
+SPARE_FLOOR = 2048     # save-app-stars fails when either part had less to spare
+
+
+def stars_app(wifi=False, extra="", run=False, store=None, floor=0, may_refuse=None):
     """The shooter made into stars.neo in a start of its own, without
     tlib.fs: typed, and waited for by the files it writes.  With WiFi: the
     dev start-up as it is (the fake ESP32), else the one without WiFi."""
-    if wifi:
+    if store:
+        d = store()
+    elif wifi:
         d = os.path.join(WORK, "dev")
         if not os.path.exists(os.path.join(d, "dev.img")):
             raise Fail("no dev.img (dev-scratch failed)")
@@ -875,8 +1089,9 @@ def stars_app(wifi=False, extra="", run=False):
         raise Fail("no answer to: " + line)
     try:
         gone(emu, "stars.neo")
-        if not os.path.exists(os.path.join(d, "save-app.ovl")):   # made at the start
-            wait_file(emu, "save-app.ovl", 300)
+        for n in ("dev.img", "save-app.ovl", "sa-write.ovl"):   # made at the start
+            if not os.path.exists(os.path.join(d, n)):
+                wait_file(emu, n, 400)
         end = time.time() + 120
         while not quiet_for(emu, 6) and time.time() < end:
             time.sleep(1)
@@ -903,14 +1118,22 @@ def stars_app(wifi=False, extra="", run=False):
         typed(": sasn 5 0 do  i 160 * $80 here 64 + i 160 * + 0 160 blit drop  loop ;  sasn "
               " here 64 + 800 s\" sa.scr\" file-save drop", "m6", 15)
         txt = read(emu, "sa.scr").decode("latin-1")
-        said = " ".join(" ".join(txt[i:i + 80].split()) for i in range(0, len(txt), 80))
+        said = screen_text(txt)
         if not os.path.exists(spath(emu, "stars.neo")):
             state["shot"] = shot("fail-stars-%s%s" % (extra, "wifi" if wifi else ""))
             m = re.search(r"^\s*(.*?)\s*here 0 s\" m5", said)        # (page cleared the line)
+            if may_refuse and m and re.search(may_refuse, m.group(1)):
+                state.pop("shot", None)
+                return "no stars.neo (%d free at the start), it said: %s" % (free, m.group(1)[:160])
             raise Fail("save-app made no stars.neo (%d free at the start): %s" % (
                 free, m.group(1)[:160] if m else "?"))
         m = re.search(r"Memory to spare: (\d+) bytes while it followed the program, (\d+)", said)
         spare = "%s/%s" % m.groups() if m else None
+        if floor and (not m or min(int(x) for x in m.groups()) < floor):
+            raise Fail("stars.neo made, but with %s bytes to spare (following/writing): "
+                       "under %d" % (spare, floor))
+        key = ("40" if store else "") + ("wifi" if wifi else "") + extra + ("run" if run else "")
+        shutil.copy(spath(emu, "stars.neo"), os.path.join(WORK, "stars-%s.neo" % (key or "plain")))
         m = re.search(r"stars\.neo: \d+ bytes\. +Kernel \d+ bytes, program \d+ bytes, start \d+ ?,?"
                       r"(?: graphics RAM \d+)?", said)
         return "stars.neo %d B (%d free at the start), %s bytes to spare (following/writing); %s" % (
@@ -984,9 +1207,12 @@ CHECKS = [
     ("load-time", check_load_time),
     ("save-app", check_save_app),
     ("save-app-hdmi", lambda: stars_app(extra="hdmi")),
-    ("save-app-wifi", lambda: stars_app(wifi=True)),
-    ("save-app-stars", lambda: stars_app()),
+    ("save-app-wifi", lambda: stars_app(wifi=True, may_refuse=r"-wifi")),
+    ("save-app-stars", lambda: stars_app(floor=SPARE_FLOOR)),
     ("save-app-run", lambda: stars_app(extra="hdmi", run=True)),
+    ("save-app-40", lambda: stars_app(store=nocon80_store)),
+    ("save-again", check_save_again),
+    ("save-fail", check_save_fail),
     ("app-ball", lambda: run_app("ball")),
     ("app-stars", lambda: run_app("stars")),
 ]

@@ -1,6 +1,6 @@
 #!/bin/bash
 # run.sh - the regression run of the Forth side: builds both kernels, then
-# runs the checks on the Neo6502 emulator, unattended (about 13 minutes).
+# runs the checks on the Neo6502 emulator, unattended (about 32 minutes).
 # Each check prints PASS or FAIL with a reason; the run ends with a summary
 # and exits with 1 when a check failed.
 #     tests/run.sh                 all checks

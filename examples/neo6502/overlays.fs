@@ -12,7 +12,8 @@ need edit
 overlay edit  ide-need  -tools    \ the editor's image ide.img (edit.fs)
 need pixels        \ the picture editor of edit (Esc P)
 need new
-need save-app      \ 15.5 KB: made here, while there is room for it
+need save-app      \ save-app, in two parts (12.4 KB and 8.4 KB): made here,
+need sa-write      \ while there is room for them
 need app           \ app name: starts name.neo from Forth
 need app-basic     \ app-basic name: name.neo ends in BASIC
 need help          \ help name: help.txt and help.idx, read from the storage

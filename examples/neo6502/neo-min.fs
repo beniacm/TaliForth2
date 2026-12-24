@@ -147,7 +147,8 @@ create o-name 18 allot   variable o-src
   then  r> drop 1 ;
 : make ( n -- )     \ the files use this line's buffer: kept in a file
   dup 3 = if drop exit then              \ (the memory is all for the
-  2 = if ." No room for " o-name count type cr exit then     \ overlay),
+  2 = if ." No room for " o-name count type        \ overlay),
+    s" -wifi" find-name if ." : -wifi first" then cr exit then
   \ for kernels before 23 December 2026: newer ones read it again
   source s" ovl.tmp" file-save drop  s" fload ovlmake.fs" evaluate
   s" ovl.tmp" source drop file-load drop ;

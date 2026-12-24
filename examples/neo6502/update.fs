@@ -13,7 +13,7 @@
 \ Files that are not in the list are not looked at.  An overlay of a .fs
 \ that changed is made again when it is used next; when the size stayed
 \ the same (which the overlay would not see) the .ovl is deleted, and
-\ need name  makes it again.  A change to the words in dev.img takes
+\ need name  makes it again (both of save-app's when sa-core.fs changed).  A change to the words in dev.img takes
 \ dev.img (made again at the next start).  neo-min.fs and the other files of the
 \ start-up count from the next start: until then  name.old  is the way back.
 decimal
@@ -58,10 +58,13 @@ variable u-dev   variable u-new          \ dev.img goes; how many fetched
   u-name count  dup 3 > if + 3 - 3 s" .fs" compare 0= else 2drop false then
   if u-name c@ >r  r@ 3 - u-name c!  s" .ovl" u-cat file-delete drop
     r> u-name c! then ;
+: u-core ( -- )                          \ sa-core.fs is in both parts of
+  s" sa-core.fs" u-is 0= if exit then     \ save-app, which do not see it:
+  s" save-app.ovl" file-delete drop  s" sa-write.ovl" file-delete drop ;  \ made again
 : u-get ( -- f )                         \ fetch it; true: done
   u-name count type space
   u-name count server+  u-name count get-as
-  dup if 1 u-new +!  u-dev? then ;
+  dup if 1 u-new +!  u-dev?  u-core then ;
 : u-size ( c-addr u -- d )   file-stat 2drop ;
 : u-file ( c-addr u -- )                 \ one line: name and checksums
   u-word 46 min dup u-name c!  u-name 1+ swap move

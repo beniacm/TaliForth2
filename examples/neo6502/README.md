@@ -1175,19 +1175,29 @@ graphics RAM itself. Not saved: the palette, the video RAM and the
 sound settings - a game sets them when it starts (`inks:` words,
 `game-on`, `set-up`).
 
-**Memory.** save-app is an overlay of 15.5 KB (`overlays.fs` makes
-`save-app.ovl` at the start, while there is room). Its tables need some
+**Memory.** save-app comes in two overlays, one after the other:
+`save-app.ovl` (12.4 KB, from `save-app.fs`) follows the program, then
+`sa-write.ovl` (8.4 KB, from `sa-write.fs`) comes in its place and
+writes the file; `sa-core.fs` is the part they share. `overlays.fs`
+makes both at the start, while there is room. Their tables need some
 KB more, above HERE and in the 1 KB of the console's line history,
-which is empty afterwards. On the board without WiFi (the start-up file
-without `wifi.fs`, `fetch` and `remote.fs`: 30086 bytes free) the
-shooter loads with 21250 bytes free, and save-app makes stars.neo from
-there. With WiFi loaded that is not enough: start with `-wifi` (8.9 KB
-back), then load the game and save it:
+which is empty afterwards; at the end save-app says how much it had to
+spare in each part, and when it runs out, in which part, what was left
+and what it needed. Whatever way it ends, it leaves nothing behind, and
+the next save-app in the same session makes the same file from the
+same program. In the emulator, without WiFi (the start-up file without
+`wifi.fs`, `fetch` and `remote.fs`: 28861 bytes free), the shooter
+loads and save-app makes stars.neo with 3823 bytes to spare while it
+follows the program and 8043 while it writes the file (the regression
+command fails below 2 KB). With WiFi loaded (20178 bytes free at the
+start) the first part does not fit beside the shooter: save-app says
+so and names `-wifi` (8.5 KB back); start with it, then load the game
+and save it:
 
 ```
 -wifi
 fload stars-art.fs  fload stars-big.fs  fload stars.fs
-save-app stars stars hdmi    \ stars.neo: 22372 bytes (30589 after a run)
+save-app stars stars hdmi    \ stars.neo: 22156 bytes (30346 after a run)
 ```
 
 **Limits.** Code that is only in a CREATEd body (an interrupt handler
@@ -1213,6 +1223,10 @@ without a run, the shooter is 22372 bytes, see above):
 |---|---|---|---|---|---|---|
 | ball (`new ball`) | 10377 | 2723 | 6084 | 418 | 256 | 9.3 KB |
 | the shooter, `hdmi` | 30589 | 3238 | 12883 | 544 | 12032 | 16.7 KB + art |
+
+In the emulator with this version (two-part save-app, the kernel of
+19231 bytes): `ball.neo` 10139 bytes after a run; the shooter 22122
+bytes plain, 22156 with `hdmi`, 30346 with `hdmi` after a run.
 
 The art is loaded above the program and copied to the graphics RAM at
 the start; after that its room is free for the game. In the Forth
@@ -1519,7 +1533,7 @@ before a commit, so that the newest checksums are those of the commit.
 kernels in the repository's root, then runs the checks below on the
 emulator, unattended, in an X display of its own (an Xvfb). Each check
 prints PASS or FAIL with a reason, the run ends with a summary, and it
-exits with 1 when one failed. A full run takes about 13 minutes.
+exits with 1 when one failed. A full run takes about 32 minutes.
 
 ```
 NEO_EMU=path/to/neo TASS=path/to/64tass tests/run.sh      all checks
@@ -1550,7 +1564,10 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | fetch, update | against the fake ESP32: a file fetched; an old file renewed, a missing one fetched, a changed one kept |
 | load-time | `stars-art.fs`, `stars-big.fs` and `stars.fs` loaded: the 65C02 time it takes |
 | save-app | `new ball` (run, then Esc) made into `ball.neo`, in the start-up without WiFi |
-| save-app-hdmi, save-app-wifi, save-app-stars, save-app-run | the shooter made into `stars.neo` in a start of its own: with `hdmi`, with WiFi loaded, plain, and with `hdmi` after a run of the game; what save-app said, and the memory it had to spare |
+| save-app-hdmi, save-app-wifi, save-app-stars, save-app-run | the shooter made into `stars.neo` in a start of its own: with `hdmi`, with WiFi loaded (where it may refuse, naming `-wifi`), plain (it fails with less than 2 KB to spare in either part of save-app), and with `hdmi` after a run of the game; what save-app said, and the memory it had to spare |
+| save-app-40 | the shooter made into `stars.neo` without con80 in the start-up |
+| save-again | save-app five times in one session (the ball twice, the shooter twice, the ball again): the same files, HERE and the newest word as before, nothing left above HERE |
+| save-fail | save-app when it cannot: its second part missing, too little memory, its two parts from different `sa-core.fs`; the message, and nothing left behind |
 | app-ball, app-stars | each app alone as `autoexec.neo`: it draws, the picture moves, Esc resets the Neo |
 
 The keys come from a file: `tests/tlib.fs` (loaded after the start-up)

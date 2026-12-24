@@ -1498,8 +1498,12 @@ c-ink
 (no comment in con80.fs)
 From con80.fs: fload con80.fs (in the start-up file).
 
+c-cont
+1: the row goes on from the
+From con80.fs: fload con80.fs (in the start-up file).
+
 c-out0
-(no comment in con80.fs)
+one above (a long line wrapped)
 From con80.fs: fload con80.fs (in the start-up file).
 
 c-pass  ( c -- )
@@ -1522,16 +1526,28 @@ c-on  ( -- )
 an empty screen in the mode
 From con80.fs: fload con80.fs (in the start-up file).
 
-c-nl  ( -- )
+c-up  ( -- )
 (no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-nl-a
+(no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-nl  ( f -- )
+f: by a wrap
 From con80.fs: fload con80.fs (in the start-up file).
 
 c-emit  ( c -- )
 (no comment in con80.fs)
 From con80.fs: fload con80.fs (in the start-up file).
 
-c-emit-a
+c-emit-s
 (no comment in con80.fs)
+From con80.fs: fload con80.fs (in the start-up file).
+
+c-emit-a
+The common cases in assembler, with the console on: a printable character goes to the screen with one blit and the cursor moves on by one place (in the last column to the next row); CR and LF go to the next row.  Everything else goes to c-emit-s above.  (A branch of 4 jumps over pla  and the jump, one of 7 over the call of c-nl-a.)
 From con80.fs: fload con80.fs (in the start-up file).
 
 con80  ( -- )
@@ -3085,6 +3101,10 @@ An overlay (see neo-min.fs): it is in memory only while it works. After the star
 How it works.  Tali compiles to 65C02 code, so a program is code that calls code.  The builder follows it from the start word: every JSR, JMP and branch, the data behind the kernel's calls that take some (a number, a text, a branch target, an API descriptor), and the memory that instructions name.  A number that is the address of a word keeps that word (an xt in a table, ['] word, a deferred word's new value), and so does a cell in the program's data that holds one (the data is read as cells from its start: an xt after an odd number of bytes, as
 From save-app.fs: an overlay, it comes in when used.
 
+sa-write  ( -- )
+sa-write.fs - the second part of save-app (see save-app.fs): it writes the app's file from what the first part found, which waits at HERE+320. An overlay that save-app loads in place of its first part; by itself it does nothing.
+From sa-write.fs: an overlay, save-app loads it.
+
 app  ( "name" -- )
 app.fs - starts a standalone app (a .neo file made by save-app) from the Forth prompt:
     app stars          \ loads stars.neo and starts it
@@ -3634,7 +3654,7 @@ It is an overlay (  need update  once makes update.ovl, with the words of fetch.
     (help.txt.old) and fetched
   - one that is here as no version (changed here) stays as it is:
     "kept, changed here"
-Files that are not in the list are not looked at.  An overlay of a .fs that changed is made again when it is used next; when the size stayed the same (which the overlay would not see) the .ovl is deleted, and need name  makes it again.  A change to the words in dev.img takes dev.img (made again at the next start).  neo-min.fs and the other files of the start-up count from the next start: until then  name.old  is the way back.
+Files that are not in the list are not looked at.  An overlay of a .fs that changed is made again when it is used next; when the size stayed the same (which the overlay would not see) the .ovl is deleted, and need name  makes it again (both of save-app's when sa-core.fs changed).  A change to the words in dev.img takes dev.img (made again at the next start).  neo-min.fs and the other files of the start-up count from the next start: until then  name.old  is the way back.
 From update.fs: an overlay, it comes in when used.
 
 locate  ( "name" -- )
