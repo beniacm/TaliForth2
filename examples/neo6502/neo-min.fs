@@ -116,6 +116,8 @@ useraddr @ 10 + constant newest          \ here Tali has the newest word
 \ compiles see.fs.  Such a file is words and nothing else (no marker), or
 \ one tool set, and its name has up to 16 letters.  With too little memory left for an overlay
 \ it says so and the word stays unknown.
+\ From kernel-id to frame-irq: the overlay words; save-app never follows
+\ them from a number (keep the two names at the ends)
 : kernel-id ( -- u )   ['] cold ['] abort + ;
 create o-name 18 allot   variable o-src
 : +ext ( c-addr1 u1 c-addr2 u2 -- pad u3 )   \ one after the other, at PAD

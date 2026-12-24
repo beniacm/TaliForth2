@@ -3098,7 +3098,7 @@ An overlay (see neo-min.fs): it is in memory only while it works. After the star
     (to end in NeoBASIC instead:  app-basic name  afterwards,
     app-basic.fs)
     ?          list the words that are kept
-Anything else on the line (a word that is no option, a +name or -name of no word) is refused before anything is made: "What is 7? Nothing was made."  save-app takes all the rest of the line: type what is to come after it on the next line. How it works.  Tali compiles to 65C02 code, so a program is code that calls code.  The builder follows it from the start word: every JSR, JMP and branch, the data behind the kernel's calls that take some (a number, a text, a branch target, an API descriptor), and the memory
+Anything else on the line (a word that is no option, a +name or -name of no word) is refused before anything is made: "What is 7? Nothing was made."  save-app takes all the rest of the line: type what is to come after it on the next line. A word that needs the Forth system and that the program reached only through a number (an xt by chance?) is refused with the way out: "If make is not really used there: -make after the start word". How it works.  Tali compiles to 65C02 code, so a program is code that
 From save-app.fs: an overlay, it comes in when used.
 
 sa-write  ( -- )

@@ -40,7 +40,7 @@ with both kernels, the files for the stick and the firmware: see
 | the same for `x @ 15 and 3 or y !  x @ 1+ x !` | 6.12 s, 2.17 s | board |
 | `opt:` against `:` with Tali's inlining, `opt-bench.fs`, 20000 passes (before the kernel's folding) | 2 to 9 times as fast; `x @ 3 + 7 and y !  1 x +!`: 1.42 s, 0.18 s | board |
 | apps made by `save-app` | `ball.neo` 10133 bytes, `stars.neo` (the shooter) 22372 bytes, saved without a run first (30589 after a run: its star maps) | board |
-| the same with the two-part `save-app` of now | `ball.neo` 10024 bytes after a run, `stars.neo` 22007 bytes (22041 with `hdmi`, 30231 with `hdmi` after a run); 3.5 KB and 8.1 KB to spare in its two parts | emulator |
+| the same with the two-part `save-app` of now | `ball.neo` 10024 bytes after a run, `stars.neo` 22007 bytes (22041 with `hdmi`, 30231 with `hdmi` after a run); 2.6 KB and 8.0 KB to spare in its two parts | emulator |
 | `timeit` on a small test word | 1280 cycles, 179 µs | board |
 | the editor while it is open, with the store firmware | 2400 bytes of Forth's memory | board |
 | free beside the open editor, with the shooter and WiFi loaded, store firmware | 9.2 KB | board |

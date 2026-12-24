@@ -30,7 +30,7 @@ create %rbt  $AD c, $00 c, $FF c,  $D0 c, $FB c,     \ the API free, then
   17 0 do  %rbt i + c@ %p,  loop ;
 : %stub ( i -- )                         \ what a reached cut word becomes
   dup %ce @ %pa !  dup %ce 4 + c@
-  dup 0= if 2drop $60 %p, exit then
+  dup 0= over 5 = or if 2drop $60 %p, exit then      \ (5: left out)
   dup 1 = if 2drop $4C %p, %abort %p2, exit then
   dup 2 = if 2drop  $B5 %p, 4 %p,  $15 %p, 5 %p,  $F0 %p, 3 %p,  $4C %p, %abort %p2,
     $8A %p,  $18 %p,  $69 %p, 6 %p,  $AA %p,  $60 %p, exit then
@@ -169,6 +169,13 @@ variable %bi
   ." Memory to spare: " %low @ u. ." bytes while it followed the program, "
   %low2 @ u. ." while it wrote the file" cr ;
 
+: %lefts ( -- )             \ the start-up's overlay words a number named
+  false  %cn @ 0 ?do  i %ce 4 + c@ 5 = or  loop  0= if exit then
+  ." Left out, maybe used: "
+  %cn @ 0 ?do  i %ce 4 + c@ 5 = if
+    i %ce @ int>name ?dup if name>string type space then  then  loop cr
+  ."   (the start-up's overlay words: in the app they do nothing)" cr ;
+
 \ ---- sa-write: save-app's second part ------------------------------------
 : sa-write ( -- )
   %magic @ %magic# <>  %vhere @ here <> or if
@@ -187,5 +194,5 @@ variable %bi
   0 %zp %out 8 + + !  0 %zp %out 10 + + !   \ the status as COLD sets them
   %mkstub
   %sa0 @ %sn @ + %k0 u> if ." No room for the start above HERE" cr %end exit then
-  %file  %tell  %end ;
+  %file  %tell  %lefts  %end ;
 %anc @ nc-limit !

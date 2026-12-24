@@ -24,6 +24,9 @@
 \ of no word) is refused before anything is made: "What is 7? Nothing
 \ was made."  save-app takes all the rest of the line: type what is to
 \ come after it on the next line.
+\ A word that needs the Forth system and that the program reached only
+\ through a number (an xt by chance?) is refused with the way out: "If
+\ make is not really used there: -make after the start word".
 \ How it works.  Tali compiles to 65C02 code, so a program is code that
 \ calls code.  The builder follows it from the start word: every JSR,
 \ JMP and branch, the data behind the kernel's calls that take some (a
@@ -37,7 +40,13 @@
 \     ?break , the stack checks       do nothing in the app
 \     abort  quit  abort" , errors    end the app (reboot or restart)
 \ and if the program needs EVALUATE, FIND-NAME, : and the like, it is
-\ said, with the word that needs it, and no file is written.  The
+\ said, with the word that needs it, and no file is written.  When the
+\ program reached that word only through a number (a cell of data, a
+\ literal: maybe an xt by chance, as the memory is laid out), it is said
+\ too: "..., reached only through a number in frame-irq.  If make is not
+\ really used there: -make after the start word".  The start-up's own
+\ overlay words (neo-min.fs, kernel-id to frame-irq) are never followed
+\ from a number: in the app they do nothing ("Left out, maybe used:").  The
 \ console and the remote console of the development set stand in for
 \ some kernel words (page, at-xy, inkey, joy ...): the app gets the
 \ kernel's own.  When the start word ends, the app ends the same way.
@@ -198,6 +207,8 @@ here %bad - 2/ constant %bn
 \ ---- Following the code ----------------------------------------------------
 variable %from                           \ the instruction that refers to it
 variable %guess                          \ true: it is only a number
+variable %root   variable %rfrom      \ a word followed that only a
+\ number named (0: none), and the number's place
 variable %errs   variable %warns
 variable %pc   variable %lim   variable %v1   variable %age   variable %codeok
 variable %wf                             \ the cell or call that named a word
@@ -206,30 +217,44 @@ variable %wf                             \ the cell or call that named a word
   c@ $20 <> if ." : a cell or a number, by chance?" then cr
   %from @ %uw dup 0< if drop exit then  %unt
   ."   Not needed?  Add -" name>string type cr ;
+: %last ( -- a )   %wn @ 1- 2* 2* %wk @ + ;   \ the last entry
 : %push ( t -- )
   %wn @ %wc @ = if  64 %need  64 %h +!  16 %wc +!  then
   %wn @ 2* 2* %wk @ + tuck !  %from @ swap 2 + !  1 %wn +! ;
 : %why ( t -- t )   dup %name  ."  (" %from @ %name ." )" ;
+: %via ( -- )   %root @ 0= if exit then  \ how it was reached, what to do
+  ." , reached only through a number in " %rfrom @ %name ." ." cr
+  ."   If " %root @ %name ."  is not really used there: -" %root @ %name
+  ."  after the start word" ;
+create %regs 8 allot                     \ c0 c1 r0 r1: the development set's
+: %ovl? ( t -- f )                       \ console (%regions); the start-up's
+  [ ' kernel-id ] literal [ ' frame-irq ] literal within ;  \ overlay words
 : %go ( t -- )                           \ code at t is reached
-  dup %cut? dup 0< 0= if  nip %ce dup 5 + 1 swap c!
-    dup 4 + c@ 4 = if 2 + @ recurse else drop then exit then drop
-  dup %bad? if
-    %guess @ if  %abort over 1 %cut  dup %cut? %ce 5 + 1 swap c!
+  dup %cut? dup 0< 0= if  dup %ce 4 + c@ 5 = %guess @ 0= and if drop else
+    nip %ce dup 5 + 1 swap c!                    \ (an overlay word left
+    dup 4 + c@ 4 = if 2 + @ recurse else drop then exit then  \ out, now
+  else drop then                                 \ called: an error)
+  dup %bad? over %ovl? or if
+    %guess @ if  dup %ovl? if 0 over 5 else %abort over 1 then %cut
+      dup %cut? %ce 5 + 1 swap c!  dup %ovl? if drop exit then  \ left out
       1 %warns +!  ." Cut, maybe used: " %why drop cr exit then
-    1 %errs +!  ." Not in an app: " %why drop cr exit then
+    1 %errs +!  ." Not in an app: " %why drop %via cr exit then
   dup %u0 here within  over %k0 %k1 within or if
     dup %cr @ %in? if drop else %push then exit then
-  dup here %k0 within if 1 %errs +!  ." Calls the tools or free memory: " %why drop cr
+  dup here %k0 within if 1 %errs +!  ." Calls the tools or free memory: " %why drop %via cr
     %hint exit then
   drop ;
-create %regs 8 allot                     \ c0 c1 r0 r1: the development set's
-: %dev? ( nt -- f )                      \ console, see %regions below
+: %dev? ( nt -- f )                      \ in the development set's console
   dup %regs @ %regs 2 + @ within  swap %regs 4 + @ %regs 6 + @ 1+ within or ;
+: %guessed ( t -- )                      \ t is only a number that names a word
+  true %guess !  %wn @ >r  %go  false %guess !    \ followed: below its
+  %root @ 0= r> %wn @ <> and if                   \ entry one with 0
+    %last dup @ >r  0 swap !  r> %push  then ;
 : %scan ( s e -- )                       \ data: cells that hold a word's xt
   1- swap ?do                            \ (cells from the start of the data:
     i %@ dup %u0 here within if dup %uxt? if    \ bytes of pictures and
       dup %uw %unt %dev? 0= if           \ songs are no cells; the console's
-      i %from !  true %guess !  %go  false %guess !  0 then then then drop
+      i %from !  %guessed  0 then then then drop
   2 +loop ;                              \ words are not the app's)
 : %dstart ( i -- a )                     \ where its data starts: after
   dup %uend  swap %unt  2dup u< if name>string + %umax else drop then ;
@@ -255,8 +280,8 @@ create %regs 8 allot                     \ c0 c1 r0 r1: the development set's
   false %codeok !
   dup %u0 here within if                 \ (not in the kernel's code)
     %from @ %k0 %k1 within if drop exit then
-    dup %uxt? if true %guess ! %go false %guess ! else %data then exit then
-  dup %kxt? if true %guess ! %go false %guess ! exit then  drop ;
+    dup %uxt? if %guessed else %data then exit then
+  dup %kxt? if %guessed exit then  drop ;
 : %imm ( b -- )                          \ LDA LDX LDY ADC CMP .. #: two make a cell
   %age @ 4 < if  dup 8 lshift %v1 @ or %lit  %v1 @ 8 lshift over or %lit  then
   %v1 !  0 %age ! ;
@@ -308,9 +333,13 @@ create %regs 8 allot                     \ c0 c1 r0 r1: the development set's
   dup %u0 here within if dup %uw dup 0< 0= if
     2dup %uxt = over %hc? and if nip %hcw exit then then drop then
   %run ;
-: %follow ( -- )
-  begin %wn @ while
-    -1 %wn +!  %wn @ 2* 2* %wk @ + dup @ swap 2 + @ %walk
+: %follow ( -- )                         \ an entry with 0 under one: that
+  begin %wn @ while                      \ one only a number named, and all
+    -1 %wn +!  %wn @ 2* 2* %wk @ + dup @ swap 2 + @   \ above it comes
+    over 0= if 2drop 0 %root ! else      \ from it
+      %root @ 0= %wn @ and if  %last @ 0= if over %root !  dup %rfrom ! then
+      then
+      %walk then
   repeat ;
 
 \ ---- The console and the remote console of the development set ----------
@@ -355,7 +384,7 @@ create %regs 8 allot                     \ c0 c1 r0 r1: the development set's
     %list @ if i %unt name>string type space then 1+ then loop
   ." program words: " u. cr
   ." Cut: "  false %l3 !
-  %cn @ 0 ?do  i %cuts? 0= and if i %cutname then loop
+  %cn @ 0 ?do  i %cuts? 0= and  i %ce 4 + c@ 5 <> and if i %cutname then loop
   ." - the kernel's own: "
   %cn @ 0 ?do  i %cuts? and if i %ce @ %name space then loop cr ;
 : %compact ( -- )   \ then the program's words are not needed: %cr moves
@@ -393,7 +422,7 @@ create %roots 16 allot   variable %rn
 : %setup ( -- )                          \ the tables, the cut words
   %count %fill
   false %late !  16 %rl %cr !  16 %rl %dr !     \ (%wk last: it grows at the end)
-  16 dup %wc !  4 * %alloc %wk !  0 %wn !
+  16 dup %wc !  4 * %alloc %wk !  0 %wn !  0 %root !
   %stand-ins
   0 s" pad-extra" %ovname  0 s" tool0" %ovname  0 s" stay" %ovname
   s" ?break" find-name ?dup if 0 swap name>int 0 %cut then ;

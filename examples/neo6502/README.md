@@ -1171,6 +1171,27 @@ Not in an app: evaluate (main3)
 No app: the words above need the Forth system
 ```
 
+save-app also keeps a word whose xt it finds as a number (in a table, a
+`['] word`, a cell of data). Such a number can be an xt by chance, as the
+memory is laid out at the time. When the word that needs the Forth
+system was reached only that way, the refusal says so, and how to leave
+the word out:
+
+```
+Not in an app: evaluate (sfe), reached only through a number in sft.
+  If sfe is not really used there: -sfe after the start word
+```
+
+The start-up's own overlay words (in `neo-min.fs`, from `kernel-id` to
+`frame-irq`: `make`, `need`, `o-name` ...) are never followed from a
+number. One that a number named is left out, does nothing in the app,
+and is named after the file's line:
+
+```
+Left out, maybe used: make
+  (the start-up's overlay words: in the app they do nothing)
+```
+
 The app starts with the variables as they are when save-app runs: run
 the game once first, and leave it as it should start (most games set
 themselves up anyway). The pages of the graphics RAM that are not 0
@@ -1181,8 +1202,8 @@ sound settings - a game sets them when it starts (`inks:` words,
 `game-on`, `set-up`).
 
 **Memory.** save-app comes in two overlays, one after the other:
-`save-app.ovl` (12.4 KB, from `save-app.fs`) follows the program, then
-`sa-write.ovl` (8.4 KB, from `sa-write.fs`) comes in its place and
+`save-app.ovl` (13.9 KB, from `save-app.fs`) follows the program, then
+`sa-write.ovl` (8.7 KB, from `sa-write.fs`) comes in its place and
 writes the file; `sa-core.fs` is the part they share. `overlays.fs`
 makes both at the start, while there is room. Their tables need some
 KB more, above HERE and in the 1 KB of the console's line history,
@@ -1192,8 +1213,8 @@ and what it needed. Whatever way it ends, it leaves nothing behind, and
 the next save-app in the same session makes the same file from the
 same program. In the emulator, without WiFi (the start-up file without
 `wifi.fs`, `fetch` and `remote.fs`: 29117 bytes free), the shooter
-loads and save-app makes stars.neo with 3584 bytes to spare while it
-follows the program and 8299 while it writes the file (the regression
+loads and save-app makes stars.neo with 2589 bytes to spare while it
+follows the program and 8009 while it writes the file (the regression
 command fails below 2 KB). With WiFi loaded (20434 bytes free at the
 start) the first part does not fit beside the shooter: save-app says
 so and names `-wifi` (8.5 KB back); start with it, then load the game

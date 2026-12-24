@@ -884,18 +884,33 @@ def check_update(emu):
     left = [n for n in ovls if os.path.exists(spath(emu, n))]
     if left:
         why.append("sa-core.fs fetched, but %s still there" % " ".join(left))
-    elif not feed(emu, k("need save-app need sa-write\n", 's" remade" mark\n'), "remade", 400) \
-            or [n for n in ovls if not os.path.exists(spath(emu, n))]:
-        why.append("save-app's two parts not made again")
     open(spath(emu, "life.fs"), "wb").write(cur("life.fs"))
-    for n, data in keep.items():
-        open(spath(emu, n), "wb").write(data)
-    open(spath(emu, "sound.fs"), "wb").write(cur("sound.fs"))
+    store = emu.store
+    if not why:                        # the next start makes them all again
+        emu.stop()
+        session["broken"] = True
+        emu2 = None
+        try:
+            emu2 = Emu(store, esp=True, tag="update-start")
+            ready(emu2, 400, need=["dev.img"] + list(ovls))
+            gone_ = [n for n in list(ovls) + ["dev.img"] if not os.path.exists(os.path.join(store, n))]
+            if gone_:
+                why.append("not made again at the next start: " + " ".join(gone_))
+        except Exception as e:                       # (the files go back first)
+            why.append("the next start: %s" % e)
+        finally:
+            if emu2:
+                emu2.stop()
+    for n, data in keep.items():       # (the session goes on from these)
+        open(os.path.join(store, n), "wb").write(data)
+    open(os.path.join(store, "sound.fs"), "wb").write(cur("sound.fs"))
+    session["broken"] = True
     if why:
         raise Fail("; ".join(why))
     return ("an old file renewed (.old kept), a missing one fetched, a changed one kept; "
-            "sa-core.fs fetched: both parts of save-app deleted and made again; "
-            "sound.fs renewed: dev.img and the overlays deleted, but update.ovl")
+            "sa-core.fs fetched: both parts of save-app deleted; "
+            "sound.fs renewed: dev.img and the overlays deleted, but update.ovl; "
+            "the next start made them again")
 
 
 @in_session
@@ -1094,9 +1109,11 @@ def check_save_again():
 
 def check_save_fail():
     """save-app when it cannot: the second part missing or made above words
-    that are gone, a word after the start word that is no option, too
-    little memory for the first part, the two parts made from different
-    sa-core.fs.  A
+    that are gone, a word after the start word that is no option, a word
+    that only a number names and that needs the system (the refusal says
+    -name; -name makes the app), the same called directly, an overlay word
+    of the start-up in a cell (left out), too little memory for the first
+    part, the two parts made from different sa-core.fs.  A
     message each time, the system still answers, HERE+320 on erased."""
     src = os.path.join(WORK, "apps")
     if not state.get("apps"):
@@ -1130,9 +1147,9 @@ def check_save_fail():
         state["shot"] = shot("fail-safail")
         raise Fail("no answer to: " + line)
 
-    def said():                                      # the top 10 rows
-        typed(": sasn 5 0 do  i 160 * $80 here 64 + i 160 * + 0 160 blit drop  loop ;  sasn "
-              " here 64 + 800 s\" sa.scr\" file-save drop")
+    def said(n=5):                                   # the top 2n rows
+        typed(": sasn %d 0 do  i 160 * $80 here 64 + i 160 * + 0 160 blit drop  loop ;  sasn "
+              " here 64 + %d s\" sa.scr\" file-save drop" % (n, n * 160))
         txt = read(emu, "sa.scr").decode("latin-1")
         return screen_text(txt)
 
@@ -1172,6 +1189,34 @@ def check_save_fail():
         told.append(attempt("an unknown option", r"What is 7\? Nothing was made\.", " hdmi 7 $ff01 c!"))
         told.append(attempt("an unknown +word", r"What is \+no-such-word\? Nothing was made\.",
                             " +no-such-word"))
+        # a word that only a number names (a cell of data) and that needs
+        # the system: the refusal names the way out, and -name takes it;
+        # called directly: the refusal as ever; one of the start-up's
+        # overlay words in a cell: left out, and named after the file
+        def made(what, more, expect):
+            gone(emu, "ball.neo")
+            xtype("page save-app ball play%s\n" % more)
+            time.sleep(1)
+            typed("", 300)
+            out = said(10)
+            if not os.path.exists(spath(emu, "ball.neo")):
+                raise Fail("%s: no ball.neo; it said: %s" % (what, out[:300]))
+            if expect and not re.search(expect, out):
+                raise Fail("%s: save-app said: %s" % (what, out[:400]))
+            return "%s: made" % what
+        typed(': sfe s" 1" evaluate drop ;  create sft \' sfe ,  : play sft @ drop ;')
+        told.append(attempt("a word only a cell names", r"Not in an app: evaluate \(sfe\), reached "
+                            r"only through a number in sft\. If sfe is not really used there: "
+                            r"-sfe after the start word"))
+        told.append(made("the same with -sfe", " -sfe", None))
+        typed(": play sfe ;")
+        r = attempt("a word called directly", r"Not in an app: evaluate \((sfe|play)\)[^,]")
+        told.append(r.strip())
+        typed("create sfm  ' make ,  : play sfm @ drop ;")
+        told.append(made("make in a cell", "", r"Left out, maybe used: make \(the start-up's "
+                                                  r"overlay words: in the app they do nothing\)")
+                    + ", make left out")
+        typed(": play ;")
         typed("unused %d - allot" % (ovl1 + 300 + 900))
         told.append(attempt("with little memory", r"Not enough memory for save-app: while it "
                                                   r"follows the program, \d+ bytes were left, it needed \d+"))
