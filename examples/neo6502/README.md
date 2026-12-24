@@ -74,8 +74,8 @@ USB port. The examples:
   For a game with its tools in memory there is a lean build,
   `taliforth-neo6502-lean.neo` (`make taliforth-neo6502-lean.neo
   VARIANT=lean`): without the line editor `ed`, the block words, the
-  disassembler, `see` and `environment?` it leaves 5.1 KB more for your program (42.5 KB
-  instead of 37.4 KB at the start). Everything in "Making a game" runs
+  disassembler, `see` and `environment?` it leaves 5.1 KB more for your program (42.8 KB
+  instead of 37.6 KB at the start). Everything in "Making a game" runs
   on it, and `see` comes back from a file when it is used (`see.fs`);
   `fs2blk.fs` and the block words below need the full build.
 - For WiFi only: an ESP32 board and the Neo6502 firmware with USB serial
@@ -564,7 +564,7 @@ stars
 fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
 
-What fits: Tali has 37.4 KB for all of it, the lean build 42.5 KB. After
+What fits: Tali has 37.6 KB for all of it, the lean build 42.8 KB. After
 the start-up of `autoexec-dev.fs` 20.7 KB are free: `neo-min.fs` and the
 80 column console take 5.0 KB, `layers.fs`, `game.fs` and `sound.fs`
 7.9 KB, WiFi and the remote console 8.7 KB. `-wifi` gives those back
@@ -1191,10 +1191,10 @@ spare in each part, and when it runs out, in which part, what was left
 and what it needed. Whatever way it ends, it leaves nothing behind, and
 the next save-app in the same session makes the same file from the
 same program. In the emulator, without WiFi (the start-up file without
-`wifi.fs`, `fetch` and `remote.fs`: 28861 bytes free), the shooter
-loads and save-app makes stars.neo with 3328 bytes to spare while it
-follows the program and 8043 while it writes the file (the regression
-command fails below 2 KB). With WiFi loaded (20178 bytes free at the
+`wifi.fs`, `fetch` and `remote.fs`: 29117 bytes free), the shooter
+loads and save-app makes stars.neo with 3584 bytes to spare while it
+follows the program and 8299 while it writes the file (the regression
+command fails below 2 KB). With WiFi loaded (20434 bytes free at the
 start) the first part does not fit beside the shooter: save-app says
 so and names `-wifi` (8.5 KB back); start with it, then load the game
 and save it:
@@ -1230,7 +1230,7 @@ without a run, the shooter is 22372 bytes, see above):
 | the shooter, `hdmi` | 30589 | 3238 | 12883 | 544 | 12032 | 16.7 KB + art |
 
 In the emulator with this version (two-part save-app, the lean kernel
-of 19045 bytes): `ball.neo` 10035 bytes after a run; the shooter 22007
+of 18953 bytes): `ball.neo` 10024 bytes after a run; the shooter 22007
 bytes plain, 22041 with `hdmi`, 30231 with `hdmi` after a run.
 
 The art is loaded above the program and copied to the graphics RAM at
