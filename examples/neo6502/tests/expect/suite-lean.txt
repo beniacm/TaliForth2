@@ -1,0 +1,24 @@
+tester: s" INCORRECT RESULT: " error leave compiled
+tester: s" WRONG NUMBER OF RESULTS: " error compiled
+core_b: T{ here unused + 3FF + -> 7FFF }T INCORRECT RESULT: T{ here unused + 3FF + -> 7FFF }T ACTUAL RESULT: { -5201 } ok
+core_b: INCORRECT RESULT: s\" \a\b\e\f\l\m\n\q\r\t\v\z\"\x41\\" 2dup dump compare -> 0 }T ACTUAL RESULT: { -1 } ok
+tools: T{ capture-output words restore-output nip 1024 2048 within -> true }T INCORRECT RESULT: T{ capture-output words restore-output nip 1024 2048 within -> true }T ACTUAL RESULT: { 0 } ok
+tools: :noname blkbuffer 32 bounds do i i c! loop ; execute >blkbuffer< Undefined word or invalid number
+tools: T{ blkbuffer 0 capture-output dump restore-output s\" \n" compare -> 0 }T >blkbuffer< Undefined word or invalid number
+tools: T{ blkbuffer 3 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number
+tools: 0400 00 01 02 ...\n" >...\n"< Undefined word or invalid number
+tools: compare -> 0 }T Data stack underflow
+tools: Return stack: 84 D8 4D F7 CE B7
+tools: T{ blkbuffer 11 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number
+tools: 0400 00 01 02 03 04 05 06 07 08 09 0A ........ ...\n" >0A< Undefined word or invalid number
+tools: T{ blkbuffer 32 capture-output dump restore-output s\" \n >blkbuffer< Undefined word or invalid number
+tools: 0400 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F ........ ........\n >0A< Undefined word or invalid number
+tools: 0410 10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F ........ ........\n >1A< Undefined word or invalid number
+tools: " compare -> 0 }T >"< Undefined word or invalid number
+tools: T{ capture-output see /mod restore-output see-/mod-output compare-glob -> 0 }T INCORRECT RESULT: T{ capture-output see /mod restore-output see-/mod-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok
+tools: T{ capture-output see case restore-output see-case-output compare-glob -> 0 }T INCORRECT RESULT: T{ capture-output see case restore-output see-case-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok
+tools: T{ capture-output see exit restore-output see-exit-output compare-glob -> 0 }T INCORRECT RESULT: T{ capture-output see exit restore-output see-exit-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok
+tools: T{ capture-output see saw restore-output 2dup type see-saw-output compare-glob -> 0 }T INCORRECT RESULT: T{ capture-output see saw restore-output 2dup type see-saw-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok
+tools: T{ capture-output see life restore-output see-life-output compare-glob -> 0 }T INCORRECT RESULT: T{ capture-output see life restore-output see-life-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok
+tools: disasm-test-output compare-glob -> 0 }T INCORRECT RESULT: disasm-test-output compare-glob -> 0 }T ACTUAL RESULT: { -2 } ok
+asm: T{ capture-output see cword restore-output s" NN 1 " search -rot 2drop -> true }T INCORRECT RESULT: T{ capture-output see cword restore-output s" NN 1 " search -rot 2drop -> true }T ACTUAL RESULT: { 0 } ok

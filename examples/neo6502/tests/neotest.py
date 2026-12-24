@@ -267,6 +267,25 @@ def git_files():
     return [n for n in out if "/" not in n]
 
 
+# The last line of the test's start-up: the firmware's cycle counter
+# (API 1 13) straight from its registers into boot.cyc, with no word
+# defined, so the free memory stays as the start-up leaves it.  (The
+# emulator answers at once; the board would need a wait.)
+BOOT_TIME = ('13 $FF01 c! 1 $FF00 c!  $FF00 c@ drop  '
+             '$FF04 pad 8 move  pad 8 s" boot.cyc" file-save drop\n')
+
+
+def boot_time(emu):
+    """The start-up's 65C02 time, from boot.cyc: (seconds, cycles)."""
+    try:
+        d = read(emu, "boot.cyc")
+    except OSError:
+        return None
+    cyc = int.from_bytes(d[0:4], "little")
+    us = int.from_bytes(d[4:8], "little")
+    return us / 1e6, cyc
+
+
 def make_store(name, kernel, dev=True):
     d = os.path.join(WORK, name)
     if os.path.exists(d):
@@ -277,7 +296,10 @@ def make_store(name, kernel, dev=True):
         for n in git_files():
             if n.endswith((".fs", ".txt", ".idx")):
                 shutil.copy(os.path.join(EX, n), d)
-        shutil.copy(os.path.join(EX, "autoexec-dev.fs"), os.path.join(d, "autoexec.fs"))
+        # the start-up as it is, and a last line that writes the 65C02
+        # cycles and microseconds since the reset (the time it took)
+        open(os.path.join(d, "autoexec.fs"), "w").write(
+            open(os.path.join(EX, "autoexec-dev.fs")).read() + BOOT_TIME)
         for n in ("tlib.fs", "scr.fs"):
             shutil.copy(os.path.join(HERE, n), d)
         open(os.path.join(d, "remote.txt"), "w").write("127.0.0.1")
@@ -308,6 +330,7 @@ def ready(emu, timeout, need=()):
             if wait_file(emu, "tlib.ok", 25):
                 return time.time() - emu.t0
         time.sleep(1)
+    state["shot"] = shot("fail-ready")
     raise Fail("not ready after %d s" % timeout)
 
 
@@ -344,6 +367,88 @@ def check_plain(kernel, tag):
         emu.stop()
 
 
+
+# ---- Tali's own test suite (the repository's tests/) ------------------------
+# Run on each kernel alone, as tests/talitest.py does it on py65: tester.fs
+# and the test files one after the other, as typed keys (tsuite.fs, the
+# start-up file, takes them from suite.txt and writes what is printed to
+# suite.out).  Left out, and why:
+#   cycles.fs  reads the cycle counter of py65mon at $F006-$F00B
+#   ed.fs      writes its texts to the fixed address 10000, which on the Neo
+#              is in the dictionary by then (and ed is not in the lean kernel)
+#   block.fs   on the full kernel only: the lean one has no block words
+# On the lean kernel SEE and DISASM are not there; tools.fs and asm.fs use
+# them between CAPTURE-OUTPUT and RESTORE-OUTPUT, and after the error the
+# output would stay in the capture buffer (2 KB, overrun later).  Stand-ins
+# that do nothing come first: those tests fail, the rest of the files run.
+LEAN_PRELUDE = ("\\ the lean kernel: SEE and DISASM do nothing (neotest.py)\n"
+                ": see parse-name 2drop ;  : disasm 2drop ;\n")
+#   benchmarks.fs  is not a test (talitest.py leaves it out too)
+SUITE = ["core_a", "core_b", "core_c", "string", "double", "facility",
+         "search", "tools", "user", "asm", "tali"]
+SUITE_ERRORS = ("INCORRECT RESULT", "WRONG NUMBER OF RESULTS", "Undefined word",
+                "Stack underflow", "ALLOT out of range", "Interpreting a compile-only word",
+                "DEFERed word not defined yet", "Division by zero", "Not in interpret mode",
+                "Parsing failure", "No such xt found", "Digit larger than base",
+                "Already in compile mode", "Return stack", "Data stack")
+
+
+def suite_lines(out):
+    """The lines of the output with an error in them, each once, in order,
+    with the file that it came from in front."""
+    seen, lines, test = set(), [], "tester"
+    for ln in out.replace("\r", "\n").split("\n"):
+        m = re.search(r"\( Running test '(\w+)'", ln)
+        if m:
+            test = m.group(1)
+        if any(e in ln for e in SUITE_ERRORS):
+            key = "%s: %s" % (test, " ".join(ln.split()))
+            if key not in seen:
+                seen.add(key)
+                lines.append(key)
+    return lines
+
+
+def check_suite(kernel, tag, files, prelude=""):
+    d = make_store(tag, kernel, dev=False)
+    shutil.copy(os.path.join(HERE, "tsuite.fs"), os.path.join(d, "autoexec.fs"))
+    tdir = os.path.join(REPO, "tests")
+    text = prelude + open(os.path.join(tdir, "tester.fs")).read()
+    for t in files:
+        text += "\n ( Running test '%s' from file '%s.fs' )\n" % (t, t)
+        text += open(os.path.join(tdir, t + ".fs")).read()
+    text += "\n ( Running test 'end' )\n"
+    open(os.path.join(d, "suite.txt"), "w").write(text)
+    emu = Emu(d, tag=tag)
+    try:
+        t0 = time.time()
+        if not wait_file(emu, "suite.ok", 900):
+            state["shot"] = shot("fail-" + tag)
+            raise Fail("the suite did not end (%d s)" % (time.time() - t0))
+        out = read(emu, "suite.out").decode("latin-1")
+    finally:
+        emu.stop()
+    open(os.path.join(WORK, tag + ".out"), "w").write(out)
+    got = suite_lines(out)
+    ran = len(re.findall(r"\( Running test '\w+'", out))
+    if ran != len(files) + 1:
+        raise Fail("only %d of %d files ran (work/%s.out)" % (ran - 1, len(files), tag))
+    path = os.path.join(HERE, "expect", tag + ".txt")
+    if BLESS:
+        open(path, "w").write("".join(x + "\n" for x in got))
+        return "%d files, %d lines with an error, written as the reference" % (len(files), len(got))
+    ref = [x.rstrip("\n") for x in open(path)] if os.path.exists(path) else None
+    if ref is None:
+        raise Fail("no reference expect/%s.txt (NEO_BLESS=1 on a tree that is right)" % tag)
+    new = [x for x in got if x not in ref]
+    fixed = [x for x in ref if x not in got]
+    open(os.path.join(WORK, tag + ".diff"), "w").write(
+        "".join("+ " + x + "\n" for x in new) + "".join("- " + x + "\n" for x in fixed))
+    if new:
+        raise Fail("%d new: %s (all in work/%s.diff)" % (len(new), new[0][:120], tag))
+    return "%d files as in the reference: %d known lines with an error%s" % (
+        len(files), len(got), ", %d gone (work/%s.diff)" % (len(fixed), tag) if fixed else "")
+
 DEVFILES = ("dev.img", "ide.img", "edit.ovl", "opt.ovl", "load-image.ovl", "save-image.ovl")
 state = {}
 
@@ -359,8 +464,9 @@ def check_dev_scratch():
         if not feed(emu, k('log{ t-free . unused . s" free" }log\n'), "free", 10, ["free"]):
             raise Fail("no answer after the start")
         state["dev.img"] = os.path.getmtime(spath(emu, "dev.img"))
-        return "ready in %.0f s, the image and the overlays made, free %s" % (
-            t, free(emu))
+        bt = boot_time(emu)
+        return "ready in %.0f s (65C02 %s), the image and the overlays made, free %s" % (
+            t, "%.1f s, %d cycles" % bt if bt else "?", free(emu))
     finally:
         emu.stop()
 
@@ -395,8 +501,9 @@ def check_dev_image():
         raise Fail("dev.img was made again")
     if not feed(emu, k('log{ t-free . unused . s" free" }log\n'), "free", 10, ["free"]):
         raise Fail("no answer after the start")
-    return "ready in %.0f s (with WiFi and the remote), free %s" % (
-        session["ready"], free(emu))
+    bt = boot_time(emu)
+    return "ready in %.0f s (65C02 %s; with WiFi and the remote), free %s" % (
+        session["ready"], "%.1f s, %d cycles" % bt if bt else "?", free(emu))
 
 
 def in_session(fn):
@@ -684,6 +791,15 @@ def apps_store():
     if os.path.exists(d):
         shutil.rmtree(d)
     shutil.copytree(src, d)
+    state["apps"] = True
+    # a tool changed in the tree since dev-scratch: its source anew, and its
+    # overlay made again by the start-up (overlays.fs)
+    for n in os.listdir(d):
+        f = os.path.join(EX, n[:-4] + ".fs")
+        if n.endswith(".ovl") and os.path.exists(f) and \
+                open(f, "rb").read() != open(os.path.join(d, n[:-4] + ".fs"), "rb").read():
+            shutil.copy(f, d)
+            os.remove(os.path.join(d, n))
     start = open(os.path.join(d, "autoexec.fs")).read().split("\n")
     open(os.path.join(d, "autoexec.fs"), "w").write("\n".join(
         l for l in start if not re.match(r"(fload wifi|need fetch|fload remote)", l)))
@@ -725,11 +841,28 @@ def check_save_app():
     if not wait_file(emu, "sa1.ok", 240) or not os.path.exists(spath(emu, "ball.neo")):
         state["shot"] = shot("fail-save-app")
         raise Fail("save-app ball made no ball.neo")
-    # The shooter in a start of its own, without tlib.fs (no room for its
-    # save-app with it, or after the ball's): typed, and waited for by the
-    # files it writes.
     emu.stop()
-    emu = Emu(d, tag="apps2")
+    session["broken"] = True                           # memory is full of the game
+    return "ball.neo %d B" % os.path.getsize(spath(emu, "ball.neo"))
+
+
+def stars_app(wifi=False, extra="", run=False):
+    """The shooter made into stars.neo in a start of its own, without
+    tlib.fs: typed, and waited for by the files it writes.  With WiFi: the
+    dev start-up as it is (the fake ESP32), else the one without WiFi."""
+    if wifi:
+        d = os.path.join(WORK, "dev")
+        if not os.path.exists(os.path.join(d, "dev.img")):
+            raise Fail("no dev.img (dev-scratch failed)")
+    else:
+        d = os.path.join(WORK, "apps")
+        if not state.get("apps"):                      # made once in a run
+            d = apps_store()
+    emu = session.get("emu")
+    if emu:
+        emu.stop()
+        session.pop("emu")
+    emu = Emu(d, esp=wifi, tag="stars")
     session.update(emu=emu, broken=True)
 
     def typed(line, name, timeout, retry=False):
@@ -738,28 +871,53 @@ def check_save_app():
             xtype(line + ' here 0 s" %s" file-save drop\n' % name)
             if wait_file(emu, name, timeout):
                 return
-        state["shot"] = shot("fail-save-app")
+        state["shot"] = shot("fail-stars-%s%s" % (extra, "wifi" if wifi else ""))
         raise Fail("no answer to: " + line)
-    end = time.time() + 120
-    while not quiet_for(emu, 6) and time.time() < end:
+    try:
+        gone(emu, "stars.neo")
+        if not os.path.exists(os.path.join(d, "save-app.ovl")):   # made at the start
+            wait_file(emu, "save-app.ovl", 300)
+        end = time.time() + 120
+        while not quiet_for(emu, 6) and time.time() < end:
+            time.sleep(1)
+        typed("", "m0", 25, retry=True)
+        typed("unused pad ! pad 2 s\" free0\" file-save drop", "m1", 15)
+        free = read(emu, "free0"); free = free[0] | free[1] << 8
+        typed("fload stars-art.fs", "m2", 60)
+        typed("fload stars-big.fs", "m3", 60)
+        typed("fload stars.fs", "m4", 60)
+        # save-app takes the rest of its line, and the lean kernel has no
+        # CATCH: the mark is typed ahead on a line of its own (an abort
+        # leaves the keys that wait)
+        if run:                                        # its star maps made
+            xtype("4660 seed ! stars\n")
+            time.sleep(10)
+            xkey("Escape", hold=0.2)
+            time.sleep(3)
+            typed("", "m7", 20, retry=True)
+        xtype("page 4660 seed ! save-app stars stars %s\n" % extra)
         time.sleep(1)
-    typed("", "m0", 15, retry=True)
-    typed("fload stars-art.fs", "m1", 60)
-    typed("fload stars-big.fs", "m2", 60)
-    typed("fload stars.fs", "m3", 60)
-    xtype("4660 seed ! save-app stars stars\n")          # the rest of its line
-    if not wait_file(emu, "stars.neo", 200):               # is for save-app
-        state["shot"] = shot("fail-save-app")
-        raise Fail("save-app stars made no stars.neo")
-    size = -1
-    while size != os.path.getsize(spath(emu, "stars.neo")):
-        size = os.path.getsize(spath(emu, "stars.neo")); time.sleep(2)
-    if not os.path.exists(spath(emu, "stars.neo")):
-        state["shot"] = shot("fail-save-app")
-        raise Fail("save-app stars made no stars.neo")
-    session["broken"] = True                           # memory is full of the game
-    return "ball.neo %d B, stars.neo %d B" % (os.path.getsize(spath(emu, "ball.neo")),
-                                               os.path.getsize(spath(emu, "stars.neo")))
+        typed("", "m5", 300)
+        # the 80 x 60 characters of the screen, for what save-app said
+        # (in pieces, and only the top 10 rows: little is free above HERE)
+        typed(": sasn 5 0 do  i 160 * $80 here 64 + i 160 * + 0 160 blit drop  loop ;  sasn "
+              " here 64 + 800 s\" sa.scr\" file-save drop", "m6", 15)
+        txt = read(emu, "sa.scr").decode("latin-1")
+        said = " ".join(" ".join(txt[i:i + 80].split()) for i in range(0, len(txt), 80))
+        if not os.path.exists(spath(emu, "stars.neo")):
+            state["shot"] = shot("fail-stars-%s%s" % (extra, "wifi" if wifi else ""))
+            m = re.search(r"^\s*(.*?)\s*here 0 s\" m5", said)        # (page cleared the line)
+            raise Fail("save-app made no stars.neo (%d free at the start): %s" % (
+                free, m.group(1)[:160] if m else "?"))
+        m = re.search(r"Memory to spare: (\d+) bytes while it followed the program, (\d+)", said)
+        spare = "%s/%s" % m.groups() if m else None
+        m = re.search(r"stars\.neo: \d+ bytes\. +Kernel \d+ bytes, program \d+ bytes, start \d+ ?,?"
+                      r"(?: graphics RAM \d+)?", said)
+        return "stars.neo %d B (%d free at the start), %s bytes to spare (following/writing); %s" % (
+            os.path.getsize(spath(emu, "stars.neo")), free, spare, m.group(0) if m else "")
+    finally:
+        emu.stop()
+        session.pop("emu", None)
 
 
 def screen_bytes():
@@ -810,6 +968,8 @@ CHECKS = [
     ("plain-full", lambda: check_plain(FULL, "plain-full")),
     ("plain-lean", lambda: check_plain(LEAN, "plain-lean")),
     ("files.txt", check_files_txt),
+    ("suite-full", lambda: check_suite(FULL, "suite-full", SUITE + ["block"])),
+    ("suite-lean", lambda: check_suite(LEAN, "suite-lean", SUITE, LEAN_PRELUDE)),
     ("dev-scratch", check_dev_scratch),
     ("dev-image", check_dev_image),
     ("picture", check_picture),
@@ -823,6 +983,10 @@ CHECKS = [
     ("update", check_update),
     ("load-time", check_load_time),
     ("save-app", check_save_app),
+    ("save-app-hdmi", lambda: stars_app(extra="hdmi")),
+    ("save-app-wifi", lambda: stars_app(wifi=True)),
+    ("save-app-stars", lambda: stars_app()),
+    ("save-app-run", lambda: stars_app(extra="hdmi", run=True)),
     ("app-ball", lambda: run_app("ball")),
     ("app-stars", lambda: run_app("stars")),
 ]

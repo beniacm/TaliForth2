@@ -1537,7 +1537,8 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | build | `make` of both kernels |
 | plain-full, plain-lean | each kernel alone: the prompt answers, a file is written |
 | files.txt | `files.txt` has the checksum of every file as it is now |
-| dev-scratch | `autoexec-dev.fs` on an empty storage: `dev.img` and the overlays are made, WiFi and the remote come up |
+| suite-full, suite-lean | Tali's own test suite (`tests/` in the repository root) on each kernel alone, against the results of the kernels before the search changes (`tests/expect/suite-*.txt`) |
+| dev-scratch | `autoexec-dev.fs` on an empty storage: `dev.img` and the overlays are made, WiFi and the remote come up; the 65C02 time of the start-up |
 | dev-image | the same storage again: the start-up loads the image |
 | picture | the screen of `tests/scr.fs` is the expected one (characters, colours, cursor) |
 | backspace | backspace over wrapped lines, in the middle and at the bottom of the screen |
@@ -1548,7 +1549,8 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | remote | a line sent over UDP to the fake ESP32 is run, the answer comes back |
 | fetch, update | against the fake ESP32: a file fetched; an old file renewed, a missing one fetched, a changed one kept |
 | load-time | `stars-art.fs`, `stars-big.fs` and `stars.fs` loaded: the 65C02 time it takes |
-| save-app | `new ball` (run, then Esc) and the shooter made into `ball.neo` and `stars.neo`, in the start-up without WiFi |
+| save-app | `new ball` (run, then Esc) made into `ball.neo`, in the start-up without WiFi |
+| save-app-hdmi, save-app-wifi, save-app-stars, save-app-run | the shooter made into `stars.neo` in a start of its own: with `hdmi`, with WiFi loaded, plain, and with `hdmi` after a run of the game; what save-app said, and the memory it had to spare |
 | app-ball, app-stars | each app alone as `autoexec.neo`: it draws, the picture moves, Esc resets the Neo |
 
 The keys come from a file: `tests/tlib.fs` (loaded after the start-up)
@@ -1557,6 +1559,17 @@ printed (`log{ ... }log`) and the screen (`snap`) back to the storage
 folder, where `tests/neotest.py` compares them; the expected screens are
 in `tests/expect/`. After a change that alters a screen on purpose, look
 at the screen and run with `NEO_BLESS=1` to write the new one.
+
+The test suite runs as `tests/talitest.py` runs it on py65: `tester.fs`
+and the test files one after the other as typed keys (`tests/tsuite.fs`
+is the start-up file: it reads them from `suite.txt` and writes all that
+is printed to `suite.out`). Every line with an error in it is compared
+with the reference; a line that is new is a failure. Left out:
+`cycles.fs` (it reads py65's cycle counter), `ed.fs` (it writes to the
+fixed address 10000, inside the dictionary on the Neo) and, on the lean
+kernel, `block.fs` (no block words); there `see` and `disasm` are
+stand-ins that do nothing, so that the tests that use them inside
+`capture-output` fail on their own and do not take the output along.
 
 ## Notes
 
