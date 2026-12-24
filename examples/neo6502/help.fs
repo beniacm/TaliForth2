@@ -63,7 +63,7 @@ variable h-row   variable h-stop   variable h-w   variable h-h   variable h-kn
       1+ rot drop swap else nip then
   repeat drop ;
 : h-topics ( -- c-addr u )
-  s" kernel neo neo-min con80 layers game sound art wifi remote fetch edit see opt image new save-app app help neo-more wifi-more hires app-basic update locate debug struct " ;
+  s" kernel neo neo-min con80 layers game sound art wifi remote fetch edit see opt image new save-app app help neo-more wifi-more hires app-basic update locate debug struct store " ;
 : h-next ( c-addr u -- c-addr' u' )      \ past the next space
   begin dup while over c@ bl <> while 1 /string repeat 1 /string then ;
 : h-len ( c-addr u -- n )                \ up to the next space
@@ -72,7 +72,7 @@ variable h-row   variable h-stop   variable h-w   variable h-h   variable h-kn
 : h-topic ( n -- c-addr u )              \ the name of topic n
   >r h-topics r> 0 ?do h-next loop  over swap h-len ;
 : h-topic# ( c-addr u -- n | -1 )
-  27 0 do 2dup i h-topic compare 0= if 2drop i unloop exit then loop 2drop -1 ;
+  28 0 do 2dup i h-topic compare 0= if 2drop i unloop exit then loop 2drop -1 ;
 : h-loaded ( -- )                        \ a word of a file that is not in
                                          \ memory now (overlays: 10-18, 22-26)
   h-rec 18 + c@ dup 2 < over 21 > or swap 10 19 within or if exit then

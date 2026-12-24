@@ -68,6 +68,7 @@ TOPICS = [
     (25, 'debug', 'debug.fs', ['debug'], 'an overlay, it comes in when used'),
     (26, 'struct', 'struct.fs', ['begin-structure', 'end-structure', '+field', 'field:', 'cfield:'], 'an overlay, it comes in when used'),
     (26, 'struct', '[if].fs', ['[if]', '[else]', '[then]'], 'an overlay, it comes in when used'),
+    (27, 'store', 'store.fs', 'all', 'fload store.fs (needs neo-min.fs)'),
 ]
 # full-kernel words that the lean one left out later: their entries stay
 FULL_ONLY = ['environment?', 'hexstore', 'execute-parsing', 'evaluate*', 'havekey',

@@ -3819,3 +3819,27 @@ From [if].fs: an overlay, it comes in when used.
 ( -tools  takes them out again).  Needs neo-min.fs.
 From [if].fs: an overlay, it comes in when used.
 
+store?  ( -- f )
+True when the firmware has the store (API group 12, functions 7 to 10). A firmware without it leaves the answer's place as it was: 0.
+From store.fs: fload store.fs (needs neo-min.fs).
+
+store-range  ( n -- d-start d-end )
+A part of the store: 0 all of it, 1 what is free after the loaded .gfx, 2 always free (21504 bytes from 109568; the editor keeps its code at its start), 3 the video RAM the screen mode leaves.  Aborts without a store.
+From store.fs: fload store.fs (needs neo-min.fs).
+
+>store  ( addr d u -- )
+Copies u bytes from addr to the store at d.  Refused (an abort) when a range leaves its memory or meets the control block ($FF00 up).
+From store.fs: fload store.fs (needs neo-min.fs).
+
+store>  ( d addr u -- )
+Copies u bytes from the store at d to addr.  Refused as >store.
+From store.fs: fload store.fs (needs neo-min.fs).
+
+store-swap  ( addr d u -- )
+Exchanges u bytes at addr with those in the store at d.  Refused as >store.
+From store.fs: fload store.fs (needs neo-min.fs).
+
+store-move  ( d-from d-to u -- )
+Copies u bytes inside the store, from d-from to d-to, with the blitter (its pages $82 and $83 are the store from 0); the two parts must not overlap.  Refused as >store.
+From store.fs: fload store.fs (needs neo-min.fs).
+

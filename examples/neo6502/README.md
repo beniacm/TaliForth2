@@ -14,6 +14,7 @@ USB port. The examples:
 | `wifi-more.fs` | its rarer words: scan, ping, `wload`, TCP and telnet     |
 | `neo-more.fs` | the less common firmware API words (see below)           |
 | `bounce.fs` | bouncing balls: sprites drawn in Forth (needs `neo-more.fs`)  |
+| `store.fs`, `store-demo.fs` | the firmware's store (128 KB beside the 6502's 64 KB) from Forth, and an example |
 | `gradient.fs` | palette demos: a scrolling rainbow and all 256 colours at once |
 | `layers.fs` | tile layers, objects and a copper list: screen mode 9 (see "Making a game") |
 | `game.fs`   | game words: actors (moved by words made with `opt:`), pad, pictures in the source |
@@ -508,6 +509,49 @@ tiles, the 16x16 sprites and the 32x32 sprites, 4 bits a pixel (left
 pixel in the high nibble, colour 0 transparent), 128 bytes per 16x16
 image and 512 per 32x32. Sprite image numbers count the 16x16 sprites
 from 0, and the 32x32 ones from 64.
+
+## The firmware's store
+
+A firmware with the store (the fork's, from December 2026; API group 12,
+functions 7 to 10) has 128 KB beside the 6502's 64 KB, which stays whole:
+the video RAM (store addresses 0 to 76799), the graphics RAM (76800 to
+109567) and 21504 bytes after them that only these calls reach (109568
+up). `store.fs` has the words for it (`help topic store`):
+
+```
+fload store.fs
+store?  .                     \ -1: the firmware has it
+2 store-range d. d.           \ 131072 109568: the always free part
+pad 125000. 64 >store         \ 64 bytes from PAD into the store
+125000. pad 64 store>         \ and back
+pad 125000. 64 store-swap     \ exchanged
+125000. 126000. 64 store-move \ inside the store (the blitter)
+```
+
+| word | |
+|---|---|
+| `store? ( -- f )` | the firmware has the store |
+| `store-range ( n -- d-start d-end )` | 0 all of it, 1 what is free after the loaded `.gfx`, 2 always free, 3 the video RAM the screen mode leaves |
+| `>store ( addr d u -- )` | u bytes from addr to the store at d |
+| `store> ( d addr u -- )` | u bytes from the store at d to addr |
+| `store-swap ( addr d u -- )` | u bytes exchanged |
+| `store-move ( d-from d-to u -- )` | inside the store; the two parts must not overlap |
+
+Store addresses are double numbers. A range that leaves the store or the
+6502's memory, or meets the firmware's control block ($FF00 up), is
+refused with an abort and nothing changes. With an older firmware
+`store?` is false and every other word aborts with "No store in this
+firmware". The editor keeps its code at the start of range 2 (17 KB): a
+program that writes there costs the next `edit` a load from `ide.img`,
+nothing else, so use range 2 from its end. What is in the store stays
+while the Neo runs, not through power off.
+
+`store-demo.fs` keeps a game's eight rooms of 1 KB in the last 8 KB of
+range 2 and has one at a time in Forth's memory:
+
+```
+fload store.fs  fload store-demo.fs  store-demo
+```
 
 ## Colours and the palette
 
@@ -1581,7 +1625,10 @@ tests/run.sh -l                                           their names
 The emulator must be the firmware fork's (branch `usb-serial`): the
 checks use its `usbserial:` (a fake ESP32 on a pseudo-terminal,
 `tests/fake_esp.py`) and `exitonreset`. The other settings are in the
-head of `run.sh` (Python with python-xlib, the display, the UDP port).
+head of `run.sh` (Python with python-xlib, the display, the UDP port, and
+`NEO_EMU_OLD`, an emulator of a firmware without the store, for the
+store check's refusal; without it that half is left out and the check
+says so).
 
 | check | what it does |
 |---|---|
@@ -1602,6 +1649,7 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | fetch, update | against the fake ESP32: a file fetched; an old file renewed, a missing one fetched, a changed one kept; `sa-core.fs` fetched: both parts of save-app made again; `sound.fs` renewed: `dev.img` and all overlays but `update.ovl` deleted |
 | fload | FLOAD's cases: a nested FLOAD in the middle of a line (the rest of the line runs after it), CR LF, a line cut at 255 characters, a last line without a line end, `[if]` over lines; after an error the file stands just after the line that failed (the editor shows that line), and the next FLOAD works |
 | cache | the kernel's name cache (FIND-NAME remembers where it found a name, in 64 slots): words made again, an old word inside a new one, case, markers, 150 names (more than slots) made again, a word list with its own `dup`, the search order, tools taken out of the middle of the list (`rehash`) |
+| store | `store.fs` and `store-demo.fs` on a plain lean kernel: the four ranges, the demo's rooms, a write past the store, a move past its end and a read into the control block refused; with `NEO_EMU_OLD` set (an emulator without the store) also the clean refusal there |
 | load-time | `stars-art.fs`, `stars-big.fs` and `stars.fs` loaded: the 65C02 time it takes |
 | save-app | `new ball` (run, then Esc) made into `ball.neo`, in the start-up without WiFi |
 | save-app-hdmi, save-app-wifi, save-app-stars, save-app-run | the shooter made into `stars.neo` in a start of its own: with `hdmi`, with WiFi loaded (where it may refuse, naming `-wifi`), plain (it fails with less than 2 KB to spare in either part of save-app), and with `hdmi` after a run of the game; what save-app said, and the memory it had to spare |

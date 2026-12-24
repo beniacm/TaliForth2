@@ -16,6 +16,8 @@
 #                  there when there is none, and stopped at the end   :93
 #     NEO_WORK     the storage folders, logs and screens        tests/work
 #     NEO_TEST_PORT  the UDP port of the remote console's check    9100
+#     NEO_EMU_OLD  an emulator of a firmware without the store (API 12,
+#                  7-10), for the store check's refusal         (none)
 #     NEO_BLESS=1  write the expected screens (expect/) instead of
 #                  comparing: only when the screens were found right
 # Needs: make, git, Xvfb.  The kernels are built in the repository's root.

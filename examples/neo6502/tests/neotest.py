@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))       # tests/
 EX = os.path.dirname(HERE)                               # examples/neo6502
 REPO = os.path.dirname(os.path.dirname(EX))
 EMU = os.environ.get("NEO_EMU", "neo")
+EMU_OLD = os.environ.get("NEO_EMU_OLD", "")               # a firmware without the store
 DISP = os.environ.get("NEO_DISPLAY", ":93")
 WORK = os.path.abspath(os.environ.get("NEO_WORK", os.path.join(HERE, "work")))
 PORT = int(os.environ.get("NEO_TEST_PORT", "9100"))     # the remote's UDP port
@@ -115,11 +116,11 @@ running = []                                     # stopped at the end, whatever 
 
 
 class Emu:
-    def __init__(self, store, esp=False, extra=(), cwd=None, tag="emu"):
+    def __init__(self, store, esp=False, extra=(), cwd=None, tag="emu", emu=None):
         running.append(self)
         self.store, self.esp = store, None
         self.log = os.path.join(WORK, tag + ".log")
-        args = [EMU, "path:" + store, "keys"]
+        args = [emu or EMU, "path:" + store, "keys"]
         if esp:
             link = os.path.join(WORK, "esp.pty")
             if os.path.lexists(link):
@@ -366,6 +367,77 @@ def check_plain(kernel, tag):
     finally:
         emu.stop()
 
+
+
+# store.fs and store-demo.fs on a plain lean kernel: the start-up file
+# loads them, then each case is a typed line (an abort, the refusal,
+# ends only its line) and the next line keeps -1 for "it aborted", 0 for
+# "it ran through"; the results go into the file sres.  With the store:
+# the ranges, the demo's rooms, a write that leaves the store, a move
+# past its end, a read into the control block: the three refused.  Without
+# it (NEO_EMU_OLD): store? false, the demo says so and ends, every word
+# refuses.
+STORE_T = """fload neo-min.fs  fload store.fs  fload store-demo.fs
+create sr 80 allot  sr 80 erase  variable sr#  0 sr# !
+variable sf   variable sok  0 sok !
+: sv, ( x -- )   sr sr# @ + !  2 sr# +! ;
+: try ( xt -- )   -1 sf !  execute  0 sf ! ;
+: t-ranges ( -- )   4 0 do i store-range sv, sv, sv, sv, loop ;
+: t-rooms ( -- )   5 room> 5 r-is?  2 room> 0 r-is? and  7 room> 0 r-is? and  sok ! ;
+: t-out ( -- )   here 131070. 4 >store ;
+: t-far ( -- )   0. 140000. 4 store-move ;
+: t-cb ( -- )   109568. $FFF8 16 store> ;
+store? sv,
+"""
+STORE_CASES = ["store-demo", "t-rooms", "t-out", "t-far", "t-cb", "t-ranges"]
+
+
+def store_run(emu_bin, tag):
+    d = make_store(tag, LEAN, dev=False)
+    for n in ("neo-min.fs", "store.fs", "store-demo.fs"):
+        shutil.copy(os.path.join(EX, n), d)
+    open(os.path.join(d, "autoexec.fs"), "w").write(STORE_T)
+    emu = Emu(d, tag=tag, emu=emu_bin)
+    try:
+        time.sleep(6)
+        for c in STORE_CASES:
+            xtype("' %s try\n" % c)
+            xtype("sf @ sv,\n")
+        xtype('sok @ sv,  sr sr# @ s" sres" file-save drop\n')
+        if not wait_file(emu, "sres", 30):
+            state["shot"] = shot("fail-" + tag)
+            raise Fail("%s: no results" % tag)
+        time.sleep(0.5)
+        shot(tag + "-end")
+        r = read(emu, "sres")
+    finally:
+        emu.stop()
+    v = [r[i] | r[i + 1] << 8 for i in range(0, len(r) - 1, 2)]
+    return [x - 65536 if x > 32767 else x for x in v]
+
+
+def check_store():
+    v = store_run(EMU, "store")
+    # store?, then per case 0 (ran) or -1 (aborted); t-ranges' 16 numbers
+    # come before its own; the rooms' flag last
+    names = ["store?"] + STORE_CASES[:5]
+    want = [-1, 0, 0, -1, -1, -1]
+    if v[:6] != want or len(v) != 6 + 16 + 2 or v[22] != 0 or v[23] != -1:
+        raise Fail("with the store: %s (%s), wanted %s, then 16 numbers, 0, -1" %
+                   (v, " ".join(names), want))
+    w = [x & 0xFFFF for x in v[6:22]]
+    ends = [(w[4 * i + 2] << 16 | w[4 * i + 3], w[4 * i] << 16 | w[4 * i + 1]) for i in range(4)]
+    if ends[0] != (0, 131072) or ends[2] != (109568, 131072) or ends[3][1] > 76800:
+        raise Fail("the ranges: %s" % ends)
+    out = "with the store: the demo's rooms right, 3 refusals, ranges %s" % \
+        " ".join("%d-%d" % x for x in ends)
+    if not EMU_OLD:
+        return out + "; no NEO_EMU_OLD: the old firmware not tried"
+    v = store_run(EMU_OLD, "store-old")
+    want = [0, 0, -1, -1, -1, -1, -1, 0]
+    if v != want:
+        raise Fail("without the store: %s, wanted %s" % (v, want))
+    return out + "; without it (NEO_EMU_OLD): store? false, the demo ends, all refuse"
 
 
 # ---- Tali's own test suite (the repository's tests/) ------------------------
@@ -1485,6 +1557,7 @@ CHECKS = [
     ("editor", check_editor),
     ("tools", check_tools),
     ("fload", check_fload),
+    ("store", check_store),
     ("cache", check_cache),
     ("opt", check_opt),
     ("padtest", check_padtest),
