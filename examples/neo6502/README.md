@@ -10,6 +10,7 @@ USB port. The examples:
 |-------------|--------------------------------------------------------------|
 | `life.fs`   | Conway's Game of Life: `life` (all Forth) and `life-asm`     |
 | `wifi.fs`   | WiFi with an ESP32 (see below)                               |
+| `wifi-up.fs` | its words for joining and starting: an overlay with `neo-min.fs` |
 | `fetch.fs`  | its downloads: `fetch`, `get`, `files`, `http-get`           |
 | `wifi-more.fs` | its rarer words: scan, ping, `wload`, TCP and telnet     |
 | `neo-more.fs` | the less common firmware API words (see below)           |
@@ -36,6 +37,7 @@ USB port. The examples:
 | `bt.fs`, `break-at.fs`, `brk.fs`, `timeit.fs`, `profile.fs`, `debug.fs` | debugging: the backtrace of the last error, a stop in a word, how long a word takes, a word a step at a time (see "Debugging") |
 | `syntax.fs` | colours for Forth in the editor                              |
 | `opt.fs`    | `opt:` instead of `:` compiles a word to fast 65C02 code: an optimizing compiler as a load-time tool |
+| `code.fs`   | `code ... end-code`: words in 65C02 assembler, with branches by name; an overlay with `neo-min.fs` (see "Code words") |
 | `opt-bench.fs` | the same words compiled by `:` and by `opt:`, timed            |
 | `game-bench.fs`, `stars-bench.fs`, `quarry-bench.fs` | what a frame of the game words and of the two games costs |
 | `neo-min.fs` | the few API words of `neo-more.fs` that a game needs, tools and overlays |
@@ -414,14 +416,24 @@ the emulator built from beniacm/neo6502-firmware with
 
 There is no flow control from the Neo6502 to the ESP32: the firmware
 buffers 2 KB, so a large page printed slowly can lose data, while
-`fetch` keeps up. `wifi.fs` uses about 7.5 KB (it is compiled with
-inlining off, except for the words that receive data), 2.3 KB of that
-`fetch.fs`, and `wifi-more.fs` 1.5 KB; `-wifi` and `-wifi-more` remove
-them. With `neo-min.fs` loaded before it (as in `autoexec-dev.fs`),
-`wifi.fs` leaves `fetch.fs` out: it is an overlay then, which
-`fetch name` brings in and takes out again (see "Overlays"; `overlay
-fetch` makes it and is also what `files`, `get`, `server:` and
-`http-get` need before them).
+`fetch` keeps up. What takes and reads the bytes, and the remote
+console's paths, are 65C02 code (`code ... end-code`, see "Code words").
+With `neo-min.fs` loaded before it (as in `autoexec-dev.fs`) `wifi.fs`
+keeps 2.4 KB in memory, its buffers included (one line of 256 bytes for
+the commands and the answers, and 256 for what came from the ESP32),
+and `remote.fs` 2.7 KB (with its 256 bytes for what the PC typed and 500
+for what goes back): 5.0 KB for both, instead of 8.7 KB before. Their
+inner words have no names then, and what is seldom used is an overlay:
+`fetch.fs` (`fetch name` brings it in and takes it out again, see
+"Overlays"; `overlay fetch` makes it and is also what `files`, `get`,
+`server:` and `http-get` need before them) and `wifi-up.fs` (`wifi-init
+wifi-join wifi-state wifi-wait wifi-ip wifi-start`: each brings it in,
+runs and takes it out; so they are not for a word in an overlay or among
+tools). With less than 0.8 KB free they say "No room". Without
+`neo-min.fs` `wifi.fs` loads `code.fs`, `wifi-up.fs` and `fetch.fs` and
+keeps them, about 7 KB with `remote.fs` and 0.7 KB more than before (the
+assembler's names stay). `wifi-more.fs` takes 1.5 KB; `-wifi` and
+`-wifi-more` remove them.
 
 `wload` works like `fload`, but the file comes from the file server (or
 any URL, when the name contains `://`) and is not saved. The file is
@@ -621,10 +633,11 @@ fload stars-pilot.fs  auto on stars      \ it plays itself
 ```
 
 What fits: Tali has 37.4 KB for all of it, the lean build 42.8 KB. After
-the start-up of `autoexec-dev.fs` 20.7 KB are free: `neo-min.fs` and the
-80 column console take 5.0 KB, `layers.fs`, `game.fs` and `sound.fs`
-7.9 KB, WiFi and the remote console 8.7 KB. `-wifi` gives those back
-(the two come last for that), so without them 29.4 KB are free. The
+the start-up of `autoexec-dev.fs` 23.9 KB are free (in the emulator):
+`neo-min.fs` and the 80 column console take 5.0 KB, `layers.fs`,
+`game.fs` and `sound.fs` 7.9 KB, WiFi and the remote console 5.0 KB
+(8.7 KB before they were written in code). `-wifi` gives those back (the
+two come last for that), so without them 29.0 KB are free. The
 shooter takes 8.8 KB and 1 KB while it runs. The editor is not in that
 sum: it is in memory only while it is on the screen, so a program is
 built and run with all the memory, and with a firmware that has the
@@ -792,7 +805,7 @@ overlay opt
 s" opt:" find-name 0=  s" : opt: : ;" rot and evaluate    \ without it: plain
 ```
 
-On the board with WiFi loaded (20.9 KB free after the start) the
+On the board with WiFi loaded (20.9 KB free after the start, before WiFi was in code) the
 shooter of `stars.fs` still compiles with it: its art and big pictures,
 then `overlay opt`, then `stars.fs` leave 0.5 KB to spare at the
 tightest point (tried on the emulator with the same free memory).
@@ -1271,10 +1284,10 @@ same program. In the emulator, without WiFi (the start-up file without
 `wifi.fs`, `fetch` and `remote.fs`: 28993 bytes free), the shooter
 loads and save-app makes stars.neo with 2453 bytes to spare while it
 follows the program and 7881 while it writes the file (the regression
-command fails below 2 KB). With WiFi loaded (20310 bytes free at the
-start) the first part does not fit beside the shooter: save-app says
-so and names `-wifi` (8.5 KB back); start with it, then load the game
-and save it:
+command fails below 2 KB). With WiFi loaded (23941 bytes free at the
+start; 20310 before WiFi was written in code) the first part does not
+fit beside the shooter, by about 0.7 KB: save-app says so and names
+`-wifi` (5 KB back); start with it, then load the game and save it:
 
 ```
 -wifi
@@ -1364,12 +1377,13 @@ costs no memory when it is not used): `overlays.fs` makes `help.ovl` at
 the start. `help.idx` has 24 bytes per entry (the name, its topic, where
 the text is in `help.txt`, how long), sorted by name: `help` finds a
 word by a binary search with seeks, and reads only that entry's text,
-never the whole file. A lookup takes about 1 second on the board (the
-overlay coming in, a dozen reads of the index, the entry's text).
+never the whole file. A lookup takes about half a second on the board
+(`help dup` 0.49 s, 1.07 s before the word list walks were 65C02 code:
+the overlay coming in, a dozen reads of the index, the entry's text).
 
 The files are made on the PC by `mkhelp.py` (`python3 mkhelp.py`, in
-this directory; they are committed, so `fetch` gets them): 904 entries,
-help.txt 169 KB, help.idx 21 KB. Its sources:
+this directory; they are committed, so `fetch` gets them): 872 entries,
+help.txt 170 KB, help.idx 20 KB. Its sources:
 
 - the kernel words: Tali's glossary, `docs/ch_glossary.adoc`, in its
   own words (Tali Forth 2 is in the public domain, see `COPYING.txt`),
@@ -1383,7 +1397,9 @@ help.txt 169 KB, help.idx 21 KB. Its sources:
   `platform/neo6502/platform_neoapi.asm`;
 - the words of the `.fs` files: their stack comments, the comment
   beside the definition and the comments above it, the head of the file
-  for overlays.
+  for overlays. Names made inside a definition, by a line that is
+  evaluated in one case only, or without a header (`entry`, `equ`,
+  `bytes:` with `neo-min.fs`) get no entry.
 
 `helpcheck.py words.txt` compares the words of a running Neo (WORDS,
 captured over the remote console) with the index, both ways: on the
@@ -1542,6 +1558,38 @@ memory only while it runs.
 `overlays.fs` makes `bt.ovl`, `break-at.ovl`, `timeit.ovl`,
 `profile.ovl` and `debug.ovl` at the start (or `need bt` and so on,
 once).
+
+## Code words: CODE ... END-CODE
+
+```
+fload code.fs                 \ (with neo-min.fs:  overlay code )
+code 2+ ( n -- n+2 )   clc  0 lda.zx  2 adc.#  0 sta.zx
+  cs if,  1 inc.zx  then,  end-code
+5 2+ .                        \ 7
+```
+
+`code.fs` writes Forth words in 65C02 assembler, with Tali's assembler
+(`lda.#`, `sta.z`, `lda.zx`, `jsr`, ...) and branches by name: a
+condition (`eq ne cs cc mi pl vs vc`: the flags the last instruction
+left), then `if, ... then,` or `if, ... else, ... then,`, and
+`begin, ... until,`, `begin, ... again,`, `begin, ... while, ...
+repeat,`. A branch further than 127 bytes is refused while it is
+compiled. Forth's data stack is on the zero page, indexed by X (the top
+cell at `0,x` and `1,x`); A, Y and the bytes $24 to $27 are free until
+a Forth word is called, which `' name jsr` does. `>lo` and `>hi` give a
+number's bytes (`buf >lo lda.#`).
+
+Routines without a Forth word go between `routines` and `end-routines`;
+`entry name` names a place there (`name jsr` calls it, `name jmp` and
+`name lda` work too, and in a definition the name compiles a call),
+`x equ name` a number and `u bytes: name` u bytes of data. A Forth
+routine without a header gets an entry too: `entry t2* :noname 2* ;
+drop`. With `neo-min.fs` these names cost nothing: `code.fs` is an
+overlay (`code.ovl`, 1.8 KB on the storage), the names go below the
+tools, and `-tools` at the end of a file takes all of them out again,
+leaving the code and the data. Without it `code.fs` stays in (1.9 KB)
+and the names are words, each in the code with a `bra` over it.
+`wifi.fs` and `remote.fs` are written with it.
 
 ## Structures and [if]
 
@@ -1745,9 +1793,29 @@ stand-ins that do nothing, so that the tests that use them inside
   in code since 24 December 2026; in the dev session (about 440 words)
   an overlay comes in in 5 ms of 65C02 time (74 ms before) and goes out
   in 10 to 17 ms (156 to 172 ms), and `help dup` takes 66 ms of 65C02
-  time (286 ms). On the board `help dup` took 1.07 s before; the rest of
-  it is the firmware's file calls, `help.ovl`'s File Load (0.22 s) and
-  the reads in `help.idx` and `help.txt`.
+  time (286 ms). On the board `help dup` takes 0.49 s now (1.07 s
+  before); the rest of it is the firmware's file calls, `help.ovl`'s
+  File Load (0.22 s) and the reads in `help.idx` and `help.txt`.
+- WiFi and the remote console in code (24 December 2026), with
+  `neo-min.fs`, in the emulator: `wifi.fs` keeps 2361 bytes (4738
+  before), `remote.fs` 2679 (3945), and 23903 bytes are free after the
+  development start-up (20260). 65C02 code takes the bytes from the
+  firmware 256 at a time and sorts them into lines and the data of
+  `+IPD` and `+HTTPCLIENT`, and makes the commands; the remote console's
+  EMIT and KEY, its output buffer and its ring are code too. The
+  commands and the answers share one 256-byte line: a command is sent
+  whole before its answer is read. What it costs is time at the start,
+  for the assembler: `wifi.fs` takes 3.0 s of 65C02 time instead of 1.5
+  s (about 1 s of it the ESP32's answers), `remote.fs` 2.1 s (2.0), the
+  start from `dev.img` 10.8 s (7.4). Without `neo-min.fs` (the plain
+  `autoexec.fs`) `code.fs` stays in and the three files take 0.7 KB more
+  than before (full kernel: 23937 bytes free instead of 24621).
+- Tried and left out: loading the resident part of `wifi.fs` and
+  `remote.fs` at the start as a ready binary, to save those seconds. The
+  code holds the addresses of the kernel's words, of `neo-min.fs` and of
+  its own data, so such a file fits one kernel and one start-up only; it
+  would need the check and the making again that `dev.img` has, for 2 to
+  3 s.
 - Tried and left out: keeping the tools' overlays in the firmware's store
   after their first use, so that they come from there and not from the
   stick. Only the File Load (0.22 s on the board for `help.ovl`) would

@@ -81,7 +81,7 @@
 \ it had to spare in each part, and when there was not enough, in which
 \ part and how much.  Whatever way it ends, nothing stays behind.  With
 \ WiFi and the shooter loaded the first part does not fit:  -wifi  first
-\ (8.5 KB back).
+\ (5 KB back).
 decimal
 variable %anc   nc-limit @ %anc !   0 nc-limit !
 
@@ -450,7 +450,7 @@ variable %p2n
     ." deleted; type   need sa-write   and save-app again" cr then
   3 = if ." Not enough memory for save-app's second part: "
     mem-end %h @ - u. ." bytes were left and it needed " %p2n @ 64 + u. cr
-    s" -wifi" find-name if ."   -wifi  first gives 8.5 KB back" cr then then  %end ;
+    s" -wifi" find-name if ."   -wifi  first gives 5 KB back" cr then then  %end ;
 : save-app ( "name" "start-word" "more" -- )
   %top %sv %svn + 64 + u< if
     ." Not enough memory for save-app: " %top here - u. ." bytes are free"

@@ -63,7 +63,7 @@ variable h-row   variable h-stop   variable h-w   variable h-h   variable h-kn
       1+ rot drop swap else nip then
   repeat drop ;
 : h-topics ( -- c-addr u )
-  s" kernel neo neo-min con80 layers game sound art wifi remote fetch edit see opt image new save-app app help neo-more wifi-more hires app-basic update locate debug struct store " ;
+  s" kernel neo neo-min con80 layers game sound art wifi remote fetch edit see opt image new save-app app help neo-more wifi-more hires app-basic update locate debug struct store code " ;
 : h-next ( c-addr u -- c-addr' u' )      \ past the next space
   begin dup while over c@ bl <> while 1 /string repeat 1 /string then ;
 : h-len ( c-addr u -- n )                \ up to the next space
@@ -72,7 +72,7 @@ variable h-row   variable h-stop   variable h-w   variable h-h   variable h-kn
 : h-topic ( n -- c-addr u )              \ the name of topic n
   >r h-topics r> 0 ?do h-next loop  over swap h-len ;
 : h-topic# ( c-addr u -- n | -1 )
-  28 0 do 2dup i h-topic compare 0= if 2drop i unloop exit then loop 2drop -1 ;
+  29 0 do 2dup i h-topic compare 0= if 2drop i unloop exit then loop 2drop -1 ;
 : h-loaded ( -- )                        \ a word of a file that is not in
                                          \ memory now (overlays: 10-18, 22-26)
   h-rec 18 + c@ dup 2 < over 21 > or swap 10 19 within or if exit then
@@ -102,7 +102,7 @@ variable h-t
   s" help name: a word. help topic name: the words of a topic. " h-out
   s" help apropos text: the words whose names have the text. " h-out
   s" Topics:" h-out h-flush h-nl
-  28 0 do i h-topic h-out bl h-c loop h-flush h-nl ;
+  29 0 do i h-topic h-out bl h-c loop h-flush h-nl ;
 : help ( "name" | "topic name" | "apropos text" | -- )
   h-start  h-files 0= if h-shut
     ." No help.txt and help.idx here:  fetch help.txt  fetch help.idx" cr exit then

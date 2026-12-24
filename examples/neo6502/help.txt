@@ -1103,10 +1103,6 @@ api:  ( group fn "name" -- )
 (no comment in neo-min.fs)
 From neo-min.fs: fload neo-min.fs (in the start-up file).
 
-swap
-(no comment in neo-min.fs)
-From neo-min.fs: fload neo-min.fs (in the start-up file).
-
 b,  ( n -- )
 (no comment in neo-min.fs)
 From neo-min.fs: fload neo-min.fs (in the start-up file).
@@ -2535,16 +2531,9 @@ m"  ( "text" -- )
 (no comment in art.fs)
 From art.fs: fload art.fs (a tool, while a file with pictures loads).
 
-wifi-nc
-Compile calls instead of copying small words inline (NC-LIMIT 0): this file then takes about 7 KB instead of 11 KB.  Restored at the end.
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-cmd
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-cmd#
-(no comment in wifi.fs)
+line#
+(Commands and answers: one buffer)
+A command is built in it and sent before its answer comes in: the lines received go to the same 256 bytes ( cmd0  forgets a line begun).
 From wifi.fs: fload wifi.fs (in the start-up file).
 
 cmd0  ( -- )
@@ -2575,43 +2564,7 @@ send-cmd  ( -- )
 (no comment in wifi.fs)
 From wifi.fs: fload wifi.fs (in the start-up file).
 
-deadline
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
 timeout!  ( cs -- )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-timeout?  ( -- f )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-rxbuf
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-rx#
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-rxp
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-rx-clear  ( -- )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-rx?  ( -- f )
-a received byte waiting? (reads a block)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-rx@  ( -- c )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-getc  ( -- c true | false )
 (no comment in wifi.fs)
 From wifi.fs: fload wifi.fs (in the start-up file).
 
@@ -2627,11 +2580,19 @@ data-block
 ( addr u -- ) the same, faster; or 0
 From wifi.fs: fload wifi.fs (in the start-up file).
 
-line
-(no comment in wifi.fs)
+net-sink
+( c -- ) for the bytes of a connection
 From wifi.fs: fload wifi.fs (in the start-up file).
 
-line#
+get-line  ( -- f )
+the next line in line$; false: timeout
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+poll-line  ( -- f )
+the same without waiting; call again
+From wifi.fs: fload wifi.fs (in the start-up file).
+
+rx-clear  ( -- )
 (no comment in wifi.fs)
 From wifi.fs: fload wifi.fs (in the start-up file).
 
@@ -2641,46 +2602,6 @@ From wifi.fs: fload wifi.fs (in the start-up file).
 
 is?  ( c-addr u -- f )
 (no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-starts?  ( c-addr u -- f )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-number@  ( c-addr u -- u )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-raw  ( n -- )
-n data bytes to the data sink
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-net-sink
-( c -- ) for the bytes of a connection
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-net-raw  ( n -- )
-(+IPD) alone, when it is not 0: remote.fs
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-header?  ( c -- f )
-a data header complete? then read the data
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-=
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-take  ( c -- f )
-add a character; true: line$ complete
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-get-line  ( -- f )
-the next line in line$; false: timeout
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-poll-line  ( -- f )
-the same without waiting; call again
 From wifi.fs: fload wifi.fs (in the start-up file).
 
 print-line  ( -- )
@@ -2695,47 +2616,11 @@ From wifi.fs: fload wifi.fs (in the start-up file).
 what to do with other lines
 From wifi.fs: fload wifi.fs (in the start-up file).
 
-result?  ( -- n )
-1 done, -1 failed, 0 neither
-From wifi.fs: fload wifi.fs (in the start-up file).
-
 at-wait  ( cs -- f )
 wait up to cs/100 s for OK or ERROR
 From wifi.fs: fload wifi.fs (in the start-up file).
 
-wait-prompt  ( cs -- f )
-wait for the > of CIPSEND
-From wifi.fs: fload wifi.fs (in the start-up file).
-
 at  ( c-addr u -- f )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-wifi-init  ( -- f )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-wifi-join  ( c-addr1 u1 c-addr2 u2 -- f )
-ssid password, remembered
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-wstate
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-state-line  ( -- )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-wifi-state  ( -- n )
-0 idle  1 no IP yet  2 connected  3 connecting  4 lost
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-wifi-wait  ( seconds -- f )
-wait until connected
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-wifi-ip  ( -- )
 (no comment in wifi.fs)
 From wifi.fs: fload wifi.fs (in the start-up file).
 
@@ -2743,148 +2628,40 @@ tcp-send  ( c-addr u -- f )
 (no comment in wifi.fs)
 From wifi.fs: fload wifi.fs (in the start-up file).
 
+wifi-init  ( -- f )
+(no comment in wifi-up.fs)
+From wifi-up.fs: wifi.fs: with neo-min.fs an overlay that its words bring in.
+
+wifi-join  ( c-addr1 u1 c-addr2 u2 -- f )
+ssid password, remembered
+From wifi-up.fs: wifi.fs: with neo-min.fs an overlay that its words bring in.
+
+wstate
+(no comment in wifi-up.fs)
+From wifi-up.fs: wifi.fs: with neo-min.fs an overlay that its words bring in.
+
+state-line  ( -- )
+(no comment in wifi-up.fs)
+From wifi-up.fs: wifi.fs: with neo-min.fs an overlay that its words bring in.
+
+wifi-state  ( -- n )
+0 idle  1 no IP yet  2 connected  3 connecting  4 lost
+From wifi-up.fs: wifi.fs: with neo-min.fs an overlay that its words bring in.
+
+wifi-wait  ( seconds -- f )
+wait until connected
+From wifi-up.fs: wifi.fs: with neo-min.fs an overlay that its words bring in.
+
+wifi-ip  ( -- )
+(no comment in wifi-up.fs)
+From wifi-up.fs: wifi.fs: with neo-min.fs an overlay that its words bring in.
+
 wifi-start  ( -- )
-(no comment in wifi.fs)
-From wifi.fs: fload wifi.fs (in the start-up file).
-
-rem-nc
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-out0
-Forth's own
-From remote.fs: fload remote.fs (in the start-up file).
-
-in0
-Forth's own
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-on
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-ring
-(From the PC: a ring of characters)
-From remote.fs: fload remote.fs (in the start-up file).
-
-r-in
-(From the PC: a ring of characters)
-From remote.fs: fload remote.fs (in the start-up file).
-
-r-out
-(From the PC: a ring of characters)
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-pad
-the PC's controller, as joy@ gives
-(From the PC: a ring of characters)
-From remote.fs: fload remote.fs (in the start-up file).
-
-pst
-the bytes 30, low, high set it
-(From the PC: a ring of characters)
-From remote.fs: fload remote.fs (in the start-up file).
-
->ring  ( c -- )
-(From the PC: a ring of characters)
-From remote.fs: fload remote.fs (in the start-up file).
-
-ring?  ( -- f )
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-ring@  ( -- c )
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-pc$
-(The link: UDP, opened again by itself when the ESP32 has restarted)
-or was off the network (it says WIFI GOT IP then), or would not send ----
-From remote.fs: fload remote.fs (in the start-up file).
-
-pc#
-(The link: UDP, opened again by itself when the ESP32 has restarted)
-or was off the network (it says WIFI GOT IP then), or would not send ----
-From remote.fs: fload remote.fs (in the start-up file).
-
-relink
-(The link: UDP, opened again by itself when the ESP32 has restarted)
-or was off the network (it says WIFI GOT IP then), or would not send ----
-From remote.fs: fload remote.fs (in the start-up file).
-
-tries
-(The link: UDP, opened again by itself when the ESP32 has restarted)
-or was off the network (it says WIFI GOT IP then), or would not send ----
-From remote.fs: fload remote.fs (in the start-up file).
+(no comment in wifi-up.fs)
+From wifi-up.fs: wifi.fs: with neo-min.fs an overlay that its words bring in.
 
 relinks
-(The link: UDP, opened again by itself when the ESP32 has restarted)
-or was off the network (it says WIFI GOT IP then), or would not send ----
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-stop  ( -- )
-(The link: UDP, opened again by itself when the ESP32 has restarted)
-or was off the network (it says WIFI GOT IP then), or would not send ----
-From remote.fs: fload remote.fs (in the start-up file).
-
-link-up  ( -- f )
-nothing is printed meanwhile
-From remote.fs: fload remote.fs (in the start-up file).
-
-again-on  ( -- )
 (no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-poll  ( -- )
-take in what the ESP32 has sent
-From remote.fs: fload remote.fs (in the start-up file).
-
-o-size
-(To the PC: what was written, sent when Forth waits for a key)
-From remote.fs: fload remote.fs (in the start-up file).
-
-obuf
-(To the PC: what was written, sent when Forth waits for a key)
-From remote.fs: fload remote.fs (in the start-up file).
-
-o#
-(To the PC: what was written, sent when Forth waits for a key)
-From remote.fs: fload remote.fs (in the start-up file).
-
-o-seen
-(To the PC: what was written, sent when Forth waits for a key)
-From remote.fs: fload remote.fs (in the start-up file).
-
-o-since
-(To the PC: what was written, sent when Forth waits for a key)
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-emit  ( c -- )
-(To the PC: what was written, sent when Forth waits for a key)
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-send  ( c-addr u -- f )
-a packet; nothing is printed meanwhile
-From remote.fs: fload remote.fs (in the start-up file).
-
-beat
-when something was last sent
-From remote.fs: fload remote.fs (in the start-up file).
-
-sent  ( f -- )
-not sent: the link is opened again
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-flush  ( -- )
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-heart  ( -- )
-after 15 s of silence a byte that the PC
-From remote.fs: fload remote.fs (in the start-up file).
-
-idle-flush  ( -- )
-when nothing more was written for 30 ms
 From remote.fs: fload remote.fs (in the start-up file).
 
 inkey  ( -- c | 0 )
@@ -2904,18 +2681,6 @@ joy@  ( n -- bits )
 the PC is the controller after the real ones
 From remote.fs: fload remote.fs (in the start-up file).
 
-rem-key  ( -- c )
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-emit-a
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-key-a
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
 remote-off  ( -- )
 (On and off)
 From remote.fs: fload remote.fs (in the start-up file).
@@ -2932,51 +2697,7 @@ remote-forget  ( -- )
 (no comment in remote.fs)
 From remote.fs: fload remote.fs (in the start-up file).
 
-load-pc  ( -- )
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-bits  ( -- bits )
-Removing these words while they are in use would stop Forth: the markers before this file switch the remote console off first. Game words that were loaded before this file (game.fs) get the PC's controller through their  pad-extra .
-From remote.fs: fload remote.fs (in the start-up file).
-
-extra  ( -- a | 0 )
-Removing these words while they are in use would stop Forth: the markers before this file switch the remote console off first. Game words that were loaded before this file (game.fs) get the PC's controller through their  pad-extra .
-From remote.fs: fload remote.fs (in the start-up file).
-
-extra!  ( x -- )
-Removing these words while they are in use would stop Forth: the markers before this file switch the remote console off first. Game words that were loaded before this file (game.fs) get the PC's controller through their  pad-extra .
-From remote.fs: fload remote.fs (in the start-up file).
-
-rem-out  ( -- )
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
 -remote  ( -- )
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-w#
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-+w  ( c-addr u -- )
-(no comment in remote.fs)
-From remote.fs: fload remote.fs (in the start-up file).
-
-wrap  ( c-addr u -- )
-: -x rem-out -x ;
-From remote.fs: fload remote.fs (in the start-up file).
-
-older  ( nt -- nt' )
-the word before it in the list
-From remote.fs: fload remote.fs (in the start-up file).
-
-wrap-all  ( nt -- )
-the markers from this word down
-From remote.fs: fload remote.fs (in the start-up file).
-
-start  ( -- )
 (no comment in remote.fs)
 From remote.fs: fload remote.fs (in the start-up file).
 
@@ -3173,10 +2894,6 @@ Compile calls instead of inline copies (NC-LIMIT 0): smaller.  Restored at the e
 From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
 
 api:  ( group fn "name" -- )
-(no comment in neo-more.fs)
-From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
-
-swap
 (no comment in neo-more.fs)
 From neo-more.fs: fload neo-more.fs (instead of neo-min.fs).
 
@@ -3862,4 +3579,104 @@ From store.fs: fload store.fs (needs neo-min.fs).
 store-move  ( d-from d-to u -- )
 Copies u bytes inside the store, from d-from to d-to, with the blitter (its pages $82 and $83 are the store from 0); the two parts must not overlap.  Refused as >store.
 From store.fs: fload store.fs (needs neo-min.fs).
+
+eq  ( -- op )
+each: the branch that
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+ne  ( -- op )
+each: the branch that
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+cs  ( -- op )
+jumps when it does
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+cc  ( -- op )
+jumps when it does
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+mi  ( -- op )
+not hold
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+pl  ( -- op )
+not hold
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+vs  ( -- op )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+vc  ( -- op )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+>lo  ( x -- b )
+for lda.# and the like
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+>hi  ( x -- b )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+if,  ( op -- a )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+then,  ( a -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+else,  ( a -- a' )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+begin,  ( -- a )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+until,  ( a op -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+again,  ( a -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+while,  ( a op -- a' a )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+repeat,  ( a' a -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+entry  ( "name" -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+bytes:  ( u "name" -- )
+u bytes; not between routines
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+equ  ( x "name" -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+code  ( "name" -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+routines  ( -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+end-routines  ( -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
+
+end-code  ( -- )
+(no comment in code.fs)
+From code.fs: overlay code (with neo-min.fs), or fload code.fs.
 

@@ -89,13 +89,13 @@ $5A17 constant %magic#             \ in %magic: the state is there
 : %hist0 ( -- )   mem-end 1024 erase ;   \ the history is empty again
 : %end ( -- )                 \ and the state and the tables go: the free
   %hist0  %top %sv u> if  %sv %top over - erase  then ;    \ memory is 0
-: %fail ( -- )   %end  abort ;
+: %fail ( -- )   %end  -tools abort ;   \ (its code stays there until then)
 : %phase ( -- )   %late @ if ." writes the file" else ." follows the program" then ;
 : %nomem ( n room -- )
   ." Not enough memory for save-app: while it " %phase ." , "
   u. ." bytes were left, it needed " u. ." (" 
   %top %sv - %svn - u. ." in all for its tables)" cr
-  s" -wifi" find-name if ."   -wifi  first gives 8.5 KB back" cr
+  s" -wifi" find-name if ."   -wifi  first gives 5 KB back" cr
   else ."   Load less before the program, or leave words out with -name" cr then
   %fail ;
 : %need ( n -- )                         \ n bytes more are taken

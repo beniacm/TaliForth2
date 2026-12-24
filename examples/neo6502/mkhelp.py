@@ -41,6 +41,7 @@ TOPICS = [
     (6, 'sound', 'sound.fs', 'all', 'fload sound.fs (in dev.img)'),
     (7, 'art', 'art.fs', 'all', 'fload art.fs (a tool, while a file with pictures loads)'),
     (8, 'wifi', 'wifi.fs', 'all', 'fload wifi.fs (in the start-up file)'),
+    (8, 'wifi', 'wifi-up.fs', 'all', 'wifi.fs: with neo-min.fs an overlay that its words bring in'),
     (9, 'remote', 'remote.fs', 'all', 'fload remote.fs (in the start-up file)'),
     (10, 'fetch', 'fetch.fs', ['fetch', 'files', 'get', 'get-as', 'server:', 'server?'],
      'an overlay, it comes in when used'),
@@ -69,6 +70,7 @@ TOPICS = [
     (26, 'struct', 'struct.fs', ['begin-structure', 'end-structure', '+field', 'field:', 'cfield:'], 'an overlay, it comes in when used'),
     (26, 'struct', '[if].fs', ['[if]', '[else]', '[then]'], 'an overlay, it comes in when used'),
     (27, 'store', 'store.fs', 'all', 'fload store.fs (needs neo-min.fs)'),
+    (28, 'code', 'code.fs', 'all', 'overlay code (with neo-min.fs), or fload code.fs'),
 ]
 # full-kernel words that the lean one left out later: their entries stay
 FULL_ONLY = ['environment?', 'hexstore', 'execute-parsing', 'evaluate*', 'havekey',
@@ -161,7 +163,7 @@ def neo_api():
 
 STR = re.compile(r'(?:s|c|\.|abort)" [^"]*"')
 TOOLS = re.compile(r'(?:^|\s)\d+ tools(?:\s|$)')
-DEF = re.compile(r'(?:^|\s)(:|opt:|variable|2variable|constant|2constant|value|create|defer|'
+DEF = re.compile(r'(?:^|\s)(:|code|opt:|variable|2variable|constant|2constant|value|create|defer|'
                  r'api:|buffer:|marker|picture:|inks:|instrument:|song:|tile:)\s+(\S+)'
                  r'(\s+\([^)]*\))?')
 
@@ -209,8 +211,8 @@ def fs_words(fname, which):
             continue
         code, com = (l.split(' \\ ', 1) + [''])[:2]
         code = STR.sub(' ', code)
-        if fname == 'neo-min.fs' and TOOLS.search(code):   # the watch's own
-            intools = True                   # tools: gone when the file is done
+        if fname in ('neo-min.fs', 'remote.fs') and TOOLS.search(code):   # tools
+            intools = True                   # that are gone when the file is done
         if code.split()[:1] == ['tools-end']:
             intools = False
             above = []
@@ -226,10 +228,17 @@ def fs_words(fname, which):
                     and not DEF.search(lines[j].split(' \\ ')[0]):
                 cont.append(lines[j][col + 3:].strip())
                 j += 1
+        if code.split()[:1] in (['parse-name'], ['char']):
+            above = []                       # words made only in one case
+            continue
         found = False
+        start = -1                           # a definition open on the line
         for m in DEF.finditer(code):
             kind, name, stack = m.group(1), m.group(2), (m.group(3) or '').strip()
-            if kind == 'marker' or name.startswith('%'):
+            if start >= 0 and not re.search(r'(^|\s)(;|end-code)(\s|$)', code[start:m.start() + 1]):
+                continue                     # inside it: not a word of the file
+            start = m.end() if kind in (':', 'code', 'opt:') else -1
+            if kind == 'marker' or name.startswith('%') or name in (',', 'does>'):
                 continue
             found = True
             text = (['\x01' + com.strip()] if com else []) + cont + [a for a in above if a]
