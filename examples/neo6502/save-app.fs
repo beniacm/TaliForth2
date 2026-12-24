@@ -380,24 +380,37 @@ create %roots 16 allot   variable %rn
   %stand-ins
   0 s" pad-extra" %ovname  0 s" tool0" %ovname  0 s" stay" %ovname
   s" ?break" find-name ?dup if 0 swap name>int 0 %cut then ;
-: %part2 ( -- f )   \ sa-write.ovl is there, made for this system, and
-  stay @ if ." The editor's memory is in use" cr false exit then   \ fits
-  s" sa-write" o-name!  o-src!               \ what its mark must be
+: %below ( nt -- f )     \ is it in the word list below the tools, as the
+  newest @ begin dup tool? while before repeat     \ overlay's link needs?
+  begin 2dup <> over 0<> and while before repeat  = ;
+variable %p2n
+: %part2 ( -- n )   \ can sa-write.ovl come in, as (ovl) of neo-min.fs will
+  stay @ if 4 exit then                    \ see it?  0 yes; 1 no file, 2
+  s" sa-write" o-name!  o-src!             \ made for another kernel, size
   s" sa-write.ovl" file-stat if 2drop drop 0 else drop drop then  ( size )
-  dup 9 u< if drop false exit then
-  mem-end swap -  dup %h @ 64 + u< if drop false exit then  ( where )
-  s" sa-write.ovl" 0 7 %open if drop false exit then
-  pad 2 7 %read 2drop  7 %close drop
-  o-src @ +  pad @ = ;
-: %nopart2 ( -- )
-  ." sa-write.ovl, the second part of save-app, is not there, is old or" cr
-  ." does not fit now: the start-up file makes it (overlays.fs), or" cr
-  ."   need sa-write   with little loaded" cr  %end ;
+  dup 9 u< if drop 1 exit then  dup %p2n !  \ or other words below it, 3 no
+  mem-end swap -                           \ room, 4 the editor's memory
+  s" sa-write.ovl" 0 7 %open if drop 1 exit then
+  pad 8 7 %read 2drop  7 %close drop
+  dup o-src @ +  pad @ <> if drop 2 exit then
+  pad 6 + @ %below 0= if drop 2 exit then
+  %h @ 64 + u< if 3 exit then  0 ;
+: %nopart2 ( n -- )      \ said before anything else is done, so that the
+  dup 4 = if ." The editor's memory is in use" cr then  \ overlay mechanism
+  dup 1 = if ." sa-write.ovl, the second part of save-app, is not there:" cr
+    ."   need sa-write   and save-app again" cr then  \ never makes one here
+  dup 2 = if  s" sa-write.ovl" file-delete drop
+    ." sa-write.ovl was made for other words below it or another sa-write.fs:" cr
+    ." deleted; type   need sa-write   and save-app again" cr then
+  3 = if ." Not enough memory for save-app's second part: "
+    mem-end %h @ - u. ." bytes were left and it needed " %p2n @ 64 + u. cr
+    s" -wifi" find-name if ."   -wifi  first gives 8.5 KB back" cr then then  %end ;
 : save-app ( "name" "start-word" "more" -- )
   %top %sv %svn + 64 + u< if
     ." Not enough memory for save-app: " %top here - u. ." bytes are free"
     ."  above HERE, it needs more than 1 KB" cr exit then
   %sv %svn erase  %sv %svn + %h !  mem-end %hh !  -1 %low !  -1 %low2 !
+  %part2 ?dup if %nopart2 exit then            \ (the second part fits)
   parse-name dup 0= over 12 > or if 2drop ." save-app name start-word" cr %end exit then
   dup %fname c!  %fname 1+ swap move
   parse-name %word ?dup 0= if %end exit then  %sxt !
@@ -417,7 +430,7 @@ create %roots 16 allot   variable %rn
   %tell-words  %compact  %hist0
   256 %upn + %alloc dup %zpc !               \ the zero page and the user
   0 swap 256 move  useraddr @ %zpc @ 256 + %upn move    \ page as they are
-  %part2 0= if %nopart2 exit then
+  %part2 ?dup if %nopart2 exit then
   %magic# %magic !  %stamp %vstamp !  here %vhere !
   s" sa-write" %cmd swap move  %cmd 8
   [ assembler-wordlist >order  ' evaluate jmp  previous ] ;

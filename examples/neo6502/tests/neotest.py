@@ -964,8 +964,9 @@ def check_save_again():
 
 
 def check_save_fail():
-    """save-app when it cannot: the second part missing, too little memory
-    for the first part, the two parts made from different sa-core.fs.  A
+    """save-app when it cannot: the second part missing or made above words
+    that are gone, too little memory for the first part, the two parts made
+    from different sa-core.fs.  A
     message each time, the system still answers, HERE+320 on erased."""
     src = os.path.join(WORK, "apps")
     if not state.get("apps"):
@@ -1027,7 +1028,15 @@ def check_save_fail():
         typed("variable h0  : play ; ")               # (the ball need not run)
         ovl1 = os.path.getsize(os.path.join(d, "save-app.ovl"))
         os.rename(os.path.join(d, "sa-write.ovl"), os.path.join(d, "sa-write.ovl.x"))
-        told.append(attempt("without sa-write.ovl", r"sa-write\.ovl, the second part[^.]*"))
+        told.append(attempt("without sa-write.ovl", r"sa-write\.ovl, the second part[^:]*"))
+        # one made above words that are gone: it would not fit, and must not
+        # be made again in the middle of save-app
+        typed("marker -sfx  : sfw ;  need sa-write", 400)
+        typed("-sfx")
+        told.append(attempt("sa-write.ovl for other words",
+                            r"sa-write\.ovl was made for other words[^:]*: deleted"))
+        if os.path.exists(os.path.join(d, "sa-write.ovl")):
+            raise Fail("the sa-write.ovl that did not fit is still there")
         os.rename(os.path.join(d, "sa-write.ovl.x"), os.path.join(d, "sa-write.ovl"))
         typed("unused %d - allot" % (ovl1 + 300 + 900))
         told.append(attempt("with little memory", r"Not enough memory for save-app: while it "

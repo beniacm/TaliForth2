@@ -1569,7 +1569,7 @@ head of `run.sh` (Python with python-xlib, the display, the UDP port).
 | save-app-hdmi, save-app-wifi, save-app-stars, save-app-run | the shooter made into `stars.neo` in a start of its own: with `hdmi`, with WiFi loaded (where it may refuse, naming `-wifi`), plain (it fails with less than 2 KB to spare in either part of save-app), and with `hdmi` after a run of the game; what save-app said, and the memory it had to spare |
 | save-app-40 | the shooter made into `stars.neo` without con80 in the start-up |
 | save-again | save-app five times in one session (the ball twice, the shooter twice, the ball again): the same files, HERE and the newest word as before, nothing left above HERE |
-| save-fail | save-app when it cannot: its second part missing, too little memory, its two parts from different `sa-core.fs`; the message, and nothing left behind |
+| save-fail | save-app when it cannot: its second part missing, or made above words that are gone (it is deleted, never made again in the middle of save-app), too little memory, its two parts from different `sa-core.fs`; the message, and nothing left behind |
 | app-ball, app-stars | each app alone as `autoexec.neo`: it draws, the picture moves, Esc resets the Neo |
 
 The keys come from a file: `tests/tlib.fs` (loaded after the start-up)
