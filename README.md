@@ -20,7 +20,7 @@ to its details in [examples/neo6502/README.md](examples/neo6502/README.md).
 - From the first release on: `fload`, blocks stored as files, words for the firmware API (graphics, sprites, sound, files, joystick, mouse), `autoexec.fs`.
 
 All of it is in release
-[neo6502-v1.8](https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.8),
+[neo6502-v1.8.1](https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.8.1),
 with both kernels, the files for the stick and the firmware: see
 [Getting started](#getting-started).
 
@@ -73,7 +73,7 @@ The editor keeps its 17 KB image there and swaps it in only while its
 own code runs: 2400 bytes of Forth's memory while it is open, measured
 on the board. With the firmware of v1.7 the editor stays in Forth's
 memory while it is open, and it does not fit beside the shooter with
-WiFi loaded. Release v1.8 has the newer firmware's image.
+WiFi loaded. Releases from v1.8 on have the newer firmware's image.
 
 The same firmware watches its own start. If the USB side fails after a
 restart (a game's Esc ending, `reboot`), the board restarts itself and
@@ -84,8 +84,8 @@ firmware's README has the details and what is not yet proven.
 ## Getting started
 
 The release is
-[neo6502-v1.8](https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.8)
-(23 December 2026):
+[neo6502-v1.8.1](https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.8.1)
+(25 December 2026):
 
 | File | What it is |
 |------|------------|
